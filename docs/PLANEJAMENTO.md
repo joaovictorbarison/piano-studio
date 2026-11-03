@@ -1,354 +1,512 @@
 # 12 Notas — Piano Studio
 ## Mapa Geral do Produto (documento vivo)
 
-> **Status:** rascunho para discussão — nada aqui é definitivo.
+> **Status:** revisão 2 — decisões iniciais registradas em 03/11/2026.
 > **Objetivo deste documento:** planejar o app inteiro antes de programar, para evitar retrabalho.
 > **Como ler as prioridades:**
 > - **P0 (essencial):** sem isso o app não cumpre o propósito.
-> - **P1 (importante):** faz parte da plataforma da turma, mas vem depois do P0.
-> - **P2 (desejável):** conteúdo, comunidade e polimento.
+> - **P1 (importante):** alto valor, vem logo depois do P0.
+> - **P2 (desejável):** comunidade, conteúdo e polimento.
 > - **P3 (futuro):** ideias para não esquecer, mas fora do escopo agora.
 
 ---
 
+## 0. Decisões já tomadas
+
+| Data | Decisão |
+|---|---|
+| 03/11/2026 | **Público inicial: apenas o João.** O app nasce como ferramenta pessoal de estudo. |
+| 03/11/2026 | **Segundo objetivo: aprender a usar IA de forma avançada** durante o desenvolvimento. |
+| 03/11/2026 | **Comunidade: fechada para a turma**, implementada só depois. |
+| 03/11/2026 | **Vídeos: começar com links** (YouTube/Drive). Upload dentro do app é desejável, mas será resolvido depois. |
+| 03/11/2026 | **Mobile-first:** celular e tablet são prioridade; desktop também deve funcionar. |
+| 03/11/2026 | **Podem existir alunos menores de idade** no futuro → privacidade e LGPD entram no projeto desde o design. |
+| 03/11/2026 | **Professor Wilson ainda não foi convidado**; o módulo de professor é futuro. |
+
 ## 1. Visão em uma frase
 
-Um caderno de prática de piano que **planeja o treino, cronometra a prática, registra o progresso e conecta aluno e professor** — começando como app pessoal e evoluindo para uma plataforma de turma.
+Um **estúdio pessoal de piano** que reúne, em um só lugar: planejamento e registro da prática, partituras, backing tracks com metrônomo, teoria musical e aprendizado guiado por MIDI — e que, no futuro, vira uma plataforma fechada para a turma do professor.
 
-## 2. Problema que resolve
+## 2. Problemas que resolve (o “porquê”)
 
-Quem estuda piano precisa de constância, mas:
+**Para o João (hoje):**
+- não registrar/lembrar o que praticou na semana e no mês;
+- não ter um lugar único para guardar as partituras das músicas em estudo e das que já sabe tocar;
+- não ter uma rotina guiada de treino;
+- aprender teoria musical de forma dispersa;
+- praticar com backing tracks/bateria sem um lugar integrado;
+- aprender músicas novas sem uma ferramenta visual estilo Synthesia;
+- (futuro) compartilhar progresso e receber conteúdo do professor.
 
-- não sabe **o que** praticar em cada dia;
-- perde a noção de **quanto** e **como** praticou;
-- esquece dúvidas e conquistas entre uma aula e outra;
-- o professor não enxerga a prática da semana;
-- a turma não tem um lugar para compartilhar progresso e se motivar.
+**Para a turma (futuro):**
+- o professor não enxerga a prática semanal dos alunos;
+- a turma não tem um espaço privado para trocar ideias e se motivar;
+- materiais e aulas ficam espalhados em links e grupos.
 
-## 3. Objetivo e métricas de sucesso
+## 3. Objetivos e métricas
 
-**Objetivo de produto:** transformar a prática diária em um hábito visível e compartilhável.
+**Objetivo 1 — produto:** transformar a prática diária em um hábito visível, organizado e mensurável.
 
-**Métricas (como saber se está funcionando):**
+**Objetivo 2 — aprendizagem:** usar o desenvolvimento do app como laboratório para aprender IA de forma avançada (planejamento, código, revisão, testes, automação).
+
+**Métricas pessoais:**
 - dias consecutivos de prática (ofensiva);
-- minutos praticados por semana;
+- minutos por semana/mês;
 - % de rotinas concluídas;
-- frequência de registro de sessões;
-- (fase turma) % de alunos com pelo menos 3 sessões/semana;
-- (fase comunidade) posts e comentários por semana.
+- músicas no repertório por estágio (aprendendo / polindo / memorizada);
+- teoria: tópicos estudados/quiz acertados.
 
-## 4. Personas (quem usa o app)
+**Métricas futuras (turma):**
+- % de alunos com 3+ sessões/semana;
+- adesão às rotinas atribuídas;
+- posts/comentários por semana;
+- retenção de alunos.
 
-### 4.1 Aluno
-- Quer saber o que praticar hoje.
-- Quer registrar o treino sem burocracia.
-- Quer ver evolução e se sentir motivado.
-- Quer tirar dúvidas e compartilhar conquistas.
+## 4. Personas
 
-### 4.2 Professor
-- Quer atribuir rotinas e acompanhar a prática.
-- Quer dar feedback sem precisar perguntar.
-- Quer compartilhar materiais e vídeos.
-- Quer moderar a comunidade da turma.
+### 4.1 João — aluno-fundador (público atual)
+- Quer praticar melhor e registrar tudo.
+- Quer partituras, backing tracks e MIDI no mesmo lugar.
+- Quer aprender teoria sem depender de vários sites.
+- Vai usar principalmente celular/tablet ao lado do piano.
+- Está aprendendo a programar com IA.
 
-### 4.3 Administrador (futuro)
-- Gerencia alunos, professores, turmas e permissões.
-- Cuida de privacidade, backups e cobrança (se houver).
+### 4.2 Professor Wilson (futuro)
+- Ainda não foi convidado; provavelmente contribuirá com ideias.
+- Quer atribuir rotinas, ver progresso, dar feedback e publicar aulas.
 
-> **Decisão pendente:** o app é para uso pessoal do João, para a turma do Prof. Wilson, ou aberto ao público? Isso muda a prioridade de quase tudo.
+### 4.3 Alunos da turma (futuro)
+- Possivelmente menores de idade.
+- Precisam de comunidade fechada, privacidade e consentimento dos responsáveis.
 
-## 5. Jornadas principais (o caminho do usuário)
+### 4.4 Administrador (futuro, se o app crescer)
+- Gerencia turmas, permissões, privacidade e custos.
 
-### Jornada do aluno — prática diária
-1. Abre o app e vê o resumo (ofensiva, minutos, próxima rotina).
-2. Escolhe uma rotina (ou o professor já atribuiu uma).
-3. Pratica exercício por exercício com cronômetro e metrônomo.
-4. Ao concluir, registra uma anotação (“o trecho X ainda trava em 90 BPM”).
-5. Vê o progresso atualizado no painel.
-6. Opcionalmente, publica a conquista na comunidade.
+## 5. Jornadas principais
 
-### Jornada do aluno — teoria
-1. Abre a sala de referência.
-2. Escolhe uma tonalidade no ciclo das quintas.
-3. Vê o campo harmônico, escalas e acordes.
-4. (P2) Faz um quiz curto para fixar.
+### 5.1 Prática diária
+1. Abre o app e vê o resumo (ofensiva, minutos, rotina do dia).
+2. Escolhe uma rotina (ou prática livre).
+3. Pratica com cronômetro e metrônomo, exercício por exercício.
+4. Registra minutos, exercícios concluídos e uma anotação.
+5. Vê o progresso atualizado.
 
-### Jornada do professor
-1. Entra e vê a lista de alunos e a prática da semana.
-2. Cria/edita uma rotina e atribui a um aluno ou à turma.
-3. Lê as anotações das sessões e deixa um feedback.
-4. Publica um vídeo/material na biblioteca.
-5. Modera posts da comunidade.
+### 5.2 Repertório e partituras
+1. Adiciona uma música ao repertório.
+2. Anexa a partitura (PDF/imagem) ou link.
+3. Marca o estágio: aprendendo / polindo / memorizada.
+4. Abre a partitura durante o treino.
 
-### Jornada da comunidade (P2)
-1. Aluno publica texto + link de vídeo.
+### 5.3 Backing tracks
+1. Escolhe uma faixa (base de bateria, playback, metrônomo).
+2. Define BPM e compasso.
+3. Toca junto, com metrônomo embutido.
+4. (Futuro) sobe novas faixas pelo app.
+
+### 5.4 Aprendizado MIDI (estilo Synthesia)
+1. Abre um arquivo `.mid`.
+2. Vê as notas caindo sobre um teclado virtual.
+3. Escolhe mãos separadas, velocidade e loop de trecho.
+4. (Futuro) conecta um teclado MIDI via USB e recebe feedback.
+
+### 5.5 Teoria
+1. Escolhe uma tonalidade no ciclo das quintas.
+2. Vê campo harmônico, escalas e acordes.
+3. Faz um quiz curto.
+
+### 5.6 Professor (futuro)
+1. Vê alunos e prática da semana.
+2. Atribui rotina com prazo.
+3. Lê anotações e deixa feedback.
+4. Publica aula/material exclusivo.
+
+### 5.7 Comunidade (futuro)
+1. Aluno publica texto + vídeo.
 2. Colegas curtem e comentam.
-3. Professor fixa um aviso importante.
-4. Conteúdo inadequado pode ser removido.
+3. Professor fixa avisos e modera.
 
-## 6. Mapa de módulos e funcionalidades
+## 6. Mapa de módulos
 
-### 6.1 Conta e acesso
+### 6.1 Prática (coração do app)
 | Função | Prioridade | Observações |
 |---|---|---|
-| Perfil simples (nome, avatar, papel) | P1 | No P0 pode ser só “seu nome” local |
-| Login com e-mail (magic link) | P1 | Supabase Auth; sem senha para simplificar |
-| Papéis: aluno / professor | P1 | Controle de permissões |
-| Turma / convite por código | P1 | Professor gera código, aluno entra |
-| Exclusão de conta e exportação de dados | P1 | LGPD |
-
-### 6.2 Prática (o coração do app)
-| Função | Prioridade | Observações |
-|---|---|---|
-| Rotinas (título, itens, duração) | P0 | Criar, editar, duplicar, arquivar |
-| Cronômetro por exercício | P0 | Já existe no protótipo; falta salvar |
-| Registro de sessão (data, minutos, rotina) | P0 | Persistir de verdade |
-| Anotações da sessão | P0 | “O que funcionou / o que travou” |
-| Metrônomo (BPM, compasso, som) | P0 | Web Audio API; sem custo |
-| Checklist de exercícios concluídos | P0 | Dentro da sessão |
-| Pausa / descanso | P1 | Evitar lesões e fadiga |
+| Rotinas (criar, editar, duplicar, arquivar) | P0 | Título, itens, duração |
+| Cronômetro por exercício | P0 | Já existe visualmente; falta salvar |
+| Registro de sessão | P0 | Data, minutos, rotina, notas |
+| Anotações da sessão | P0 | O que funcionou/travou |
+| Metrônomo | P0 | BPM, compasso, som |
+| Checklist de exercícios | P0 | Dentro da sessão |
+| Prática livre (sem rotina) | P1 | Timer simples |
 | Metas semanais/mensais | P1 | Ex.: 5 dias, 150 min |
-| Histórico de sessões com filtros | P1 | Por data, rotina, aluno |
-| Timer de prática livre | P1 | Sem rotina definida |
-| Repertório (músicas em estudo) | P1 | Status: aprendendo / polindo / memorizada |
-| Exercícios de técnica (escalas, Hanon, arpejos) | P1 | Biblioteca reutilizável |
-| Gravação de áudio da prática | P3 | Custo de armazenamento e privacidade |
+| Pausa/descanso | P1 | |
+| Histórico com filtros | P1 | |
 
-### 6.3 Progresso
+### 6.2 Progresso
 | Função | Prioridade | Observações |
 |---|---|---|
-| Painel com ofensiva, total de horas, sessões | P0 | Dados reais, não fixos |
-| Gráfico semanal de minutos | P0 | Derivado das sessões |
-| Calendário de prática (heatmap) | P1 | Estilo GitHub; motiva |
-| Relatório semanal/mensal | P2 | Resumo para o aluno/professor |
-| Comparação com metas | P1 | “3 de 5 dias” |
-| Exportar histórico (CSV/PDF) | P2 | Backup e transparência |
+| Painel com ofensiva, horas, sessões | P0 | Dados reais |
+| Gráfico semanal | P0 | Derivado das sessões |
+| Calendário/heatmap de prática | P1 | Estilo GitHub |
+| Comparação com metas | P1 | |
+| Relatório semanal/mensal | P2 | |
+| Exportar CSV/PDF | P2 | |
 
-### 6.4 Teoria e referência
+### 6.3 Teoria
 | Função | Prioridade | Observações |
 |---|---|---|
-| Ciclo das quintas interativo | P0 | Já existe; ampliar para 12 tonalidades |
-| Campo harmônico maior | P0 | Hoje só C, G, F; completar |
+| Ciclo das quintas (12 tonalidades) | P0 | Hoje só 3 campos |
+| Campo harmônico maior | P0 | |
 | Campo harmônico menor | P1 | |
 | Escalas maiores/menores | P1 | Visual no teclado |
-| Formação de acordes (tríades, sétimas) | P1 | |
-| Quiz de teoria | P2 | Fixação com feedback |
-| Dicionário de termos musicais | P2 | |
+| Formação de acordes | P1 | Tríades e sétimas |
+| Quiz de teoria | P2 | |
+| Dicionário de termos | P2 | |
 
-### 6.5 Aulas e conteúdo
+### 6.4 Partituras (novo)
 | Função | Prioridade | Observações |
 |---|---|---|
-| Biblioteca de vídeos (YouTube embutido) | P1 | Evita custo de hospedagem |
-| Busca por título/tema/nível | P1 | Pode ser busca local no início |
-| Categorias (técnica, repertório, teoria, bossa nova) | P1 | |
-| Materiais do professor (PDF/links) | P2 | Cuidado com direitos autorais |
-| Player integrado | P1 | iframe do YouTube |
-| Trilhas de estudo | P2 | Sequência sugerida |
+| Biblioteca de músicas/repertório | P1 | Título, compositor, estágio |
+| Anexar partitura (PDF/imagem) | P1 | No início, arquivo local ou link |
+| Visualizar partitura no app | P1 | Leitor de PDF/imagem |
+| Marcar página/trecho de estudo | P2 | |
+| Partitura interativa (MusicXML) | P3 | Muito mais complexo que PDF |
+| Backup/exportação | P1 | |
 
-### 6.6 Comunidade
+> **Direitos autorais:** partituras de músicas protegidas não devem ser publicadas na comunidade. Para uso pessoal é uma coisa; para distribuir, é outra.
+
+### 6.5 Backing tracks e bateria (novo)
 | Função | Prioridade | Observações |
 |---|---|---|
-| Feed de posts (texto + link de vídeo) | P2 | Já existe visualmente |
-| Curtidas | P2 | |
-| Comentários | P2 | |
+| Player de áudio | P1 | MP3/WAV |
+| Metrônomo embutido/sincronizado | P1 | BPM informado pelo usuário |
+| Biblioteca de faixas | P1 | Pastas/tags |
+| Upload de faixas pelo app | P1 | Arquivo local primeiro |
+| Loop de trecho | P2 | |
+| Controle de velocidade sem mudar tom | P2 | Complexo (time-stretch) |
+| Base de bateria gerada | P3 | Síntese/sequenciador |
+| Compartilhar faixas na turma | P3 | Direitos autorais |
+
+> **Custo:** áudio ocupa espaço. No início, armazenar no dispositivo (IndexedDB) e não na nuvem.
+
+### 6.6 Aprendizado MIDI estilo Synthesia (novo)
+| Função | Prioridade | Observações |
+|---|---|---|
+| Ler arquivo `.mid` | P2 | Biblioteca JavaScript consegue |
+| Teclado virtual + notas caindo | P2 | Canvas/WebGL |
+| Play/pause/velocidade/loop | P2 | Motor de tempo |
+| Mãos separadas | P2 | |
+| Som de piano | P2 | Amostras leves (SoundFont) |
+| Conectar teclado MIDI USB | P3 | Web MIDI; limitações no iOS |
+| Feedback de acertos/erros | P3 | Muito complexo |
+| Partitura sincronizada | P3 | MusicXML + MIDI |
+
+> **Expectativa realista:** um “Synthesia completo” é um projeto grande. A primeira versão deve ser um **player visual de MIDI**, não um tutor com correção em tempo real.
+
+### 6.7 Aulas e conteúdo
+| Função | Prioridade | Observações |
+|---|---|---|
+| Biblioteca de vídeos (YouTube embed) | P1 | |
+| Links do Google Drive | P1 | Para vídeos pessoais |
+| Upload dentro do app | P2 | Requer integração/armazenamento |
+| Busca e categorias | P1 | |
+| Aulas exclusivas do professor | P2 | Só na fase da turma |
+| Materiais em PDF | P2 | Direitos autorais |
+
+### 6.8 Comunidade (futuro)
+| Função | Prioridade | Observações |
+|---|---|---|
+| Feed de posts | P2 | |
+| Curtidas/comentários | P2 | |
 | Fixar post (professor) | P2 | |
-| Moderação / denúncia | P2 | Necessário se aberto |
-| Privacidade: só turma ou público | P2 | Decisão importante |
-| Notificações de interação | P2 | |
+| Moderação/denúncia | P2 | Obrigatório com menores |
+| Privacidade: só turma | P2 | Fechada por padrão |
+| Notificações | P2 | |
 
-### 6.7 Professor / gestão da turma
+### 6.9 Conta, professor e administração
 | Função | Prioridade | Observações |
 |---|---|---|
-| Lista de alunos | P1 | |
-| Ver progresso e sessões do aluno | P1 | Privacidade: só o professor |
-| Atribuir rotina com prazo | P1 | |
-| Feedback em sessão/post | P1 | |
-| Criar rotinas-modelo | P1 | Reutilizáveis |
-| Relatório da turma | P2 | |
-| Agenda de aulas | P3 | Integração com calendário |
-| Cobrança/mensalidade | P3 | Fora de escopo agora |
+| Perfil local (nome) | P0 | Sem login no início |
+| Login (magic link) | P1 | Fase nuvem |
+| Papéis aluno/professor | P1 | |
+| Turma por convite | P1 | |
+| Professor vê progresso | P1 | |
+| Atribuir rotinas | P1 | |
+| Feedback | P1 | |
+| LGPD/consentimento | P1 | Antes de abrir para menores |
+| Backup/exportação | P1 | |
+| PWA/offline | P2 | |
+| Analítica | P2 | |
 
-### 6.8 Administração e qualidade
-| Função | Prioridade | Observações |
-|---|---|---|
-| Backup/exportação dos dados | P1 | |
-| Modo offline (PWA) | P2 | Instalável no celular |
-| Acessibilidade (contraste, teclado) | P1 | |
-| Analítica de uso | P2 | Privacidade primeiro |
-| Domínio próprio | P2 | Opcional |
+## 7. O que o protótipo tem × o que falta
 
-## 7. O que o protótipo já tem × o que falta
+**Já tem (visual):** login fictício, painel do aluno, rotinas com timer, ciclo das quintas, feed da comunidade, aba de aulas vazia, painel do professor mínimo.
 
-**Já tem (visual):** login fictício, painel do aluno, rotinas com timer, ciclo das quintas, feed da comunidade, aba de aulas (vazia), painel do professor (mínimo).
-
-**Falta para virar produto:**
-- persistência real dos dados (hoje tudo é exemplo fixo);
-- cálculo real de ofensiva, gráfico e histórico;
+**Falta para o app pessoal:**
+- persistência real (hoje tudo é exemplo fixo);
+- dashboard e gráfico calculados;
 - cadastro/edição de rotinas;
 - metrônomo;
+- biblioteca de partituras;
+- player de backing tracks com metrônomo;
+- player MIDI visual;
+- busca de aulas;
+- backup/exportação;
+- deploy/PWA.
+
+**Falta para a turma (depois):**
 - autenticação e permissões;
-- banco de dados compartilhado;
-- biblioteca de vídeos funcional;
-- moderação e privacidade da comunidade;
-- backups e LGPD;
-- publicação online.
+- banco compartilhado;
+- módulo do professor;
+- comunidade fechada e moderação;
+- consentimento/LGPD para menores.
 
 ## 8. Modelo de dados (as “planilhas” do app)
 
-> **Conceito:** um banco de dados é um conjunto de tabelas (como planilhas) que se relacionam. Cada linha tem um **ID** (identificador único) e usa **IDs de outras tabelas** para se conectar (isso se chama chave estrangeira).
+> **Conceito:** banco de dados = conjunto de tabelas (planilhas) relacionadas. Cada linha tem um **ID** (identificador único); para ligar uma tabela a outra, usamos o ID como **chave estrangeira**.
 
 | Tabela | O que guarda | Campos principais |
 |---|---|---|
 | `profiles` | pessoas | id, nome, papel, avatar, professor_id |
 | `routines` | rotinas | id, dono_id, título, descrição, minutos, visibilidade |
-| `routine_items` | exercícios da rotina | id, rotina_id, ordem, nome, duração, tipo |
-| `practice_sessions` | sessões realizadas | id, aluno_id, rotina_id, início, fim, segundos, notas |
-| `session_items` | detalhe por exercício | id, sessão_id, item_id, segundos, concluído |
-| `pieces` | repertório | id, aluno_id, título, compositor, status, link |
+| `routine_items` | exercícios | id, rotina_id, ordem, nome, duração, tipo |
+| `practice_sessions` | sessões | id, aluno_id, rotina_id, início, fim, segundos, notas |
+| `session_items` | detalhe | id, sessão_id, item_id, segundos, concluído |
+| `pieces` | repertório | id, aluno_id, título, compositor, estágio, partitura_id |
 | `goals` | metas | id, aluno_id, título, alvo, período, status |
 | `assignments` | rotinas atribuídas | id, professor_id, aluno_id, rotina_id, prazo, status |
-| `feedback` | comentários do professor | id, professor_id, aluno_id, sessão_id, texto |
-| `posts` | posts da comunidade | id, autor_id, texto, vídeo_url, fixado, visibilidade |
+| `feedback` | feedback do professor | id, professor_id, aluno_id, sessão_id, texto |
+| `sheet_music` | partituras | id, aluno_id, título, arquivo_url, tipo (pdf/imagem), páginas |
+| `backing_tracks` | faixas | id, aluno_id, título, arquivo_url, bpm, compasso, tonalidade |
+| `midi_songs` | músicas MIDI | id, aluno_id, título, arquivo_url, duração, faixas |
+| `lessons` | aulas | id, título, descrição, vídeo_url, categoria, nível, professor_id |
+| `posts` | comunidade | id, autor_id, texto, vídeo_url, fixado, visibilidade |
 | `comments` | comentários | id, post_id, autor_id, texto |
 | `likes` | curtidas | post_id, usuário_id |
-| `lessons` | biblioteca de aulas | id, título, descrição, vídeo_url, categoria, nível |
+| `consents` | consentimentos LGPD | id, responsável_id, aluno_id, data, versão_termo |
 | `notifications` | avisos | id, usuário_id, tipo, lido_em |
+
+> No início (app pessoal), muitas dessas tabelas vivem no próprio navegador (IndexedDB). Na fase da turma, migram para o Supabase.
 
 ## 9. Arquitetura e conexões
 
-**Versão simples (P0, gratuita):**
+**Fase pessoal (P0/P1, custo R$ 0):**
 ```
 [Navegador]
-  └─ App React (roda no seu computador)
-       └─ localStorage (dados salvos no próprio navegador)
+  └─ App React
+       ├─ localStorage  → preferências e dados pequenos
+       ├─ IndexedDB     → partituras, áudios, MIDI (arquivos maiores)
+       └─ Web Audio API → metrônomo, playback, síntese
 ```
 
-**Versão turma (P1):**
+> **localStorage** = caderninho pequeno do navegador (poucos MB).
+> **IndexedDB** = banco de dados maior do navegador, para arquivos.
+> **Web Audio API** = recurso nativo do navegador para gerar/processar som.
+
+**Fase turma (P1/P2):**
 ```
 [Navegador do aluno/professor]
-        │  (HTTPS)
+        │ HTTPS
         ▼
-[Vercel]  ← hospeda o site (arquivos HTML/CSS/JS)
+[Vercel] ── hospeda o site
         │
         ▼
-[Supabase] ← login + banco de dados + arquivos
+[Supabase] ── login + banco + arquivos
         │
-        └─ [YouTube] ← vídeos incorporados (só o player)
+        ├─ [YouTube/Drive] ── vídeos por link
+        └─ [Storage] ── arquivos enviados (com limite)
 ```
 
-**O que cada peça faz (para leigo):**
-- **Frontend (React):** a parte visível, que roda no navegador.
-- **Backend (Supabase):** o “cérebro” na nuvem; guarda dados e verifica quem pode ver o quê.
-- **Hospedagem (Vercel):** o “endereço” onde o site fica disponível.
-- **Banco de dados (Postgres, dentro do Supabase):** as tabelas.
-- **Autenticação:** login e senha (ou link mágico por e-mail).
+**Peças, para leigo:**
+- **Frontend (React):** parte visível no navegador.
+- **Backend (Supabase):** “cérebro” na nuvem; guarda dados e aplica permissões.
+- **Hospedagem (Vercel):** publica o site.
+- **Postgres:** banco de dados relacional dentro do Supabase.
 - **RLS (Row Level Security):** regras por linha; ex.: aluno só vê as próprias sessões.
+- **OAuth:** “entrar com Google” e autorizar o app a agir em seu nome (ex.: enviar vídeo ao Drive).
+- **API:** “balcão de atendimento” de outro serviço; você pede, ele responde (com limites/cotas).
 
-## 10. Integrações e custos
+## 10. Integrações, custos e limites
 
-| Serviço | Para quê | Custo inicial |
-|---|---|---|
-| GitHub | guardar o código na nuvem | Grátis |
-| Vercel | publicar o site | Grátis (plano hobby) |
-| Supabase | login + banco + arquivos | Grátis até certo uso; depois pago |
-| YouTube | vídeos | Grátis (embed); API de busca tem cota |
-| Domínio próprio | endereço bonito | ~R$ 40–60/ano (opcional) |
-| E-mail transacional | login/avisos | Grátis em volume baixo |
-| Analítica | entender uso | Grátis em versão simples |
+| Serviço | Para quê | Custo inicial | Limitação importante |
+|---|---|---|---|
+| GitHub | código na nuvem | Grátis | — |
+| Vercel | publicar o site | Grátis (hobby) | Uso pessoal |
+| Supabase | login + banco + arquivos | Grátis até certo uso | Storage/banda limitados |
+| YouTube | vídeos | Grátis (embed) | Upload via API tem cota e regras |
+| Google Drive | vídeos pessoais | 15 GB grátis | Compartilhamento/embed |
+| Web Audio/MIDI | som e teclado | Grátis | Web MIDI não funciona em todo navegador |
+| Domínio | endereço próprio | ~R$ 40–60/ano | Opcional |
 
-**Custo realista do MVP:** R$ 0, usando os planos gratuitos. Custos aparecem com muitos alunos, uploads de vídeo/áudio ou domínio próprio.
+**Vídeo: o ponto mais delicado do “tudo grátis”.**
+- **Link é barato e simples.** Bom para começar.
+- **Upload dentro do app** é possível, mas exige:
+  - **YouTube:** OAuth + cota diária de upload + app verificado para vídeos públicos;
+  - **Drive:** OAuth + espaço da sua conta;
+  - **Supabase Storage:** simples, mas storage/banda gratuitos acabam rápido com vídeo.
+- **Recomendação:** começar com link + player embutido; depois criar uma tela única de “adicionar vídeo” que aceita link ou arquivo e, nos bastidores, envia para o Drive. Não prometer upload nativo no YouTube na primeira versão.
 
-## 11. Requisitos não funcionais (qualidade)
+**Áudio/partituras:** arquivos grandes. No app pessoal, guardar no dispositivo (IndexedDB) evita custo. Na turma, definir limite por aluno.
 
-- **Mobile-first:** a maioria vai usar no celular durante a prática.
-- **Offline:** registrar treino sem internet e sincronizar depois (P2).
-- **Privacidade/LGPD:** dados de alunos, possivelmente menores; consentimento dos responsáveis; comunidade fechada; direito de excluir dados.
-- **Segurança:** nunca colocar senhas/chaves no código do frontend; usar RLS.
-- **Acessibilidade:** contraste, tamanho de toque, navegação por teclado.
-- **Backup:** exportar dados; nunca depender de uma única cópia.
-- **Direitos autorais:** não hospedar partituras/vídeos protegidos; usar links oficiais ou conteúdo próprio.
+**Direitos autorais:** backing tracks, partituras e vídeos de músicas protegidas não podem ser redistribuídos sem licença. Para a comunidade, usar conteúdo próprio, domínio público ou links oficiais.
 
-## 12. Roadmap por fases
+## 11. Privacidade, LGPD e menores
+
+> **LGPD** = Lei Geral de Proteção de Dados: regras sobre coletar, guardar, usar e excluir dados pessoais no Brasil.
+
+Se houver alunos menores:
+- comunidade **fechada por convite**, nunca pública;
+- **consentimento dos responsáveis** registrado (tabela `consents`);
+- coletar o mínimo (nome, e-mail, progresso) — nada sensível;
+- não expor ranking público nem perfil aberto;
+- moderação e canal de denúncia;
+- direito de exportar e excluir dados;
+- política de privacidade em linguagem simples;
+- cuidado com vídeos de menores: visibilidade restrita e autorização.
+
+**Decisão de design:** mesmo no app pessoal, já modelar `consents` e visibilidade privada, para não ter que refazer tudo.
+
+## 12. Roadmap revisado
 
 ### Fase 0 — Planejamento (agora)
-- Fechar personas, escopo do MVP e prioridades.
-- Decidir comunidade aberta/fechada e participação do professor.
-- Desenhar o modelo de dados e as telas principais.
-- **Entregável:** este documento aprovado.
+- Fechar escopo do app pessoal e prioridades.
+- Definir formatos (partitura, áudio, MIDI) e limites.
+- Desenhar telas e modelo de dados.
+- **Entregável:** este documento aprovado + backlog P0.
 
-### Fase 1 — App pessoal local (P0)
+### Fase 1 — Núcleo pessoal (P0)
 - Rotinas reais (criar/editar).
-- Timer salvando sessões no `localStorage`.
-- Painel e gráfico calculados dos dados reais.
+- Timer salvando sessões no navegador.
+- Painel, ofensiva e gráfico reais.
 - Metrônomo.
-- Anotações por sessão.
-- Exportar/importar backup.
-- **Aprendizado:** estado no React, persistência, formulários, datas.
+- Anotações.
+- Backup/exportar/importar.
+- **Aprendizado:** estado, persistência, formulários, datas.
 
-### Fase 2 — Nuvem e conta (P1)
-- Supabase: login, tabelas, RLS.
-- Sincronização dos dados entre dispositivos.
-- Perfil de aluno/professor.
-- **Aprendizado:** banco de dados, autenticação, segurança.
+### Fase 2 — Biblioteca pessoal (P1)
+- Repertório e partituras (PDF/imagem/link).
+- Player de backing tracks + metrônomo.
+- Upload local de áudio.
+- Busca/tags.
+- **Aprendizado:** arquivos, IndexedDB, áudio, permissões do navegador.
 
-### Fase 3 — Turma (P1)
-- Professor vê alunos e progresso.
-- Atribuir rotinas e prazos.
-- Feedback.
-- **Aprendizado:** papéis/permissões, consultas, relacionamentos.
+### Fase 3 — Teoria e treino guiado (P1)
+- Ciclo das quintas completo.
+- Campos harmônicos maior/menor.
+- Escalas/acordes no teclado.
+- Quiz.
+- **Aprendizado:** lógica musical, visualização, dados.
 
-### Fase 4 — Comunidade e conteúdo (P2)
-- Posts, curtidas, comentários, moderação.
-- Biblioteca de vídeos e busca.
-- **Aprendizado:** uploads/links, moderação, notificações.
+### Fase 4 — MIDI estilo Synthesia (P2)
+- Ler `.mid`.
+- Teclado + notas caindo.
+- Play/pause/velocidade/loop/mãos.
+- Som de piano.
+- (Depois) teclado MIDI USB.
+- **Aprendizado:** parsing binário, canvas, tempo, áudio.
 
-### Fase 5 — Polimento e publicação (P2)
-- PWA (instalável), offline, notificações.
-- Domínio, analítica, acessibilidade.
+### Fase 5 — Nuvem e contas (P1 da turma)
+- Supabase: login, banco, RLS.
+- Sincronização.
+- Perfis.
+- **Aprendizado:** banco, autenticação, segurança.
+
+### Fase 6 — Professor (P1)
+- Alunos, atribuições, feedback, aulas.
+- **Aprendizado:** papéis, permissões, relacionamentos.
+
+### Fase 7 — Comunidade fechada (P2)
+- Posts, comentários, curtidas, moderação.
+- LGPD/consentimento.
+- **Aprendizado:** moderação, privacidade, notificações.
+
+### Fase 8 — Polimento (P2)
+- PWA/offline, notificações, domínio, analítica, acessibilidade.
 - **Aprendizado:** deploy, performance, PWA.
 
-### Fase 6 — Futuro (P3)
-- MIDI, gravação, IA, pagamentos, agenda, app nativo.
-- Só depois de validar o uso real.
+### Fase 9 — Futuro (P3)
+- Upload automatizado para YouTube/Drive, IA, pagamentos, agenda, app nativo, MIDI avançado.
 
-## 13. Backlog inicial (épicos)
+## 13. Tamanho relativo de cada módulo
 
-- **EP-01 Fundação:** organização do projeto, Git, padrões de código, deploy inicial.
-- **EP-02 Prática:** rotinas, timer, sessões, metrônomo, anotações.
-- **EP-03 Progresso:** dashboard, gráficos, ofensiva, metas, histórico.
-- **EP-04 Teoria:** ciclo das quintas, campos harmônicos, escalas, quiz.
-- **EP-05 Conta:** autenticação, perfis, papéis, turma.
-- **EP-06 Professor:** alunos, atribuições, feedback, relatórios.
-- **EP-07 Conteúdo:** biblioteca de vídeos, busca, categorias.
-- **EP-08 Comunidade:** feed, curtidas, comentários, moderação.
-- **EP-09 Qualidade:** offline, backups, LGPD, acessibilidade, testes.
+> Não é prazo; é noção de esforço para planejar.
 
-## 14. Decisões pendentes (responder antes de codar)
+| Módulo | Tamanho | Por quê |
+|---|---|---|
+| Núcleo de prática + progresso | Médio | Estado, datas, gráficos |
+| Partituras (PDF/imagem) | Médio | Arquivos + leitor |
+| Backing tracks + metrônomo | Médio/Grande | Áudio, BPM, sincronização |
+| Teoria completa | Médio | Lógica musical |
+| MIDI estilo Synthesia | Grande | Parsing, animação, tempo, áudio |
+| Nuvem/contas | Grande | Auth, banco, RLS, migração |
+| Professor | Grande | Permissões + fluxos |
+| Comunidade com menores | Grande | Moderação + LGPD |
+| Vídeo upload “dentro do app” | Grande | OAuth, cotas, storage |
 
-1. **Público inicial:** só você, sua turma, ou público geral?
-2. **Professor:** o Prof. Wilson vai usar o app? Ele participa das decisões?
-3. **Comunidade:** fechada para a turma, aberta ao público, ou adiada?
-4. **Vídeos:** só links do YouTube ou upload de arquivos?
-5. **Dispositivo principal:** celular, computador, ou ambos?
-6. **Offline:** é importante praticar sem internet?
-7. **Monetização:** gratuito para sempre ou planos no futuro?
-8. **Marca:** “12 Notas” está definido? Tem logo/cores?
-9. **Menores de idade:** haverá alunos menores? (impacta LGPD)
-10. **Conteúdo:** quem cria as rotinas e materiais — você, o professor, ou ambos?
+## 14. Backlog inicial (épicos)
 
-## 15. O que NÃO fazer agora (para não travar)
+- **EP-01 Fundação:** Git, organização, deploy, padrões.
+- **EP-02 Prática:** rotinas, timer, sessões, metrônomo, notas.
+- **EP-03 Progresso:** dashboard, ofensiva, gráficos, metas.
+- **EP-04 Teoria:** ciclo, campos, escalas, quiz.
+- **EP-05 Partituras:** repertório, anexos, leitor.
+- **EP-06 Backing tracks:** player, upload local, metrônomo.
+- **EP-07 MIDI:** parser, player visual, loop/mãos.
+- **EP-08 Conta/nuvem:** auth, banco, sync.
+- **EP-09 Professor:** alunos, atribuições, feedback, aulas.
+- **EP-10 Comunidade:** feed, interações, moderação, LGPD.
+- **EP-11 Qualidade:** backup, offline, PWA, acessibilidade, testes.
 
-- Upload de vídeo/áudio (custo e moderação).
+## 15. Decisões pendentes
+
+1. **Partituras:** PDF/imagem bastam no início, ou você já quer partitura interativa (MusicXML)? *(Recomendo PDF/imagem primeiro.)*
+2. **Backing tracks:** você já tem arquivos? Sabe o BPM das faixas? Quer uma biblioteca pronta ou só subir as suas?
+3. **MIDI:** você tem teclado MIDI/USB? Quer conectar ao app ou só usar o teclado na tela? *(Isso muda a complexidade.)*
+4. **Vídeo:** para você, “subir no app” pode ser “escolher o arquivo e o app enviar para o meu Drive” (com login Google), ou prefere colar link por enquanto?
+5. **Menores:** a comunidade só será aberta quando houver consentimento dos responsáveis? *(Recomendo que sim.)*
+6. **Identidade:** “12 Notas” é o nome definitivo? Tem logo/cores?
+7. **Domínio:** quer um endereço próprio agora ou usa o link grátis da Vercel?
+8. **Backup:** prefere exportar um arquivo manualmente ou sincronizar na nuvem desde o início? *(Recomendo exportar no P0.)*
+
+## 16. O que NÃO fazer agora
+
+- Upload nativo de vídeo no YouTube (cotas/OAuth).
+- Streaming de vídeo próprio (custo alto).
+- Partitura interativa MusicXML.
+- Tutor MIDI com correção em tempo real.
+- Comunidade aberta.
 - Chat em tempo real.
-- App nativo (iOS/Android) antes de validar no navegador.
+- App nativo.
 - IA generativa dentro do app.
-- Pagamentos e assinaturas.
-- Integração MIDI.
-- Gamificação complexa (medalhas, ranking).
+- Pagamentos.
+- Gamificação complexa.
 
-## 16. Próximos passos sugeridos
+## 17. Trilha de aprendizagem de IA (objetivo 2)
 
-1. Responder às decisões pendentes da seção 14.
-2. Aprovar/ajustar o mapa de módulos e prioridades.
-3. Transformar os épicos P0 em tarefas pequenas (backlog).
-4. Só então começar a Fase 1.
+**Princípio:** a IA escreve, mas você **entende, testa e decide**. O objetivo não é terceirizar o app; é aprender o processo.
+
+**Ritual por tarefa:**
+1. **Planejar:** pedir opções e trade-offs antes de código.
+2. **Implementar:** pedir a menor mudança possível.
+3. **Revisar:** usar a aba Diff e pedir explicação linha a linha.
+4. **Testar:** pedir um roteiro de teste manual e/ou testes automatizados.
+5. **Registrar:** commit com mensagem clara.
+6. **Explicar:** pedir um resumo do que mudou e por quê.
+
+**Níveis:**
+- **Nível 1:** pedir código e explicações; usar `/models`; commits.
+- **Nível 2:** escrever prompts com contexto; pedir revisão de código; usar `AGENTS.md`.
+- **Nível 3:** usar comandos personalizados, skills e MCP; automatizar testes/deploy.
+- **Nível 4:** usar subagentes, revisão automatizada e integração contínua.
+
+**Artefatos de aprendizagem:**
+- `docs/PLANEJAMENTO.md` (este documento);
+- `docs/DIARIO.md` (o que aprendeu a cada sessão);
+- `AGENTS.md` (regras do projeto para a IA);
+- commits pequenos e descritivos.
+
+## 18. Próximos passos
+
+1. Responder às decisões pendentes da seção 15.
+2. Aprovar o roadmap revisado.
+3. Transformar a Fase 1 em tarefas pequenas (backlog executável).
+4. Começar pelo item de maior valor e menor risco: **salvar sessões de prática de verdade**.

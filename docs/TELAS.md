@@ -120,7 +120,8 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 - botões Iniciar/Pausar, Próximo, Concluir;
 - checklist de exercícios;
 - campo de anotação;
-- metrônomo (abrir/fechar);
+- metrônomo (abrir/fechar): BPM de 40 a 220, compassos 2/4, 3/4 e 4/4,
+  volume e acento no primeiro tempo;
 - aviso ao sair sem concluir (“Descartar sessão?”).
 
 **Ao concluir:** salvar data, duração, rotina, exercícios concluídos (com o tempo de cada um) e anotação; abrir o detalhe da sessão salva.
@@ -249,7 +250,7 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 | Praticar | P0 | Lista real com criar, editar, duplicar, arquivar e excluir |
 | Detalhe da rotina | P0 | Exercícios na ordem, orientações e ações |
 | Editor de rotina | P0 | Catálogo de exercícios, minutos, ordem e exercício livre |
-| Sessão | P0 | Cronômetro, pausa, anotação e salvamento reais, com tempo por exercício |
+| Sessão | P0 | Cronômetro, pausa, anotação, metrônomo e salvamento reais |
 | Progresso | P0 | Métricas, gráfico, histórico com filtro de período |
 | Detalhe da sessão | P0 | Horário, duração, anotação e tempo por exercício |
 | Configurações | P0 | Nome, exportar/importar backup e apagar dados |

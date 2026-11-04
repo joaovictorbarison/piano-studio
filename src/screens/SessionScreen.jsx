@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
+  ChevronDown,
   Clock,
   Music,
   Pause,
@@ -24,6 +25,7 @@ import {
   Card,
   ProgressDots,
 } from "../components/ui.jsx";
+import { Metronome } from "../components/Metronome.jsx";
 
 function formatClock(milliseconds) {
   const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
@@ -40,6 +42,7 @@ export function SessionScreen({ routine, onFinish, onCancel }) {
   const [itemMs, setItemMs] = useState(0);
   const [results, setResults] = useState([]);
   const [note, setNote] = useState("");
+  const [metronomeOpen, setMetronomeOpen] = useState(false);
   const [startedAt] = useState(() => new Date().toISOString());
 
   const lastTickRef = useRef(0);
@@ -335,21 +338,38 @@ export function SessionScreen({ routine, onFinish, onCancel }) {
           </p>
         </Card>
 
-        <Card className="mt-4 border-dashed opacity-70">
-          <div className="flex items-center gap-3">
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-slate-700 bg-slate-800/70 text-slate-400">
+        <button
+          type="button"
+          onClick={() => setMetronomeOpen((previous) => !previous)}
+          aria-expanded={metronomeOpen}
+          aria-controls="session-metronome"
+          className="mt-4 flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 px-4 py-3 text-left transition hover:border-slate-700"
+        >
+          <span className="flex items-center gap-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-slate-700 bg-slate-800/70 text-amber-300">
               <Timer className="h-4 w-4" />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-300">
+            </span>
+            <span>
+              <span className="block text-sm font-semibold text-slate-200">
                 Metrônomo
-              </p>
-              <p className="text-[11px] text-slate-600">
-                Em breve: BPM, compasso e acento no primeiro tempo.
-              </p>
-            </div>
+              </span>
+              <span className="block text-[11px] text-slate-500">
+                BPM, compasso e acento no primeiro tempo
+              </span>
+            </span>
+          </span>
+          <ChevronDown
+            className={`h-4 w-4 shrink-0 text-slate-500 transition ${
+              metronomeOpen ? "rotate-180" : ""
+            }`}
+          />
+        </button>
+
+        {metronomeOpen && (
+          <div id="session-metronome">
+            <Metronome className="mt-3" />
           </div>
-        </Card>
+        )}
       </main>
     </div>
   );

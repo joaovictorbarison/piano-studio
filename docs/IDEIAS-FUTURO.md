@@ -191,3 +191,25 @@ Não vamos implementar o catálogo agora, mas a **estrutura** já nasce compatí
 - Que a sugestão substitui o professor.
 - Prazo para OMR ou para análise de áudio.
 - Que o gerador acerta o nível do aluno sem ele informar.
+
+---
+
+## 8. Ideias para o metrônomo (depois da F1-18)
+
+O metrônomo da Fase 1 é intencionalmente simples: BPM, compasso, volume e
+acento no primeiro tempo. Ideias para evoluir sem complicar o básico:
+
+1. **Lembrar os ajustes** — guardar BPM/compasso/volume por rotina ou como
+   preferência geral, em vez de voltar ao padrão a cada sessão.
+2. **Tap tempo** — tocar algumas vezes no botão e o app calcula o BPM.
+3. **Subdivisões** — colcheias e tercinas (um clique mais suave entre os tempos).
+4. **Contagem de entrada** — um compasso de preparação antes de começar.
+5. **Sons diferentes** — madeira, campainha, eletrônico; e modo silencioso com
+   apenas o destaque visual.
+6. **Vincular ao exercício** — o exercício pode sugerir um BPM inicial e o app
+   registrar o BPM usado na sessão.
+7. **Modo tela cheia** — números grandes para enxergar de longe, com o celular
+   apoiado no piano.
+
+Nada disso entra antes de F1-21 a F1-24. A regra continua: primeiro o app
+confiável, depois os extras.

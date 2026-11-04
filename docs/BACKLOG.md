@@ -283,7 +283,9 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
   configurações, com dia e hora no nome do arquivo.
 - [x] **F1-20** — importar backup: valida o JSON, recusa arquivo inválido ou de
   versão mais nova, pede confirmação e substitui os dados.
-- [ ] **F1-18** — metrônomo (próximo).
+- [x] **F1-18** — metrônomo dentro da sessão: BPM de 40 a 220, presets,
+  compassos 2/4, 3/4 e 4/4, volume, acento no primeiro tempo e destaque visual
+  do tempo atual. Áudio agendado pela Web Audio API (som estável).
 - [ ] **F1-21 a F1-24** — responsividade, avisos, checklist e diário.
 
 > Legenda: `[x]` concluída · `[~]` parcial (funciona, mas falta um critério de aceite).
@@ -293,9 +295,8 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
 
 **Pendências conhecidas (fora dos Sprints 1–4):**
 - Confirmação ao sair da sessão com modal próprio (hoje usamos o aviso do navegador).
-- Metrônomo (F1-18).
 
 ## 6. Próximo passo
 
-Seguir para **F1-18**: metrônomo com BPM, compasso e som estável. Depois,
-F1-21 a F1-24 (responsividade, avisos, checklist final e diário).
+Seguir para **F1-21**: revisão de responsividade e toque em celular/tablet,
+seguida de F1-22 (avisos e estados), F1-23 (checklist final) e F1-24 (diário).

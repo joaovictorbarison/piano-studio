@@ -87,9 +87,9 @@ export function AboutScreen({ onNavigate }) {
           O que vem depois
         </h3>
         <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-400">
-          <li>• Criar, editar e organizar rotinas.</li>
           <li>• Metrônomo e backup manual.</li>
           <li>• Partituras, backing tracks, teoria e aulas.</li>
+          <li>• Rotinas sugeridas por tempo e nível.</li>
         </ul>
       </Card>
 

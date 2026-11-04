@@ -233,8 +233,8 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 | Tela | Fase | Status no app (04/11/2026) |
 |---|---|---|
 | Hoje | P0 | Implementada com dados reais |
-| Praticar | P0 | Lista real; criar/editar chega no Sprint 2 |
-| Editor de rotina | P0 | Ainda não existe |
+| Praticar | P0 | Lista real com criar, editar e excluir |
+| Editor de rotina | P0 | Catálogo de exercícios, minutos, ordem e exercício livre |
 | Sessão | P0 | Cronômetro, pausa, anotação e salvamento reais |
 | Progresso | P0 | Métricas e histórico reais |
 | Configurações | P0 | Nome e apagar dados; backup em breve (F1-19/20) |

@@ -26,6 +26,7 @@ import {
   createEmptyState,
   createPracticeSession,
   createRoutine,
+  updateRoutine,
 } from "./domain.js";
 import { clearState, loadState, saveState } from "./lib/storage.js";
 import { AboutScreen } from "./screens/AboutScreen.jsx";
@@ -35,6 +36,7 @@ import { MoreScreen } from "./screens/MoreScreen.jsx";
 import { OnboardingScreen } from "./screens/OnboardingScreen.jsx";
 import { PracticeScreen } from "./screens/PracticeScreen.jsx";
 import { ProgressScreen } from "./screens/ProgressScreen.jsx";
+import { RoutineEditorScreen } from "./screens/RoutineEditorScreen.jsx";
 import { SessionScreen } from "./screens/SessionScreen.jsx";
 import { SettingsScreen } from "./screens/SettingsScreen.jsx";
 import { SoonScreen } from "./screens/SoonScreen.jsx";
@@ -52,6 +54,7 @@ const MAIN_NAV = [
 const SCREEN_TO_TAB = {
   hoje: "hoje",
   praticar: "praticar",
+  editor: "praticar",
   sessao: "praticar",
   progresso: "progresso",
   biblioteca: "biblioteca",
@@ -77,22 +80,28 @@ function createStarterRoutine() {
   return createRoutine({
     title: "Meu primeiro treino",
     description:
-      "Uma rotina curta para começar. Em breve você poderá editá-la como quiser.",
+      "Uma rotina curta para começar. Toque em editar para ajustar os exercícios e os minutos.",
     items: [
       {
-        name: "Aquecimento livre",
-        minutes: 5,
-        notes: "Mãos relaxadas, sem pressa.",
+        name: "Alongamento e soltura das mãos",
+        minutes: 3,
+        notes: "Sem pressa e sem força; solte punhos e dedos.",
+        exerciseId: "aq-alongamento",
+        category: "aquecimento",
       },
       {
-        name: "Técnica: escala e arpejo",
+        name: "Escala maior (2 oitavas)",
         minutes: 10,
-        notes: "Escolha uma tonalidade e mantenha o tempo estável.",
+        notes: "Escolha a tonalidade do dia e mantenha o tempo estável.",
+        exerciseId: "tec-escala-maior",
+        category: "tecnica",
       },
       {
-        name: "Repertório",
+        name: "Trecho da música em estudo",
         minutes: 10,
-        notes: "Trecho da música que você está estudando.",
+        notes: "Pegue o trecho mais difícil e reduza a velocidade.",
+        exerciseId: "rep-trecho",
+        category: "repertorio",
       },
     ],
   });
@@ -102,6 +111,7 @@ export default function App() {
   const [state, setState] = useState(() => loadState());
   const [screen, setScreen] = useState("hoje");
   const [sessionRoutine, setSessionRoutine] = useState(null);
+  const [editingRoutine, setEditingRoutine] = useState(null);
   const [toast, setToast] = useState(null);
   const [saveError, setSaveError] = useState("");
 
@@ -125,7 +135,55 @@ export default function App() {
 
   const navigate = (nextScreen) => {
     if (nextScreen === "sessao") return;
+    if (nextScreen !== "editor") setEditingRoutine(null);
     setScreen(nextScreen);
+    window.scrollTo(0, 0);
+  };
+
+  const openNewRoutine = () => {
+    setEditingRoutine(null);
+    setScreen("editor");
+    window.scrollTo(0, 0);
+  };
+
+  const openEditRoutine = (routine) => {
+    setEditingRoutine(routine);
+    setScreen("editor");
+    window.scrollTo(0, 0);
+  };
+
+  const cancelEditor = () => {
+    setEditingRoutine(null);
+    setScreen("praticar");
+    window.scrollTo(0, 0);
+  };
+
+  /**
+   * Salva o rascunho vindo do editor.
+   *
+   * Duas situações: rotina nova (cria) e rotina existente (atualiza mantendo
+   * id e data de criação). O editor já validou os campos antes de chamar.
+   */
+  const saveRoutine = (draft) => {
+    if (editingRoutine) {
+      setState((previous) => ({
+        ...previous,
+        routines: previous.routines.map((routine) =>
+          routine.id === editingRoutine.id ? updateRoutine(routine, draft) : routine,
+        ),
+      }));
+      setToast({ type: "success", message: "Rotina atualizada." });
+    } else {
+      const routine = createRoutine(draft);
+      setState((previous) => ({
+        ...previous,
+        routines: [...previous.routines, routine],
+      }));
+      setToast({ type: "success", message: "Rotina criada." });
+    }
+
+    setEditingRoutine(null);
+    setScreen("praticar");
     window.scrollTo(0, 0);
   };
 
@@ -278,10 +336,21 @@ export default function App() {
           <PracticeScreen
             routines={state.routines}
             onStartRoutine={startRoutine}
+            onCreateRoutine={openNewRoutine}
+            onEditRoutine={openEditRoutine}
             onDeleteRoutine={deleteRoutine}
             onStartFreePractice={startFreePractice}
             onCreateStarterRoutine={addStarterRoutine}
-            onNavigate={navigate}
+          />
+        );
+
+      case "editor":
+        return (
+          <RoutineEditorScreen
+            key={editingRoutine?.id ?? "nova"}
+            routine={editingRoutine}
+            onSave={saveRoutine}
+            onCancel={cancelEditor}
           />
         );
 

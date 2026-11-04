@@ -10,6 +10,8 @@ import {
   createRoutineItem,
   isValidState,
   toDateKey,
+  updateRoutine,
+  validateRoutineDraft,
 } from "./domain.js";
 
 test("createEmptyState começa na versão 1 e sem dados", () => {
@@ -89,4 +91,83 @@ test("isValidState recusa objetos incompletos ou inválidos", () => {
     }),
     false,
   );
+});
+
+test("createRoutineItem mantém vínculo com o catálogo quando informado", () => {
+  const linked = createRoutineItem({
+    name: "Escala maior",
+    minutes: 8,
+    exerciseId: "tec-escala-maior",
+    category: "tecnica",
+  });
+
+  assert.equal(linked.exerciseId, "tec-escala-maior");
+  assert.equal(linked.category, "tecnica");
+});
+
+test("createRoutineItem aceita exercício digitado, sem vínculo", () => {
+  const free = createRoutineItem({ name: "Escala de Mi menor", minutes: 6 });
+
+  assert.equal(free.exerciseId, null);
+  assert.equal(free.category, null);
+});
+
+test("createRoutine preserva exercícios antigos sem os campos novos", () => {
+  const routine = createRoutine({
+    title: "Rotina antiga",
+    items: [{ name: "Exercício", minutes: 5 }],
+  });
+
+  assert.equal(routine.items[0].exerciseId, null);
+  assert.equal(routine.items[0].category, null);
+});
+
+test("updateRoutine mantém id e data de criação", () => {
+  const routine = createRoutine({
+    title: "Original",
+    createdAt: "2026-01-01T10:00:00.000Z",
+    items: [{ name: "Escala", minutes: 5 }],
+  });
+
+  const updated = updateRoutine(routine, {
+    title: "Editada",
+    items: [{ name: "Escala", minutes: 10 }],
+  });
+
+  assert.equal(updated.id, routine.id);
+  assert.equal(updated.createdAt, routine.createdAt);
+  assert.equal(updated.title, "Editada");
+  assert.equal(calculateRoutineMinutes(updated), 10);
+  assert.ok(updated.updatedAt >= routine.updatedAt);
+});
+
+test("validateRoutineDraft exige título e pelo menos um exercício", () => {
+  const empty = validateRoutineDraft({ title: "  ", items: [] });
+
+  assert.equal(empty.length, 2);
+  assert.ok(empty.some((message) => message.includes("título")));
+  assert.ok(empty.some((message) => message.includes("exercício")));
+});
+
+test("validateRoutineDraft aceita rotina completa", () => {
+  const problems = validateRoutineDraft({
+    title: "Técnica 30 min",
+    items: [{ name: "Escala", minutes: 10 }],
+  });
+
+  assert.deepEqual(problems, []);
+});
+
+test("validateRoutineDraft recusa exercício sem nome e total zero", () => {
+  const noName = validateRoutineDraft({
+    title: "Rotina",
+    items: [{ name: "   ", minutes: 5 }],
+  });
+  const zeroTotal = validateRoutineDraft({
+    title: "Rotina",
+    items: [{ name: "Escala", minutes: 0 }],
+  });
+
+  assert.ok(noName.some((message) => message.includes("nome")));
+  assert.ok(zeroTotal.some((message) => message.includes("duração")));
 });

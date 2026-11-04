@@ -2,7 +2,8 @@
 
 > **Documento vivo.** Registra ideias aprovadas para o futuro, mas **fora do escopo da Fase 1**.
 > Serve para (a) não perder a ideia e (b) tomar decisões de projeto agora que não fechem a porta depois.
-> Status: **registrada em 04/11/2026**, sem implementação iniciada.
+> Status: **registrada em 04/11/2026**. A Camada 1 (catálogo de exercícios) já foi implementada
+> na F1-06; as demais seguem como planejamento, sem código.
 
 ---
 
@@ -31,6 +32,9 @@ A ideia resolve os três: **estrutura** (tipo de exercício), **orientação** (
 Cada camada é útil sozinha. A ordem foi escolhida para que **cada uma entregue valor** sem depender da seguinte.
 
 ### Camada 1 — Catálogo de exercícios (perto, junto com F1-05/F1-06)
+
+**Status:** implementada em 04/11/2026 (`src/data/exerciseCatalog.js`, 26 exercícios; seletor no
+editor de rotina com busca e filtro por categoria).
 
 **O que:** ao criar uma rotina, o aluno pode **selecionar** exercícios de uma lista pronta, além de ainda poder digitar um livre.
 

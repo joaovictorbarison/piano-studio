@@ -246,23 +246,22 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
 - [x] **F1-02** — armazenamento em `src/lib/storage.js`, com versão, cópia de dados corrompidos e testes.
 - [x] **F1-03** — navegação mobile (barra inferior) e desktop (barra lateral), com áreas futuras em “em breve”.
 - [x] **F1-04** — primeiro uso com nome e rotina inicial; opção de pular.
+- [x] **F1-05** — lista de rotinas com criar, editar e excluir; estado vazio com opções.
+- [x] **F1-06** — editor de rotina com catálogo de 26 exercícios, busca, filtro por categoria,
+  minutos ajustáveis, reordenação e exercício livre. Validação de título e exercícios.
 
 **Adiantado para manter o app utilizável:**
-- [x] **F1-05 (parcial)** — lista de rotinas e estado vazio; falta criar/editar.
 - [x] **F1-09 a F1-12 (parcial)** — sessão com cronômetro por exercício, pausa, anotação e salvamento.
 - [x] **F1-14 a F1-17 (parcial)** — ofensiva, recorde, gráfico semanal, histórico e detalhe básico.
 - [x] **F1-07 (parcial)** — excluir rotina com confirmação.
 
-**Ainda falta no Sprint 1/2:**
-- Criar e editar rotinas (F1-05/F1-06).
+**Ainda falta no Sprint 2:**
 - Duplicar e arquivar rotinas (F1-07).
+- Tela de detalhe da rotina antes de iniciar (F1-08).
 - Confirmação ao sair da sessão com modal próprio (hoje usamos o aviso do navegador).
 - Metrônomo (F1-18) e backup manual (F1-19/F1-20).
 
 ## 6. Próximo passo
 
-Seguir para **F1-05/F1-06**: criar e editar rotinas, com validação de título e exercícios. Depois, **F1-07/F1-08**: duplicar, arquivar, excluir e ver detalhe da rotina.
-
-> **Ideias já registradas para depois:** `docs/IDEIAS-FUTURO.md` — catálogo de exercícios,
-> gerador de rotina por tempo/nível, vínculo com músicas e sugestão por tonalidade.
-> A única exigência imediata é que o item de rotina já aceite `exerciseId`/`category` opcionais.
+Seguir para **F1-07/F1-08**: duplicar, arquivar e ver o detalhe da rotina. Depois, Sprint 5:
+metrônomo e backup manual.

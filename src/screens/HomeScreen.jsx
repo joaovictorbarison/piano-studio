@@ -184,15 +184,15 @@ export function HomeScreen({ state, onStartRoutine, onNavigate }) {
             </div>
             <h2 className="mt-3 text-base font-bold">Nenhuma rotina ainda</h2>
             <p className="mt-1 max-w-sm text-sm text-slate-400">
-              A criação de rotinas chega na próxima etapa. Enquanto isso, você
-              pode conhecer as outras áreas do app.
+              Monte uma rotina com exercícios do catálogo — leva menos de um
+              minuto e já deixa o treino pronto.
             </p>
             <Button
               variant="secondary"
               className="mt-4"
               onClick={() => onNavigate("praticar")}
             >
-              Ir para Praticar
+              Criar minha rotina
             </Button>
           </Card>
         )}

@@ -40,6 +40,8 @@ export const APP_VERSION = 1;
  * @property {string} name     Nome do exercício.
  * @property {number} minutes  Duração em minutos (mínimo 1).
  * @property {string} notes    Observações livres (pode ficar vazia).
+ * @property {string|null} exerciseId  Vínculo com o catálogo (null = digitado à mão).
+ * @property {string|null} category    Categoria do exercício, quando conhecida.
  */
 
 /**
@@ -130,6 +132,9 @@ export function toDateKey(date = new Date()) {
 /**
  * Cria um exercício com valores seguros.
  *
+ * `exerciseId` e `category` são opcionais de propósito: exercícios digitados
+ * à mão continuam válidos, e dados antigos (sem esses campos) seguem legíveis.
+ *
  * @param {Partial<RoutineItem>} [input]
  * @returns {RoutineItem}
  */
@@ -141,6 +146,8 @@ export function createRoutineItem(input = {}) {
     name: String(input.name ?? "").trim() || "Novo exercício",
     minutes: Number.isFinite(minutes) && minutes > 0 ? Math.round(minutes) : 5,
     notes: String(input.notes ?? "").trim(),
+    exerciseId: input.exerciseId ? String(input.exerciseId) : null,
+    category: input.category ? String(input.category) : null,
   };
 }
 
@@ -163,6 +170,56 @@ export function createRoutine(input = {}) {
     createdAt: input.createdAt || now,
     updatedAt: input.updatedAt || now,
   };
+}
+
+/**
+ * Atualiza uma rotina existente sem perder identidade nem data de criação.
+ *
+ * Imutabilidade: devolvemos um objeto novo em vez de alterar o antigo. Isso
+ * evita efeitos colaterais difíceis de rastrear.
+ *
+ * @param {Routine} routine
+ * @param {Partial<Routine> & { items?: Array<Partial<RoutineItem>> }} changes
+ * @returns {Routine}
+ */
+export function updateRoutine(routine, changes = {}) {
+  return createRoutine({
+    ...routine,
+    ...changes,
+    id: routine.id,
+    createdAt: routine.createdAt,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+/**
+ * Confere um rascunho de rotina antes de salvar.
+ *
+ * Devolve uma lista de mensagens. Lista vazia significa "pode salvar".
+ *
+ * @param {{ title?: string, items?: Array<Partial<RoutineItem>> }} draft
+ * @returns {string[]}
+ */
+export function validateRoutineDraft(draft = {}) {
+  const errors = [];
+  const title = String(draft.title ?? "").trim();
+  const items = Array.isArray(draft.items) ? draft.items : [];
+
+  if (!title) errors.push("Dê um título para a rotina.");
+  if (title.length > 60) errors.push("O título deve ter no máximo 60 caracteres.");
+  if (items.length === 0) errors.push("Adicione pelo menos 1 exercício.");
+
+  const itemWithoutName = items.some(
+    (item) => !String(item?.name ?? "").trim(),
+  );
+  if (itemWithoutName) errors.push("Todo exercício precisa de um nome.");
+
+  const total = items.reduce((sum, item) => sum + (Number(item?.minutes) || 0), 0);
+  if (items.length > 0 && total <= 0) {
+    errors.push("A duração total precisa ser maior que zero.");
+  }
+
+  return errors;
 }
 
 /**

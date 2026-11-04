@@ -1,14 +1,15 @@
 /**
  * Tela "Praticar": lista de rotinas.
  *
- * Nesta etapa a criação/edição de rotinas ainda não existe (Sprint 2).
- * O que já funciona: escolher uma rotina, iniciar a sessão e excluir uma
- * rotina que não será mais usada.
+ * O que já funciona: criar, editar, iniciar e excluir rotinas, além da
+ * prática livre. Arquivar e duplicar entram na F1-07.
  */
 
 import {
   ListMusic,
+  Pencil,
   Play,
+  Plus,
   Timer,
   Trash2,
 } from "lucide-react";
@@ -25,10 +26,11 @@ import { calculateRoutineMinutes } from "../domain.js";
 export function PracticeScreen({
   routines,
   onStartRoutine,
+  onCreateRoutine,
+  onEditRoutine,
   onDeleteRoutine,
   onStartFreePractice,
   onCreateStarterRoutine,
-  onNavigate,
 }) {
   const activeRoutines = routines.filter((routine) => !routine.archived);
 
@@ -38,20 +40,27 @@ export function PracticeScreen({
         eyebrow="Praticar"
         title="Suas rotinas"
         subtitle="Escolha um treino e leve o cronômetro para a sessão."
+        action={
+          <Button onClick={onCreateRoutine} className="shrink-0">
+            <Plus className="h-4 w-4" />
+            Nova rotina
+          </Button>
+        }
       />
 
       {activeRoutines.length === 0 ? (
         <EmptyState
           icon={ListMusic}
           title="Nenhuma rotina ainda"
-          description="Você pode recriar a rotina de exemplo para voltar a praticar. Em breve também será possível montar uma rotina do zero."
+          description="Monte sua primeira rotina escolhendo exercícios do catálogo. Se preferir, comece pela rotina de exemplo."
           action={
             <div className="flex flex-col gap-2 sm:flex-row">
-              <Button onClick={onCreateStarterRoutine}>
-                Criar rotina de exemplo
+              <Button onClick={onCreateRoutine}>
+                <Plus className="h-4 w-4" />
+                Criar rotina
               </Button>
-              <Button variant="secondary" onClick={() => onNavigate("hoje")}>
-                Voltar para Hoje
+              <Button variant="secondary" onClick={onCreateStarterRoutine}>
+                Usar rotina de exemplo
               </Button>
             </div>
           }
@@ -86,6 +95,15 @@ export function PracticeScreen({
                     <Button onClick={() => onStartRoutine(routine)}>
                       <Play className="h-4 w-4 fill-current" />
                       Iniciar
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      onClick={() => onEditRoutine(routine)}
+                      aria-label={`Editar rotina ${routine.title}`}
+                      title="Editar rotina"
+                      className="px-3"
+                    >
+                      <Pencil className="h-4 w-4" />
                     </Button>
                     <Button
                       variant="ghost"
@@ -151,7 +169,7 @@ export function PracticeScreen({
       </Card>
 
       <p className="mt-5 rounded-xl border border-dashed border-slate-800 px-4 py-3 text-center text-[11px] leading-relaxed text-slate-600">
-        Em breve: criar, editar, duplicar e arquivar rotinas.
+        Em breve: duplicar, arquivar e organizar rotinas em pastas.
       </p>
     </div>
   );

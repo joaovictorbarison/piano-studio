@@ -261,10 +261,24 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
 - [x] **F1-08** — detalhe da rotina com exercícios na ordem, orientações, duração, categoria,
   data de criação e ações (iniciar, editar, duplicar, arquivar).
 
-**Adiantado para manter o app utilizável:**
-- [x] **F1-09 a F1-12 (parcial)** — sessão com cronômetro por exercício, pausa, anotação e salvamento.
-- [x] **F1-14 a F1-17 (parcial)** — ofensiva, recorde, gráfico semanal, histórico e detalhe básico.
-- [x] **F1-07 (parcial)** — excluir rotina com confirmação.
+**Sprint 3 — Sessão de prática (parcial):**
+- [x] **F1-09** — iniciar sessão a partir da rotina ou em prática livre.
+- [~] **F1-10** — cronômetro por exercício com pausa/retomada funciona e é exibido,
+  mas o tempo de cada exercício **não é salvo** no fim da sessão.
+- [x] **F1-11** — sessão salva no histórico, com duração mínima e data local.
+- [~] **F1-12** — anotação é salva e aparece no cartão do histórico;
+  falta a tela de detalhe (depende da F1-17).
+- [x] **F1-13** — aviso ao sair funciona com o `confirm` do navegador;
+  modal próprio fica como polimento.
+
+**Sprint 4 — Progresso real (parcial):**
+- [x] **F1-14** — métricas do “Hoje”: minutos da semana, sessões e último treino.
+- [x] **F1-15** — ofensiva atual e recorde de sequência.
+- [x] **F1-16** — gráfico semanal com dados reais e tooltip.
+- [~] **F1-17** — lista ordenada, estado vazio e nota visível;
+  faltam filtro por período, detalhe clicável e tempo por exercício.
+
+> Legenda: `[x]` concluída · `[~]` parcial (funciona, mas falta um critério de aceite).
 
 **Ainda falta no Sprint 2:**
 - Nada. O Sprint 2 está concluído.

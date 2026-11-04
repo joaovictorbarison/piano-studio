@@ -285,7 +285,8 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
   versão mais nova, pede confirmação e substitui os dados.
 - [x] **F1-18** — metrônomo dentro da sessão: BPM de 40 a 220, presets,
   compassos 2/4, 3/4 e 4/4, volume, acento no primeiro tempo e destaque visual
-  do tempo atual. Áudio agendado pela Web Audio API (som estável).
+  do tempo atual. Áudio agendado pela Web Audio API (som estável). Os ajustes
+  ficam salvos na sessão e voltam na próxima vez da mesma rotina.
 - [ ] **F1-21 a F1-24** — responsividade, avisos, checklist e diário.
 
 > Legenda: `[x]` concluída · `[~]` parcial (funciona, mas falta um critério de aceite).

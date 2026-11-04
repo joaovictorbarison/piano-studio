@@ -28,15 +28,27 @@ import {
   MetronomeEngine,
   TIME_SIGNATURES,
   clampBpm,
+  clampVolume,
   getBeatsPerBar,
 } from "../lib/metronome.js";
 
 const BPM_PRESETS = [60, 80, 100, 120];
 
-export function Metronome({ className = "" }) {
-  const [bpm, setBpm] = useState(DEFAULT_BPM);
-  const [signature, setSignature] = useState(DEFAULT_TIME_SIGNATURE);
-  const [volume, setVolume] = useState(0.8);
+/**
+ * `initial` permite começar com os ajustes da última sessão da rotina.
+ * `onChange` avisa a tela sempre que um ajuste muda, para a sessão salvar
+ * esses valores ao concluir.
+ */
+export function Metronome({ initial = null, onChange = null, className = "" }) {
+  const [bpm, setBpm] = useState(() => clampBpm(initial?.bpm ?? DEFAULT_BPM));
+  const [signature, setSignature] = useState(() =>
+    TIME_SIGNATURES.some((entry) => entry.id === initial?.signature)
+      ? initial.signature
+      : DEFAULT_TIME_SIGNATURE,
+  );
+  const [volume, setVolume] = useState(() =>
+    clampVolume(initial?.volume ?? 0.8),
+  );
   const [running, setRunning] = useState(false);
   const [busy, setBusy] = useState(false);
   const [beat, setBeat] = useState(-1);
@@ -73,6 +85,16 @@ export function Metronome({ className = "" }) {
   useEffect(() => {
     engineRef.current?.update({ bpm, beatsPerBar, volume });
   }, [bpm, beatsPerBar, volume]);
+
+  /**
+   * Informa a tela sobre os ajustes atuais.
+   *
+   * A sessão guarda esses valores ao concluir, e a próxima sessão da mesma
+   * rotina começa exatamente com eles.
+   */
+  useEffect(() => {
+    onChange?.({ bpm, signature, volume });
+  }, [bpm, signature, volume, onChange]);
 
   const handleToggle = async () => {
     const engine = engineRef.current;

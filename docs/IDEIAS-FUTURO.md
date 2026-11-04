@@ -199,8 +199,9 @@ Não vamos implementar o catálogo agora, mas a **estrutura** já nasce compatí
 O metrônomo da Fase 1 é intencionalmente simples: BPM, compasso, volume e
 acento no primeiro tempo. Ideias para evoluir sem complicar o básico:
 
-1. **Lembrar os ajustes** — guardar BPM/compasso/volume por rotina ou como
-   preferência geral, em vez de voltar ao padrão a cada sessão.
+1. **Lembrar os ajustes** — ✅ implementado na F1-18: a sessão guarda
+   BPM/compasso/volume e a próxima sessão da mesma rotina começa com eles.
+   Evolução: lembrar por **exercício**, e não só por rotina.
 2. **Tap tempo** — tocar algumas vezes no botão e o app calcula o BPM.
 3. **Subdivisões** — colcheias e tercinas (um clique mais suave entre os tempos).
 4. **Contagem de entrada** — um compasso de preparação antes de começar.

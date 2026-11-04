@@ -148,6 +148,7 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 - duração total e exercícios concluídos;
 - anotação da sessão;
 - cada exercício com o tempo dedicado;
+- metrônomo usado (BPM e compasso), quando houver;
 - aviso “tempo não registrado” para sessões antigas.
 
 **Prioridade:** P0.

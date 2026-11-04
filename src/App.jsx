@@ -27,6 +27,7 @@ import {
   createPracticeSession,
   createRoutine,
   duplicateRoutine,
+  getLastSessionMetronome,
   updateRoutine,
 } from "./domain.js";
 import { clearState, loadState, saveState } from "./lib/storage.js";
@@ -117,6 +118,7 @@ export default function App() {
   const [state, setState] = useState(() => loadState());
   const [screen, setScreen] = useState("hoje");
   const [sessionRoutine, setSessionRoutine] = useState(null);
+  const [sessionMetronome, setSessionMetronome] = useState(null);
   const [editingRoutine, setEditingRoutine] = useState(null);
   const [viewingRoutine, setViewingRoutine] = useState(null);
   const [viewingSession, setViewingSession] = useState(null);
@@ -277,6 +279,7 @@ export default function App() {
 
   const startRoutine = (routine) => {
     setSessionRoutine(routine);
+    setSessionMetronome(getLastSessionMetronome(state.sessions, routine.id));
     setViewingRoutine(null);
     setViewingSession(null);
     setScreen("sessao");
@@ -285,6 +288,7 @@ export default function App() {
 
   const startFreePractice = () => {
     setSessionRoutine({ id: null, title: "Prática livre", items: [] });
+    setSessionMetronome(getLastSessionMetronome(state.sessions, null));
     setViewingRoutine(null);
     setViewingSession(null);
     setScreen("sessao");
@@ -299,6 +303,7 @@ export default function App() {
       sessions: [session, ...previous.sessions],
     }));
     setSessionRoutine(null);
+    setSessionMetronome(null);
     setViewingSession(session);
     setScreen("sessao-detalhe");
     setToast({
@@ -310,6 +315,7 @@ export default function App() {
 
   const cancelSession = () => {
     setSessionRoutine(null);
+    setSessionMetronome(null);
     setScreen("praticar");
     setToast({ type: "info", message: "Sessão descartada. Nada foi salvo." });
     window.scrollTo(0, 0);
@@ -459,6 +465,7 @@ export default function App() {
     clearState();
     setState(createEmptyState());
     setSessionRoutine(null);
+    setSessionMetronome(null);
     setEditingRoutine(null);
     setViewingRoutine(null);
     setViewingSession(null);
@@ -481,6 +488,7 @@ export default function App() {
     return (
       <SessionScreen
         routine={sessionRoutine}
+        initialMetronome={sessionMetronome}
         onFinish={finishSession}
         onCancel={cancelSession}
       />

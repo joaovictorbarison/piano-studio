@@ -24,6 +24,13 @@
  * }
  */
 
+import {
+  DEFAULT_TIME_SIGNATURE,
+  TIME_SIGNATURES,
+  clampBpm,
+  clampVolume,
+} from "./lib/metronome.js";
+
 /**
  * Versão do formato dos dados.
  *
@@ -71,6 +78,8 @@ export const APP_VERSION = 1;
  * @property {string[]} completedItems   Nomes dos exercícios concluídos (formato antigo).
  * @property {Array<{name: string, seconds: number, completed: boolean}>} items
  *           Detalhe por exercício (formato novo; vazio em sessões antigas).
+ * @property {{ bpm: number, signature: string, volume: number }|null} metronome
+ *           Ajustes usados no metrônomo (null quando ele não foi usado).
  * @property {string} note               Anotação livre da sessão.
  * @property {string} createdAt          Data de criação em formato ISO.
  */
@@ -279,6 +288,36 @@ function normalizeSessionItem(input) {
 }
 
 /**
+ * Normaliza os ajustes do metrônomo guardados em uma sessão.
+ *
+ * Sessões antigas não têm esse campo; nelas devolvemos `null`. O mesmo vale
+ * para um objeto vazio. Assim a tela sabe quando não há memória para usar.
+ *
+ * @param {unknown} input
+ * @returns {{ bpm: number, signature: string, volume: number }|null}
+ */
+function normalizeMetronome(input) {
+  if (!input || typeof input !== "object") return null;
+
+  const hasValue =
+    input.bpm !== undefined ||
+    input.signature !== undefined ||
+    input.volume !== undefined;
+
+  if (!hasValue) return null;
+
+  const signature = TIME_SIGNATURES.some((entry) => entry.id === input.signature)
+    ? input.signature
+    : DEFAULT_TIME_SIGNATURE;
+
+  return {
+    bpm: clampBpm(input.bpm),
+    signature,
+    volume: clampVolume(input.volume),
+  };
+}
+
+/**
  * Cria uma sessão de prática concluída.
  *
  * Compatibilidade: sessões antigas têm só `completedItems` (nomes). Sessions
@@ -309,6 +348,7 @@ export function createPracticeSession(input = {}) {
     minutes: Number.isFinite(minutes) && minutes > 0 ? Math.round(minutes) : 1,
     completedItems,
     items,
+    metronome: normalizeMetronome(input.metronome),
     note: String(input.note ?? "").trim(),
     createdAt: input.createdAt || now.toISOString(),
   };
@@ -338,6 +378,40 @@ export function getSessionItems(session) {
     seconds: null,
     completed: true,
   }));
+}
+
+/**
+ * Busca os ajustes de metrônomo da última sessão de uma rotina.
+ *
+ * A memória é por rotina: a "Escala Russa" pode ser estudada a 60 BPM e o
+ * "Noturno" a 50 BPM, sem um sobrescrever o outro. Na prática livre
+ * (`routineId: null`), usamos a última prática livre.
+ *
+ * Sessões antigas não têm `metronome` e são ignoradas — nesse caso o
+ * metrônomo começa no padrão.
+ *
+ * @param {PracticeSession[]} sessions
+ * @param {string|null} routineId
+ * @returns {{ bpm: number, signature: string, volume: number }|null}
+ */
+export function getLastSessionMetronome(sessions, routineId = null) {
+  if (!Array.isArray(sessions)) return null;
+
+  const target = routineId ?? null;
+  const matching = sessions.filter(
+    (session) =>
+      (session.routineId ?? null) === target && session.metronome,
+  );
+
+  if (matching.length === 0) return null;
+
+  const latest = [...matching].sort((a, b) =>
+    String(b.createdAt ?? b.date ?? "").localeCompare(
+      String(a.createdAt ?? a.date ?? ""),
+    ),
+  )[0];
+
+  return latest.metronome;
 }
 
 /**

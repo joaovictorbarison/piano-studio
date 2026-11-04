@@ -9,6 +9,7 @@ import {
   createRoutine,
   createRoutineItem,
   duplicateRoutine,
+  getLastSessionMetronome,
   getSessionItems,
   isValidState,
   toDateKey,
@@ -81,6 +82,82 @@ test("createPracticeSession guarda o tempo por exercício", () => {
   assert.equal(session.items[2].seconds, 0);
   // `completedItems` continua preenchido com os itens concluídos.
   assert.deepEqual(session.completedItems, ["Escala", "Sem tempo"]);
+});
+
+test("createPracticeSession guarda e normaliza os ajustes do metrônomo", () => {
+  const session = createPracticeSession({
+    minutes: 5,
+    metronome: { bpm: 300, signature: "6/8", volume: 2 },
+  });
+
+  assert.deepEqual(session.metronome, {
+    bpm: 220,
+    signature: "4/4",
+    volume: 1,
+  });
+});
+
+test("createPracticeSession deixa o metrônomo nulo quando não foi usado", () => {
+  const withoutField = createPracticeSession({ minutes: 5 });
+  const emptyField = createPracticeSession({ minutes: 5, metronome: {} });
+
+  assert.equal(withoutField.metronome, null);
+  assert.equal(emptyField.metronome, null);
+});
+
+test("getLastSessionMetronome usa a sessão mais recente da rotina", () => {
+  const sessions = [
+    createPracticeSession({
+      routineId: "rot_a",
+      minutes: 5,
+      createdAt: "2026-11-04T10:00:00.000Z",
+      metronome: { bpm: 60, signature: "4/4", volume: 0.8 },
+    }),
+    createPracticeSession({
+      routineId: "rot_a",
+      minutes: 5,
+      createdAt: "2026-11-03T10:00:00.000Z",
+      metronome: { bpm: 50, signature: "3/4", volume: 0.5 },
+    }),
+    createPracticeSession({
+      routineId: "rot_b",
+      minutes: 5,
+      createdAt: "2026-11-04T11:00:00.000Z",
+      metronome: { bpm: 100, signature: "2/4", volume: 1 },
+    }),
+  ];
+
+  assert.deepEqual(getLastSessionMetronome(sessions, "rot_a"), {
+    bpm: 60,
+    signature: "4/4",
+    volume: 0.8,
+  });
+  assert.equal(getLastSessionMetronome(sessions, "rot_b").bpm, 100);
+  assert.equal(getLastSessionMetronome(sessions, "rot_c"), null);
+});
+
+test("getLastSessionMetronome separa prática livre das rotinas", () => {
+  const sessions = [
+    createPracticeSession({
+      routineId: null,
+      minutes: 5,
+      createdAt: "2026-11-04T10:00:00.000Z",
+      metronome: { bpm: 72, signature: "3/4", volume: 0.6 },
+    }),
+    createPracticeSession({
+      routineId: "rot_a",
+      minutes: 5,
+      createdAt: "2026-11-04T11:00:00.000Z",
+      metronome: { bpm: 90, signature: "4/4", volume: 0.9 },
+    }),
+  ];
+
+  assert.deepEqual(getLastSessionMetronome(sessions, null), {
+    bpm: 72,
+    signature: "3/4",
+    volume: 0.6,
+  });
+  assert.equal(getLastSessionMetronome(sessions, "rot_a").bpm, 90);
 });
 
 test("getSessionItems lê o formato novo", () => {

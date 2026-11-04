@@ -6,7 +6,7 @@
  * quando o navegador reduz a atualização em segundo plano.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
   ChevronDown,
@@ -34,7 +34,12 @@ function formatClock(milliseconds) {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
-export function SessionScreen({ routine, onFinish, onCancel }) {
+export function SessionScreen({
+  routine,
+  initialMetronome = null,
+  onFinish,
+  onCancel,
+}) {
   const items = Array.isArray(routine?.items) ? routine.items : [];
   const [itemIndex, setItemIndex] = useState(0);
   const [running, setRunning] = useState(true);
@@ -47,8 +52,18 @@ export function SessionScreen({ routine, onFinish, onCancel }) {
 
   const lastTickRef = useRef(0);
   const finishingRef = useRef(false);
+  const metronomeSettingsRef = useRef(null);
 
   const currentItem = items[itemIndex] ?? null;
+
+  /**
+   * O metrônomo avisa sempre que um ajuste muda. Guardamos em uma `ref`
+   * (não em estado) porque esse valor só é necessário no momento de concluir
+   * a sessão — mudá-lo não precisa redesenhar a tela.
+   */
+  const handleMetronomeChange = useCallback((settings) => {
+    metronomeSettingsRef.current = settings;
+  }, []);
 
   /**
    * A cada meio segundo, somamos o tempo real que passou desde o último
@@ -131,6 +146,7 @@ export function SessionScreen({ routine, onFinish, onCancel }) {
         .filter((item) => item.completed)
         .map((item) => item.name),
       items: nextResults,
+      metronome: metronomeSettingsRef.current,
       note,
     });
   };
@@ -367,7 +383,11 @@ export function SessionScreen({ routine, onFinish, onCancel }) {
 
         {metronomeOpen && (
           <div id="session-metronome">
-            <Metronome className="mt-3" />
+            <Metronome
+              initial={initialMetronome}
+              onChange={handleMetronomeChange}
+              className="mt-3"
+            />
           </div>
         )}
       </main>

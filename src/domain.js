@@ -193,6 +193,35 @@ export function updateRoutine(routine, changes = {}) {
 }
 
 /**
+ * Duplica uma rotina, com novos ids em tudo.
+ *
+ * Por que novos ids? Porque a cópia é outro registro. Se as duas rotinas
+ * compartilhassem o id dos exercícios, editar uma poderia confundir a outra
+ * (e o histórico, que referencia a rotina, ficaria ambíguo).
+ *
+ * @param {Routine} routine
+ * @returns {Routine}
+ */
+export function duplicateRoutine(routine) {
+  const now = new Date().toISOString();
+
+  return createRoutine({
+    title: `${routine.title} (cópia)`.slice(0, 60),
+    description: routine.description,
+    items: (routine.items ?? []).map((item) => ({
+      name: item.name,
+      minutes: item.minutes,
+      notes: item.notes,
+      exerciseId: item.exerciseId,
+      category: item.category,
+    })),
+    archived: false,
+    createdAt: now,
+    updatedAt: now,
+  });
+}
+
+/**
  * Confere um rascunho de rotina antes de salvar.
  *
  * Devolve uma lista de mensagens. Lista vazia significa "pode salvar".

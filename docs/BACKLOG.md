@@ -158,8 +158,15 @@ Uma tarefa só é considerada pronta quando:
 
 ### F1-17 — Histórico e detalhe
 - **O que:** lista de sessões com data, rotina, minutos e nota; abrir detalhe.
-- **Aceite:** ordenado do mais recente; filtro por período; estado vazio.
-- **Conceito:** ordenação, filtros, navegação.
+- **Aceite:** ordenado do mais recente; filtro por período; estado vazio; clicar na sessão abre o detalhe.
+- **Detalhe da sessão (adiado para cá em 04/11/2026):** mostrar rotina, data, horário de início/fim,
+  tempo total, anotação e **cada exercício com seu tempo**.
+- **Requisito de dados:** hoje a sessão guarda `completedItems` (só nomes) e `minutes` (inteiro).
+  Antes do detalhe, salvar também `items: [{ name, seconds, completed }]`, para o tempo por exercício
+  não se perder. Sessões antigas mostram “tempo por exercício não registrado”.
+- **Decisão:** o arredondamento do total para minutos inteiros **permanece** (não guardar `seconds`
+  no total). O detalhe usa o tempo por exercício apenas como informação.
+- **Conceito:** ordenação, filtros, navegação, dados retrocompatíveis.
 - **Tamanho:** M.
 
 **Demonstração:** praticar em dois dias diferentes e ver ofensiva, gráfico e histórico coerentes.
@@ -249,6 +256,10 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
 - [x] **F1-05** — lista de rotinas com criar, editar e excluir; estado vazio com opções.
 - [x] **F1-06** — editor de rotina com catálogo de 26 exercícios, busca, filtro por categoria,
   minutos ajustáveis, reordenação e exercício livre. Validação de título e exercícios.
+- [x] **F1-07** — duplicar, arquivar/desarquivar e excluir rotinas, com menu de ações por rotina
+  e seção separada para as arquivadas.
+- [x] **F1-08** — detalhe da rotina com exercícios na ordem, orientações, duração, categoria,
+  data de criação e ações (iniciar, editar, duplicar, arquivar).
 
 **Adiantado para manter o app utilizável:**
 - [x] **F1-09 a F1-12 (parcial)** — sessão com cronômetro por exercício, pausa, anotação e salvamento.
@@ -256,12 +267,13 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
 - [x] **F1-07 (parcial)** — excluir rotina com confirmação.
 
 **Ainda falta no Sprint 2:**
-- Duplicar e arquivar rotinas (F1-07).
-- Tela de detalhe da rotina antes de iniciar (F1-08).
+- Nada. O Sprint 2 está concluído.
+
+**Pendências conhecidas (fora do Sprint 2):**
+- Detalhe da sessão salva e tempo por exercício (F1-17, Sprint 4).
 - Confirmação ao sair da sessão com modal próprio (hoje usamos o aviso do navegador).
 - Metrônomo (F1-18) e backup manual (F1-19/F1-20).
 
 ## 6. Próximo passo
 
-Seguir para **F1-07/F1-08**: duplicar, arquivar e ver o detalhe da rotina. Depois, Sprint 5:
-metrônomo e backup manual.
+Seguir para o **Sprint 5**: metrônomo (F1-18) e backup manual (F1-19/F1-20).

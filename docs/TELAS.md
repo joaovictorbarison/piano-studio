@@ -233,7 +233,8 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 | Tela | Fase | Status no app (04/11/2026) |
 |---|---|---|
 | Hoje | P0 | Implementada com dados reais |
-| Praticar | P0 | Lista real com criar, editar e excluir |
+| Praticar | P0 | Lista real com criar, editar, duplicar, arquivar e excluir |
+| Detalhe da rotina | P0 | Exercícios na ordem, orientações e ações |
 | Editor de rotina | P0 | Catálogo de exercícios, minutos, ordem e exercício livre |
 | Sessão | P0 | Cronômetro, pausa, anotação e salvamento reais |
 | Progresso | P0 | Métricas e histórico reais |

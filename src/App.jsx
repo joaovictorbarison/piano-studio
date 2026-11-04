@@ -26,6 +26,7 @@ import {
   createEmptyState,
   createPracticeSession,
   createRoutine,
+  duplicateRoutine,
   updateRoutine,
 } from "./domain.js";
 import { clearState, loadState, saveState } from "./lib/storage.js";
@@ -36,6 +37,7 @@ import { MoreScreen } from "./screens/MoreScreen.jsx";
 import { OnboardingScreen } from "./screens/OnboardingScreen.jsx";
 import { PracticeScreen } from "./screens/PracticeScreen.jsx";
 import { ProgressScreen } from "./screens/ProgressScreen.jsx";
+import { RoutineDetailScreen } from "./screens/RoutineDetailScreen.jsx";
 import { RoutineEditorScreen } from "./screens/RoutineEditorScreen.jsx";
 import { SessionScreen } from "./screens/SessionScreen.jsx";
 import { SettingsScreen } from "./screens/SettingsScreen.jsx";
@@ -54,6 +56,7 @@ const MAIN_NAV = [
 const SCREEN_TO_TAB = {
   hoje: "hoje",
   praticar: "praticar",
+  rotina: "praticar",
   editor: "praticar",
   sessao: "praticar",
   progresso: "progresso",
@@ -112,6 +115,7 @@ export default function App() {
   const [screen, setScreen] = useState("hoje");
   const [sessionRoutine, setSessionRoutine] = useState(null);
   const [editingRoutine, setEditingRoutine] = useState(null);
+  const [viewingRoutine, setViewingRoutine] = useState(null);
   const [toast, setToast] = useState(null);
   const [saveError, setSaveError] = useState("");
 
@@ -136,7 +140,20 @@ export default function App() {
   const navigate = (nextScreen) => {
     if (nextScreen === "sessao") return;
     if (nextScreen !== "editor") setEditingRoutine(null);
+    if (nextScreen !== "rotina") setViewingRoutine(null);
     setScreen(nextScreen);
+    window.scrollTo(0, 0);
+  };
+
+  const openRoutineDetail = (routine) => {
+    setViewingRoutine(routine);
+    setScreen("rotina");
+    window.scrollTo(0, 0);
+  };
+
+  const closeRoutineDetail = () => {
+    setViewingRoutine(null);
+    setScreen("praticar");
     window.scrollTo(0, 0);
   };
 
@@ -154,7 +171,7 @@ export default function App() {
 
   const cancelEditor = () => {
     setEditingRoutine(null);
-    setScreen("praticar");
+    setScreen(viewingRoutine ? "rotina" : "praticar");
     window.scrollTo(0, 0);
   };
 
@@ -166,25 +183,79 @@ export default function App() {
    */
   const saveRoutine = (draft) => {
     if (editingRoutine) {
+      const updated = updateRoutine(editingRoutine, draft);
+
       setState((previous) => ({
         ...previous,
         routines: previous.routines.map((routine) =>
-          routine.id === editingRoutine.id ? updateRoutine(routine, draft) : routine,
+          routine.id === updated.id ? updated : routine,
         ),
       }));
+
+      const cameFromDetail = viewingRoutine?.id === updated.id;
+      if (cameFromDetail) {
+        setViewingRoutine(updated);
+        setScreen("rotina");
+      } else {
+        setScreen("praticar");
+      }
+
       setToast({ type: "success", message: "Rotina atualizada." });
     } else {
       const routine = createRoutine(draft);
+
       setState((previous) => ({
         ...previous,
         routines: [...previous.routines, routine],
       }));
+      setViewingRoutine(routine);
+      setScreen("rotina");
       setToast({ type: "success", message: "Rotina criada." });
     }
 
     setEditingRoutine(null);
-    setScreen("praticar");
     window.scrollTo(0, 0);
+  };
+
+  /**
+   * Duplica uma rotina e abre a cópia, para o usuário conferir na hora.
+   */
+  const handleDuplicateRoutine = (routine) => {
+    const copy = duplicateRoutine(routine);
+
+    setState((previous) => ({
+      ...previous,
+      routines: [...previous.routines, copy],
+    }));
+    setViewingRoutine(copy);
+    setScreen("rotina");
+    setToast({ type: "success", message: `Cópia de "${routine.title}" criada.` });
+    window.scrollTo(0, 0);
+  };
+
+  /**
+   * Arquiva ou desarquiva. A rotina continua guardada — só sai da lista
+   * principal, para não poluir a tela.
+   */
+  const handleToggleArchive = (routine) => {
+    const nextArchived = !routine.archived;
+    const updated = updateRoutine(routine, { archived: nextArchived });
+
+    setState((previous) => ({
+      ...previous,
+      routines: previous.routines.map((item) =>
+        item.id === updated.id ? updated : item,
+      ),
+    }));
+    setViewingRoutine((previous) =>
+      previous?.id === updated.id ? updated : previous,
+    );
+    setToast({
+      type: "success",
+      message: nextArchived
+        ? `"${routine.title}" foi arquivada.`
+        : `"${routine.title}" voltou para a lista.`,
+    });
   };
 
   const startRoutine = (routine) => {
@@ -240,6 +311,12 @@ export default function App() {
       ...previous,
       routines: previous.routines.filter((item) => item.id !== routine.id),
     }));
+
+    if (viewingRoutine?.id === routine.id) {
+      setViewingRoutine(null);
+      setScreen("praticar");
+    }
+
     setToast({ type: "success", message: "Rotina excluída." });
   };
 
@@ -335,14 +412,30 @@ export default function App() {
         return (
           <PracticeScreen
             routines={state.routines}
+            onOpenRoutine={openRoutineDetail}
             onStartRoutine={startRoutine}
             onCreateRoutine={openNewRoutine}
             onEditRoutine={openEditRoutine}
+            onDuplicateRoutine={handleDuplicateRoutine}
+            onToggleArchive={handleToggleArchive}
             onDeleteRoutine={deleteRoutine}
             onStartFreePractice={startFreePractice}
             onCreateStarterRoutine={addStarterRoutine}
           />
         );
+
+      case "rotina":
+        return viewingRoutine ? (
+          <RoutineDetailScreen
+            key={viewingRoutine.id}
+            routine={viewingRoutine}
+            onStart={startRoutine}
+            onEdit={openEditRoutine}
+            onDuplicate={handleDuplicateRoutine}
+            onToggleArchive={handleToggleArchive}
+            onBack={closeRoutineDetail}
+          />
+        ) : null;
 
       case "editor":
         return (

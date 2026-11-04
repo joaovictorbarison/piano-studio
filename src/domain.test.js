@@ -8,6 +8,7 @@ import {
   createPracticeSession,
   createRoutine,
   createRoutineItem,
+  duplicateRoutine,
   isValidState,
   toDateKey,
   updateRoutine,
@@ -139,6 +140,33 @@ test("updateRoutine mantém id e data de criação", () => {
   assert.equal(updated.title, "Editada");
   assert.equal(calculateRoutineMinutes(updated), 10);
   assert.ok(updated.updatedAt >= routine.updatedAt);
+});
+
+test("duplicateRoutine cria uma cópia independente", () => {
+  const original = createRoutine({
+    title: "Técnica",
+    description: "Escalas e arpejos",
+    archived: true,
+    items: [
+      { name: "Escala", minutes: 10, exerciseId: "tec-escala-maior", category: "tecnica" },
+      { name: "Arpejo", minutes: 5 },
+    ],
+  });
+
+  const copy = duplicateRoutine(original);
+
+  assert.notEqual(copy.id, original.id);
+  assert.equal(copy.title, "Técnica (cópia)");
+  assert.equal(copy.description, original.description);
+  assert.equal(copy.archived, false);
+  assert.equal(copy.items.length, 2);
+  assert.equal(calculateRoutineMinutes(copy), 15);
+
+  // Os itens precisam de ids novos: compartilhar id confundiria edição e histórico.
+  assert.notEqual(copy.items[0].id, original.items[0].id);
+  assert.notEqual(copy.items[1].id, original.items[1].id);
+  assert.equal(copy.items[0].exerciseId, "tec-escala-maior");
+  assert.equal(copy.items[0].category, "tecnica");
 });
 
 test("validateRoutineDraft exige título e pelo menos um exercício", () => {

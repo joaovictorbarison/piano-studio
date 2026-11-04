@@ -263,7 +263,7 @@ export function RoutineEditorScreen({ routine, onSave, onCancel }) {
                         type="button"
                         onClick={() => changeMinutes(item.id, -1)}
                         aria-label={`Diminuir 1 minuto de ${item.name}`}
-                        className="grid h-9 w-9 place-items-center rounded-lg border border-slate-700 text-slate-300 transition hover:bg-slate-800 disabled:opacity-40"
+                        className="grid h-11 w-11 place-items-center rounded-lg border border-slate-700 text-slate-300 transition hover:bg-slate-800 disabled:opacity-40"
                         disabled={item.minutes <= 1}
                       >
                         −
@@ -275,7 +275,7 @@ export function RoutineEditorScreen({ routine, onSave, onCancel }) {
                         type="button"
                         onClick={() => changeMinutes(item.id, 1)}
                         aria-label={`Aumentar 1 minuto de ${item.name}`}
-                        className="grid h-9 w-9 place-items-center rounded-lg border border-slate-700 text-slate-300 transition hover:bg-slate-800 disabled:opacity-40"
+                        className="grid h-11 w-11 place-items-center rounded-lg border border-slate-700 text-slate-300 transition hover:bg-slate-800 disabled:opacity-40"
                         disabled={item.minutes >= MAX_MINUTES}
                       >
                         +
@@ -288,7 +288,7 @@ export function RoutineEditorScreen({ routine, onSave, onCancel }) {
                         onClick={() => moveItem(index, -1)}
                         aria-label={`Mover ${item.name} para cima`}
                         disabled={index === 0}
-                        className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-800 hover:text-slate-200 disabled:opacity-30"
+                        className="grid h-11 w-11 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-800 hover:text-slate-200 disabled:opacity-30"
                       >
                         <ArrowUp className="h-4 w-4" />
                       </button>
@@ -297,7 +297,7 @@ export function RoutineEditorScreen({ routine, onSave, onCancel }) {
                         onClick={() => moveItem(index, 1)}
                         aria-label={`Mover ${item.name} para baixo`}
                         disabled={index === items.length - 1}
-                        className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-800 hover:text-slate-200 disabled:opacity-30"
+                        className="grid h-11 w-11 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-800 hover:text-slate-200 disabled:opacity-30"
                       >
                         <ArrowDown className="h-4 w-4" />
                       </button>
@@ -305,7 +305,7 @@ export function RoutineEditorScreen({ routine, onSave, onCancel }) {
                         type="button"
                         onClick={() => removeItem(item.id)}
                         aria-label={`Remover ${item.name}`}
-                        className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition hover:bg-red-500/10 hover:text-red-300"
+                        className="grid h-11 w-11 place-items-center rounded-lg text-slate-500 transition hover:bg-red-500/10 hover:text-red-300"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -334,7 +334,7 @@ export function RoutineEditorScreen({ routine, onSave, onCancel }) {
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Buscar exercício..."
             aria-label="Buscar exercício no catálogo"
-            className="w-full rounded-xl border border-slate-700 bg-slate-950 py-2.5 pl-9 pr-3 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10"
+            className="min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 py-2.5 pl-9 pr-3 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10"
           />
         </div>
 
@@ -393,7 +393,7 @@ export function RoutineEditorScreen({ routine, onSave, onCancel }) {
                         : `Adicionar ${exercise.name}`
                     }
                     className={classNames(
-                      "grid h-9 w-9 shrink-0 place-items-center rounded-lg border transition",
+                      "grid h-11 w-11 shrink-0 place-items-center rounded-lg border transition",
                       added
                         ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-300"
                         : "border-amber-500/25 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20",
@@ -504,7 +504,7 @@ function CategoryChip({ active, onClick, children }) {
       onClick={onClick}
       aria-pressed={active}
       className={classNames(
-        "shrink-0 rounded-full border px-3 py-1.5 text-[11px] font-semibold transition",
+        "inline-flex min-h-11 shrink-0 items-center rounded-full border px-3 text-[11px] font-semibold transition",
         active
           ? "border-amber-500/30 bg-amber-500/10 text-amber-300"
           : "border-slate-800 text-slate-400 hover:bg-slate-800/60 hover:text-slate-200",

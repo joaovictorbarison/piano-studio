@@ -683,7 +683,7 @@ function Sidebar({ activeTab, onNavigate, userName }) {
           </div>
         </button>
         <p className="mt-3 px-1 text-[10px] leading-relaxed text-slate-600">
-          Sem conta e sem nuvem. Backup manual em breve.
+          Sem conta e sem nuvem. Backup manual em Configurações.
         </p>
       </div>
     </aside>
@@ -699,7 +699,7 @@ function SidebarNavButton({ item, active, onClick }) {
       onClick={onClick}
       aria-current={active ? "page" : undefined}
       className={classNames(
-        "flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition",
+        "flex min-h-11 w-full items-center gap-3 rounded-xl border px-3 text-sm font-medium transition",
         active
           ? "border-amber-500/20 bg-amber-500/10 text-amber-300"
           : "border-transparent text-slate-400 hover:bg-slate-900 hover:text-slate-200",
@@ -732,7 +732,7 @@ function MobileHeader({ onSettings }) {
           type="button"
           onClick={onSettings}
           aria-label="Configurações"
-          className="grid h-10 w-10 place-items-center rounded-xl border border-slate-800 text-slate-400 transition hover:bg-slate-900 hover:text-slate-200"
+          className="grid h-11 w-11 place-items-center rounded-xl border border-slate-800 text-slate-400 transition hover:bg-slate-900 hover:text-slate-200"
         >
           <SettingsIcon className="h-4 w-4" />
         </button>

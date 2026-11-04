@@ -234,7 +234,7 @@ export function SettingsScreen({
       <button
         type="button"
         onClick={() => onNavigate("sobre")}
-        className="mt-4 flex w-full items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/50 px-4 py-3 text-left text-xs text-slate-400 transition hover:border-slate-700 hover:text-slate-200"
+        className="mt-4 flex min-h-11 w-full items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/50 px-4 py-3 text-left text-xs text-slate-400 transition hover:border-slate-700 hover:text-slate-200"
       >
         <span>Sobre o 12 Notas</span>
         <span className="text-slate-600">›</span>

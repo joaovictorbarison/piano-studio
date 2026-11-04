@@ -204,7 +204,7 @@ export function HomeScreen({ state, onStartRoutine, onNavigate, onOpenSession })
           <button
             type="button"
             onClick={() => onNavigate("progresso")}
-            className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-slate-400 transition hover:bg-slate-800 hover:text-slate-200"
+            className="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 text-xs font-semibold text-slate-400 transition hover:bg-slate-800 hover:text-slate-200"
           >
             Ver progresso
             <ChevronRight className="h-3.5 w-3.5" />
@@ -236,7 +236,7 @@ export function HomeScreen({ state, onStartRoutine, onNavigate, onOpenSession })
             <button
               type="button"
               onClick={() => onOpenSession(lastSession)}
-              className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300 transition hover:text-amber-200"
+              className="mt-2 inline-flex min-h-11 items-center gap-1 text-[11px] font-semibold text-amber-300 transition hover:text-amber-200"
             >
               Ver o que foi feito
               <ChevronRight className="h-3 w-3" />

@@ -364,7 +364,7 @@ function MenuItem({ icon: Icon, onClick, children, danger = false }) {
       type="button"
       role="menuitem"
       onClick={onClick}
-      className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-xs font-medium transition ${
+      className={`flex min-h-11 w-full items-center gap-2.5 px-3 text-left text-xs font-medium transition ${
         danger
           ? "text-red-300 hover:bg-red-500/10"
           : "text-slate-300 hover:bg-slate-800 hover:text-slate-100"

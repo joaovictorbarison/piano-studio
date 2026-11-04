@@ -209,7 +209,7 @@ export function Metronome({ initial = null, onChange = null, className = "" }) {
             onClick={() => setBpm(preset)}
             aria-pressed={bpm === preset}
             className={classNames(
-              "min-h-11 rounded-full border px-3 text-[11px] font-semibold transition",
+              "inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border px-3 text-[11px] font-semibold transition",
               bpm === preset
                 ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
                 : "border-slate-800 text-slate-400 hover:bg-slate-800/60 hover:text-slate-200",
@@ -220,7 +220,7 @@ export function Metronome({ initial = null, onChange = null, className = "" }) {
         ))}
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3">
+      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
             Compasso
@@ -237,7 +237,7 @@ export function Metronome({ initial = null, onChange = null, className = "" }) {
                 onClick={() => changeSignature(entry.id)}
                 aria-pressed={signature === entry.id}
                 className={classNames(
-                  "min-h-11 rounded-lg border text-xs font-bold transition",
+                  "min-h-11 min-w-11 rounded-lg border text-xs font-bold transition",
                   signature === entry.id
                     ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
                     : "border-slate-800 text-slate-400 hover:bg-slate-800/60 hover:text-slate-200",

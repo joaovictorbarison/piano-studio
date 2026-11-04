@@ -287,7 +287,12 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
   compassos 2/4, 3/4 e 4/4, volume, acento no primeiro tempo e destaque visual
   do tempo atual. Áudio agendado pela Web Audio API (som estável). Os ajustes
   ficam salvos na sessão e voltam na próxima vez da mesma rotina.
-- [ ] **F1-21 a F1-24** — responsividade, avisos, checklist e diário.
+- [x] **F1-21** — responsividade e toque: auditoria em 390 px (celular),
+  768 px (tablet) e 844×390 (paisagem). Nenhuma tela tem rolagem horizontal e
+  todos os botões, filtros, chips e campos de toque têm pelo menos 44 px.
+  Corrigidos: Configurações, filtros do Progresso, “Ver detalhe”, “Ver o que foi
+  feito”, editor de rotina, presets do metrônomo, navegação lateral e onboarding.
+- [ ] **F1-22 a F1-24** — avisos e estados, checklist e diário.
 
 > Legenda: `[x]` concluída · `[~]` parcial (funciona, mas falta um critério de aceite).
 
@@ -299,5 +304,5 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
 
 ## 6. Próximo passo
 
-Seguir para **F1-21**: revisão de responsividade e toque em celular/tablet,
-seguida de F1-22 (avisos e estados), F1-23 (checklist final) e F1-24 (diário).
+Seguir para **F1-22**: revisar avisos e estados (toasts, confirmações, estados
+vazios e erros), depois F1-23 (checklist final) e F1-24 (diário).

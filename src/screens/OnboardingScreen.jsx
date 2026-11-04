@@ -95,7 +95,7 @@ export function OnboardingScreen({ initialName = "", onStart, onSkip }) {
           <button
             type="button"
             onClick={onSkip}
-            className="mt-3 w-full rounded-xl px-4 py-2.5 text-sm font-medium text-slate-400 transition hover:bg-slate-800/60 hover:text-slate-200"
+            className="mt-3 min-h-11 w-full rounded-xl px-4 py-2.5 text-sm font-medium text-slate-400 transition hover:bg-slate-800/60 hover:text-slate-200"
           >
             Pular por agora
           </button>
@@ -103,8 +103,8 @@ export function OnboardingScreen({ initialName = "", onStart, onSkip }) {
           <div className="mt-5 flex items-start gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2.5 text-[11px] leading-relaxed text-slate-500">
             <Shield className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
             <p>
-              Seus dados ficam salvos apenas neste aparelho. Você poderá
-              exportar um backup mais adiante.
+              Seus dados ficam salvos apenas neste aparelho. Você pode exportar
+              um backup em Configurações.
             </p>
           </div>
         </Card>

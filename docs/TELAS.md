@@ -235,7 +235,11 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 
 ## 7. Regras de experiência (UX)
 
-- **Toque confortável:** botões com pelo menos 44×44 px no celular.
+- **Toque confortável:** botões com pelo menos 44×44 px no celular. Auditado em
+  390 px (celular), 768 px (tablet) e 844×390 (paisagem), em 04/11/2026:
+  nenhum alvo menor que 44 px e nenhuma rolagem horizontal.
+- **Rolagem horizontal** só dentro de listas de chips (categorias do editor),
+  nunca na página inteira.
 - **Uma ação principal por tela.**
 - **Sempre mostrar o estado:** carregando, vazio, erro, sucesso.
 - **Nunca perder dados sem avisar** (ex.: sair da sessão).

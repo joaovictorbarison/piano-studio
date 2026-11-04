@@ -1,0 +1,245 @@
+# 12 Notas — Mapa de Telas (documento vivo)
+
+> **Objetivo:** descrever o app tela por tela **antes** de programar, para evitar retrabalho.
+> **Status:** rascunho para revisão.
+> **Princípio:** mobile-first (celular/tablet primeiro), mas funcionando bem no desktop.
+
+---
+
+## 1. Navegação principal
+
+### Mobile (celular/tablet)
+Barra inferior fixa, no máximo 5 itens:
+
+```
+[ Hoje ] [ Praticar ] [ Progresso ] [ Biblioteca ] [ Mais ]
+```
+
+- **Hoje:** resumo do dia e atalho para começar.
+- **Praticar:** rotinas e sessão.
+- **Progresso:** gráficos, ofensiva, histórico.
+- **Biblioteca:** partituras, backing tracks, aulas, teoria.
+- **Mais:** MIDI (em breve), comunidade (em breve), professor (em breve), configurações/backup.
+
+### Desktop
+Mesma estrutura, com uma barra lateral (sidebar) à esquerda e conteúdo à direita. A barra inferior desaparece.
+
+> **Por que “Mais”?** Para não lotar a barra inferior. No celular, cada item precisa de área de toque confortável.
+
+## 2. Mapa geral
+
+```
+Hoje
+ ├─ Iniciar rotina ─────────────► Sessão de prática
+ ├─ Ver progresso ──────────────► Progresso
+ └─ Continuar de onde parou ────► Sessão / Repertório
+
+Praticar
+ ├─ Lista de rotinas
+ │   ├─ Criar rotina ───────────► Editor de rotina
+ │   ├─ Editar rotina ──────────► Editor de rotina
+ │   └─ Iniciar ────────────────► Sessão de prática
+ └─ Prática livre ──────────────► Sessão de prática
+
+Progresso
+ ├─ Resumo (ofensiva, horas, sessões)
+ ├─ Gráfico semanal
+ └─ Histórico ──────────────────► Detalhe da sessão
+
+Biblioteca
+ ├─ Repertório ─────────────────► Lista de músicas
+ │   └─ Música ─────────────────► Partitura / detalhes
+ ├─ Backing tracks ─────────────► Player
+ ├─ Teoria ─────────────────────► Ciclo das quintas / campos / escalas
+ └─ Aulas ──────────────────────► Lista de vídeos / player
+
+Mais
+ ├─ MIDI (em breve)
+ ├─ Comunidade (em breve)
+ ├─ Professor (em breve)
+ └─ Configurações
+     ├─ Perfil
+     ├─ Backup (exportar/importar)
+     └─ Sobre
+```
+
+## 3. Telas — Fase 1 (P0)
+
+### 3.1 Hoje (Dashboard)
+**Objetivo:** responder “o que eu faço agora?” em 5 segundos.
+
+**Elementos:**
+- saudação com o nome;
+- cartão de ofensiva (dias seguidos);
+- cartão de minutos da semana;
+- cartão de sessões concluídas;
+- gráfico semanal (barras);
+- cartão “Rotina sugerida” com botão **Iniciar**;
+- último treino (data + rotina + minutos).
+
+**Ações:** iniciar rotina, ver progresso, abrir última sessão.
+**Dados:** sessões reais + rotinas.
+**Estado vazio:** “Você ainda não treinou. Comece com uma rotina de 10 minutos.”
+**Prioridade:** P0.
+
+### 3.2 Praticar (lista de rotinas)
+**Objetivo:** escolher o que praticar.
+
+**Elementos:**
+- botão **+ Nova rotina**;
+- cartões de rotina: título, nº de exercícios, duração estimada, últimos usos;
+- menu por rotina: editar, duplicar, arquivar, excluir;
+- atalho **Prática livre**.
+
+**Estado vazio:** “Crie sua primeira rotina” com modelo sugerido (aquecimento, técnica, repertório).
+**Prioridade:** P0.
+
+### 3.3 Editor de rotina
+**Objetivo:** montar/editar uma rotina.
+
+**Elementos:**
+- campo título;
+- descrição (opcional);
+- lista ordenável de exercícios (nome + minutos);
+- adicionar/remover exercício;
+- total calculado automaticamente;
+- botões Salvar / Cancelar.
+
+**Validações:** título obrigatório; pelo menos 1 exercício; duração > 0.
+**Prioridade:** P0.
+
+### 3.4 Sessão de prática
+**Objetivo:** praticar com foco e registrar.
+
+**Elementos:**
+- nome da rotina e exercício atual (X de Y);
+- cronômetro grande (mm:ss);
+- botões Iniciar/Pausar, Próximo, Concluir;
+- checklist de exercícios;
+- campo de anotação;
+- metrônomo (abrir/fechar);
+- aviso ao sair sem concluir (“Descartar sessão?”).
+
+**Ao concluir:** salvar data, duração, rotina, exercícios concluídos e anotação; voltar para Hoje com confirmação.
+**Prioridade:** P0.
+
+### 3.5 Progresso
+**Objetivo:** mostrar evolução real.
+
+**Elementos:**
+- ofensiva atual e recorde;
+- total de horas/minutos;
+- média semanal;
+- gráfico semanal (7 dias);
+- gráfico mensal (opcional);
+- histórico de sessões (data, rotina, minutos, nota);
+- filtro por período.
+
+**Estado vazio:** “Sem dados ainda. Seu primeiro treino aparece aqui.”
+**Prioridade:** P0.
+
+### 3.6 Configurações
+**Objetivo:** identidade e segurança dos dados.
+
+**Elementos:**
+- nome do usuário;
+- tema (claro/escuro/sistema);
+- **Exportar backup** (arquivo `.json`);
+- **Importar backup** (com confirmação);
+- versão do app;
+- “Em breve”: conta/nuvem.
+
+**Prioridade:** P0 (exportar/importar), P1 (tema).
+
+## 4. Telas — Fase 2 (P1): Biblioteca
+
+### 4.1 Repertório
+- lista de músicas: título, compositor, estágio (aprendendo/polindo/memorizada), última prática;
+- filtros por estágio/tag;
+- botão **+ Música**;
+- detalhe: partitura, BPM, tonalidade, links, anotações, histórico.
+
+### 4.2 Leitor de partitura
+- PDF/imagem em tela cheia;
+- zoom, arrastar, página anterior/próxima;
+- botão “estudar este trecho” (futuro);
+- anotações (futuro);
+- modo escuro.
+
+### 4.3 Backing tracks
+- lista de faixas: título, BPM, compasso, duração, tags;
+- player: play/pause, volume, loop;
+- metrônomo embutido com BPM sincronizado;
+- botão **+ Faixa** (upload local);
+- filtros: bateria, playback, click, tonalidade.
+
+### 4.4 Teoria
+- ciclo das quintas clicável (12 tonalidades);
+- campo harmônico maior/menor;
+- escalas e acordes no teclado virtual;
+- quiz (futuro).
+
+### 4.5 Aulas
+- lista de vídeos (YouTube/Drive);
+- busca e categorias;
+- player embutido;
+- “Adicionar vídeo”: **colar link** ou **enviar arquivo** (upload futuro para Drive).
+
+## 5. Telas “Em breve” (P2/P3)
+
+### 5.1 MIDI
+- tela explicativa;
+- botão “Avise-me” (futuro);
+- descrição: teclado USB + reconhecimento por microfone (experimental).
+
+### 5.2 Comunidade
+- tela explicativa: “fechada para a turma, em breve”;
+- sem feed falso.
+
+### 5.3 Professor
+- tela explicativa: “área do professor, em breve”;
+- sem dados fictícios.
+
+## 6. Componentes reutilizáveis
+
+- **Cartão de métrica** (ofensiva, minutos, sessões).
+- **Cartão de rotina**.
+- **Botão principal** (âmbar) e secundário (cinza).
+- **Barra de navegação** (mobile/desktop).
+- **Modal de confirmação** (excluir, descartar).
+- **Campo de formulário** com rótulo e erro.
+- **Toast** (aviso rápido de sucesso/erro).
+- **Estado vazio** (ícone + frase + ação).
+- **Chip/tag** (estágio, categoria).
+- **Player de áudio** e **metrônomo**.
+
+> **Componente** = uma peça de interface reutilizável (ex.: o mesmo cartão de métrica em telas diferentes). Evita copiar e colar código.
+
+## 7. Regras de experiência (UX)
+
+- **Toque confortável:** botões com pelo menos 44×44 px no celular.
+- **Uma ação principal por tela.**
+- **Sempre mostrar o estado:** carregando, vazio, erro, sucesso.
+- **Nunca perder dados sem avisar** (ex.: sair da sessão).
+- **Funcionar sem internet** no núcleo (Fase 1).
+- **Textos em português claro**, sem jargão.
+- **Acessibilidade:** contraste, foco visível, navegação por teclado no desktop.
+
+## 8. Prioridade das telas
+
+| Tela | Fase | Status no protótipo |
+|---|---|---|
+| Hoje | P0 | Existe, mas com dados fixos |
+| Praticar | P0 | Existe, mas não salva |
+| Editor de rotina | P0 | Não existe |
+| Sessão | P0 | Existe, mas não salva |
+| Progresso | P0 | Existe, mas com dados fixos |
+| Configurações/Backup | P0 | Não existe |
+| Repertório | P1 | Não existe |
+| Partitura | P1 | Não existe |
+| Backing tracks | P1 | Não existe |
+| Teoria | P1 | Parcial (3 tonalidades) |
+| Aulas | P1 | Casca vazia |
+| MIDI | P2 | Não existe |
+| Comunidade | P2 | Existe com dados falsos |
+| Professor | P2 | Existe mínimo/falso |

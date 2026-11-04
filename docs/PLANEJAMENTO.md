@@ -22,6 +22,11 @@
 | 03/11/2026 | **Mobile-first:** celular e tablet são prioridade; desktop também deve funcionar. |
 | 03/11/2026 | **Podem existir alunos menores de idade** no futuro → privacidade e LGPD entram no projeto desde o design. |
 | 03/11/2026 | **Professor Wilson ainda não foi convidado**; o módulo de professor é futuro. |
+| 03/11/2026 | **Partituras:** PDF/imagem bastam no início. MusicXML/partitura interativa fica para P3. |
+| 03/11/2026 | **Backing tracks:** não há arquivos ainda. O app terá uma biblioteca inicial de loops livres + upload de faixas pelo usuário. |
+| 03/11/2026 | **MIDI:** fica para fase futura, com tela “em breve”. No futuro: teclado USB e reconhecimento por microfone. |
+| 03/11/2026 | **Vídeo:** o usuário escolhe entre colar link ou enviar arquivo (upload para o Google Drive). Link primeiro; upload depois. |
+| 03/11/2026 | **Backup:** exportar/importar arquivo no P0; nuvem só na Fase 5. |
 
 ## 1. Visão em uma frase
 
@@ -172,6 +177,19 @@ Um **estúdio pessoal de piano** que reúne, em um só lugar: planejamento e reg
 | Partitura interativa (MusicXML) | P3 | Muito mais complexo que PDF |
 | Backup/exportação | P1 | |
 
+**O que mais pode existir em partituras (evolução futura):**
+- **MusicXML** — partitura “viva” (dá para transpor, mudar instrumento, tocar junto);
+- **partitura sincronizada com MIDI** — o cursor acompanha a música (base do estilo Synthesia);
+- **anotações** — dedilhado, marcações, caneta/highlight;
+- **modo de leitura** — tela cheia, fundo escuro, meia página, virar página;
+- **transposição** — mudar o tom sem mudar a partitura;
+- **metrônomo e loop por trecho** — estudar um compasso específico;
+- **biblioteca rica** — compositor, tonalidade, BPM, nível, tags, versões;
+- **setlist** — lista de músicas para uma apresentação;
+- **OCR musical** — converter foto em partitura editável (muito complexo);
+- **virada de página por pedal Bluetooth** — acessório físico;
+- **partituras públicas/domínio público** — sugestões legais dentro do app.
+
 > **Direitos autorais:** partituras de músicas protegidas não devem ser publicadas na comunidade. Para uso pessoal é uma coisa; para distribuir, é outra.
 
 ### 6.5 Backing tracks e bateria (novo)
@@ -185,6 +203,15 @@ Um **estúdio pessoal de piano** que reúne, em um só lugar: planejamento e reg
 | Controle de velocidade sem mudar tom | P2 | Complexo (time-stretch) |
 | Base de bateria gerada | P3 | Síntese/sequenciador |
 | Compartilhar faixas na turma | P3 | Direitos autorais |
+
+**Biblioteca inicial e direitos autorais:**
+- **Não podemos baixar backing tracks comerciais** (versões de músicas famosas) e redistribuí-las no app: isso viola direitos autorais.
+- Caminho legal e gratuito:
+  1. **loops CC0/domínio público** (ex.: Freesound com filtro CC0, Musopen para clássicos, Internet Archive para gravações antigas);
+  2. **faixas royalty-free** com licença que permita uso no app (guardar o comprovante/licença);
+  3. **faixas geradas pelo próprio app** (padrões simples de bateria/metrônomo sintetizados — sem copyright);
+  4. **uploads do usuário** (suas próprias gravações ou faixas que você tem direito de usar).
+- Toda faixa da biblioteca deve ter: título, BPM, compasso, tonalidade (se houver), licença e fonte. Criar um arquivo `docs/LICENCAS.md` com os créditos.
 
 > **Custo:** áudio ocupa espaço. No início, armazenar no dispositivo (IndexedDB) e não na nuvem.
 
@@ -201,6 +228,8 @@ Um **estúdio pessoal de piano** que reúne, em um só lugar: planejamento e reg
 | Partitura sincronizada | P3 | MusicXML + MIDI |
 
 > **Expectativa realista:** um “Synthesia completo” é um projeto grande. A primeira versão deve ser um **player visual de MIDI**, não um tutor com correção em tempo real.
+
+**Sobre reconhecer notas pelo microfone:** é um problema de **transcrição musical automática** (o app precisa separar várias notas tocadas ao mesmo tempo, com ruído da sala, pedal e harmônicos). É pesquisa de ponta; mesmo apps comerciais erram. Fica como **P3/experimento**, sem promessa de prazo. O teclado MIDI USB é bem mais confiável — mas também fica para depois.
 
 ### 6.7 Aulas e conteúdo
 | Função | Prioridade | Observações |
@@ -349,6 +378,14 @@ Um **estúdio pessoal de piano** que reúne, em um só lugar: planejamento e reg
 
 **Direitos autorais:** backing tracks, partituras e vídeos de músicas protegidas não podem ser redistribuídos sem licença. Para a comunidade, usar conteúdo próprio, domínio público ou links oficiais.
 
+**Onde buscar áudio livre (com verificação de licença):**
+- **Freesound** — samples/loops; filtrar por **CC0** para uso sem restrições;
+- **Musopen** — gravações clássicas em domínio público;
+- **Internet Archive** — acervo histórico, checar licença item por item;
+- **YouTube Audio Library** — faixas para vídeos; ler os termos antes de usar dentro de um app;
+- **ccMixter / Free Music Archive** — licenças Creative Commons; exigem crédito em alguns casos.
+- **Sempre** guardar link, autor, licença e data de acesso em `docs/LICENCAS.md`.
+
 ## 11. Privacidade, LGPD e menores
 
 > **LGPD** = Lei Geral de Proteção de Dados: regras sobre coletar, guardar, usar e excluir dados pessoais no Brasil.
@@ -458,14 +495,16 @@ Se houver alunos menores:
 
 ## 15. Decisões pendentes
 
-1. **Partituras:** PDF/imagem bastam no início, ou você já quer partitura interativa (MusicXML)? *(Recomendo PDF/imagem primeiro.)*
-2. **Backing tracks:** você já tem arquivos? Sabe o BPM das faixas? Quer uma biblioteca pronta ou só subir as suas?
-3. **MIDI:** você tem teclado MIDI/USB? Quer conectar ao app ou só usar o teclado na tela? *(Isso muda a complexidade.)*
-4. **Vídeo:** para você, “subir no app” pode ser “escolher o arquivo e o app enviar para o meu Drive” (com login Google), ou prefere colar link por enquanto?
-5. **Menores:** a comunidade só será aberta quando houver consentimento dos responsáveis? *(Recomendo que sim.)*
-6. **Identidade:** “12 Notas” é o nome definitivo? Tem logo/cores?
-7. **Domínio:** quer um endereço próprio agora ou usa o link grátis da Vercel?
-8. **Backup:** prefere exportar um arquivo manualmente ou sincronizar na nuvem desde o início? *(Recomendo exportar no P0.)*
+**Já decididas:** partituras PDF/imagem (P1), backing tracks com biblioteca livre + upload (P1), MIDI futuro com tela “em breve” (P2/P3), vídeo com link ou Drive (P1/P2), backup manual no P0 e nuvem na Fase 5.
+
+Ainda precisamos definir:
+
+1. **Menores:** a comunidade só será aberta com consentimento dos responsáveis? *(Recomendo que sim.)*
+2. **Identidade:** “12 Notas” é o nome definitivo? Tem logo/cores?
+3. **Domínio:** quer um endereço próprio agora ou usa o link grátis da Vercel?
+4. **Backing tracks iniciais:** quantas faixas/loops quer na primeira biblioteca? *(Sugiro 6–10: 3 bases simples, 3 loops de bateria, 3 metrônomos/click tracks.)*
+5. **Upload de vídeo:** quando chegar a hora, o upload será para o **Google Drive da sua conta** (mais simples) ou para o **YouTube** (mais restrito por cotas)? *(Recomendo Drive primeiro.)*
+6. **Professor:** quando você pretende convidá-lo? Antes da Fase 6 ou só depois de o app pessoal estar estável?
 
 ## 16. O que NÃO fazer agora
 

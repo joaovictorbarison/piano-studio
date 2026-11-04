@@ -1,0 +1,241 @@
+# 12 Notas — Backlog da Fase 1 (Núcleo Pessoal)
+
+> **Objetivo da Fase 1:** ter um app pessoal que **registra treinos de verdade**, mostra progresso real e guarda backup — funcionando no celular e no computador, sem nuvem e sem login.
+> **Regra de ouro:** cada tarefa termina com o app funcionando, um commit e um teste manual.
+
+---
+
+## 1. Definição de pronto (DoD)
+
+Uma tarefa só é considerada pronta quando:
+
+- [ ] funciona no celular (largura ~390 px) e no desktop;
+- [ ] os dados continuam após recarregar a página;
+- [ ] não há erro no console do navegador;
+- [ ] os estados vazio/erro/sucesso estão tratados;
+- [ ] foi testada manualmente com um roteiro curto;
+- [ ] foi commitada com mensagem clara;
+- [ ] o conceito novo foi explicado (para o objetivo de aprendizagem).
+
+## 2. Fora do escopo da Fase 1
+
+- partituras e backing tracks (Fase 2);
+- teoria completa (Fase 3);
+- MIDI (Fase 4);
+- login, nuvem e sincronização (Fase 5);
+- professor (Fase 6);
+- comunidade (Fase 7);
+- upload de vídeo (Fase 5+).
+
+---
+
+## Sprint 1 — Fundação e dados
+
+**Meta:** o app tem uma base organizada, salva e recupera dados, e a navegação já mostra o que é futuro.
+
+### F1-01 — Modelo de dados
+- **O que:** definir as “formas” dos dados: `Routine`, `RoutineItem`, `PracticeSession`, `Settings`.
+- **Aceite:** um arquivo `src/domain.js` (ou pasta `src/domain/`) com comentários explicando cada campo e exemplos.
+- **Conceito:** objeto, array, tipos de dados, `id` único.
+- **Tamanho:** P.
+
+### F1-02 — Camada de armazenamento
+- **O que:** criar `src/lib/storage.js` com `loadState()` e `saveState(state)`.
+- **Aceite:** salva e lê um JSON no navegador; versão do formato (`version: 1`); trata JSON corrompido sem quebrar o app.
+- **Conceito:** `localStorage`, JSON (`JSON.stringify`/`JSON.parse`), `try/catch`.
+- **Tamanho:** P.
+
+### F1-03 — Navegação e “em breve”
+- **O que:** barra inferior no celular e lateral no desktop; esconder Comunidade/Professor/MIDI atrás de “em breve”.
+- **Aceite:** 5 destinos principais; telas futuras mostram aviso, sem dados falsos.
+- **Conceito:** componente, estado de navegação, responsividade (CSS).
+- **Tamanho:** M.
+
+### F1-04 — Primeiro uso (onboarding)
+- **O que:** na primeira abertura, pedir o nome e criar uma rotina de exemplo; permitir pular.
+- **Aceite:** nome aparece no “Hoje”; rotina de exemplo pode ser editada/excluída.
+- **Conceito:** estado inicial, formulário, condicional de primeira execução.
+- **Tamanho:** P.
+
+**Demonstração do sprint:** abrir o app, informar o nome, ver a rotina de exemplo e recarregar a página sem perder nada.
+
+---
+
+## Sprint 2 — Rotinas
+
+**Meta:** criar, editar e organizar rotinas de treino.
+
+### F1-05 — Lista de rotinas
+- **O que:** tela “Praticar” com cartões de rotina e estado vazio.
+- **Aceite:** mostra título, nº de exercícios, duração total; botão “Nova rotina”; estado vazio com sugestão.
+- **Conceito:** `map` de array para componentes, props, estado vazio.
+- **Tamanho:** P.
+
+### F1-06 — Criar/editar rotina
+- **O que:** formulário com título, descrição e exercícios (nome + minutos).
+- **Aceite:** valida título e pelo menos 1 exercício; soma a duração; salva e volta para a lista.
+- **Conceito:** formulário controlado, validação, imutabilidade de arrays.
+- **Tamanho:** M.
+
+### F1-07 — Duplicar, arquivar e excluir
+- **O que:** menu de ações por rotina.
+- **Aceite:** duplicar copia itens; excluir pede confirmação; arquivar some da lista principal.
+- **Conceito:** `filter`, `map`, confirmação, cópia profunda.
+- **Tamanho:** P.
+
+### F1-08 — Detalhe da rotina
+- **O que:** tela com itens, duração e botão iniciar.
+- **Aceite:** visualizar antes de praticar; voltar sem perder estado.
+- **Conceito:** rotas/estado de tela, parâmetros.
+- **Tamanho:** P.
+
+**Demonstração:** criar “Aquecimento 15 min” com 3 exercícios, duplicar, editar e excluir.
+
+---
+
+## Sprint 3 — Sessão de prática
+
+**Meta:** cronometrar e salvar uma sessão completa.
+
+### F1-09 — Iniciar sessão
+- **O que:** botão “Iniciar” cria uma sessão em memória a partir da rotina.
+- **Aceite:** mostra exercício 1, tempo 00:00, botões iniciar/pausar.
+- **Conceito:** estado derivado, `useState`, `useRef`.
+- **Tamanho:** P.
+
+### F1-10 — Cronômetro por exercício
+- **O que:** contar segundos, pausar/retomar, avançar exercício, concluir.
+- **Aceite:** o tempo não “pula” ao pausar; ao avançar, registra o tempo do exercício anterior.
+- **Conceito:** `useEffect` + `setInterval`, limpeza de efeitos, datas.
+- **Tamanho:** M.
+
+### F1-11 — Salvar sessão
+- **O que:** ao concluir, gravar `PracticeSession` no armazenamento.
+- **Aceite:** sessão aparece no histórico e nos totais; duração mínima de 1 minuto; data correta.
+- **Conceito:** persistência, `Date`, arredondamento, atualização de estado.
+- **Tamanho:** M.
+
+### F1-12 — Anotações da sessão
+- **O que:** campo de texto antes de concluir (“o que travou, o que melhorou”).
+- **Aceite:** anotação salva e visível no detalhe da sessão.
+- **Conceito:** textarea controlada, opcional vs obrigatório.
+- **Tamanho:** P.
+
+### F1-13 — Sair sem perder (ou avisar)
+- **O que:** se o usuário sair no meio, pedir confirmação e oferecer descartar.
+- **Aceite:** não salva sessão vazia; aviso claro.
+- **Conceito:** confirmação, navegação segura.
+- **Tamanho:** P.
+
+**Demonstração:** iniciar rotina, praticar 2 minutos, pausar, avançar, anotar e concluir; recarregar e ver a sessão no histórico.
+
+---
+
+## Sprint 4 — Progresso real
+
+**Meta:** o painel reflete os dados salvos, não números fixos.
+
+### F1-14 — Métricas do “Hoje”
+- **O que:** calcular minutos da semana, total de sessões e última sessão.
+- **Aceite:** números batem com o histórico; atualizam ao concluir sessão.
+- **Conceito:** `reduce`, filtros por data, derivação de estado.
+- **Tamanho:** M.
+
+### F1-15 — Ofensiva (streak)
+- **O que:** contar dias consecutivos com pelo menos uma sessão.
+- **Aceite:** regra clara (ex.: conta o dia de hoje ou ontem); mostra recorde.
+- **Conceito:** datas, comparação de dias, lógica de borda.
+- **Tamanho:** M.
+
+### F1-16 — Gráfico semanal
+- **O que:** barras de minutos por dia da semana, a partir dos dados reais.
+- **Aceite:** semana atual; dias sem prática aparecem como 0; tooltip com minutos.
+- **Conceito:** agregação, biblioteca de gráfico (recharts), acessibilidade.
+- **Tamanho:** M.
+
+### F1-17 — Histórico e detalhe
+- **O que:** lista de sessões com data, rotina, minutos e nota; abrir detalhe.
+- **Aceite:** ordenado do mais recente; filtro por período; estado vazio.
+- **Conceito:** ordenação, filtros, navegação.
+- **Tamanho:** M.
+
+**Demonstração:** praticar em dois dias diferentes e ver ofensiva, gráfico e histórico coerentes.
+
+---
+
+## Sprint 5 — Metrônomo, backup e polimento
+
+**Meta:** o app fica útil no dia a dia e seguro contra perda de dados.
+
+### F1-18 — Metrônomo
+- **O que:** BPM ajustável, compasso (2/4, 3/4, 4/4), iniciar/parar, volume.
+- **Aceite:** som estável; acento no primeiro tempo; funciona no celular.
+- **Conceito:** Web Audio API, tempo/agendamento, `AudioContext`.
+- **Tamanho:** M/G.
+
+### F1-19 — Exportar backup
+- **O que:** baixar um arquivo `.json` com todos os dados.
+- **Aceite:** arquivo abre e contém rotinas, sessões e configurações.
+- **Conceito:** `Blob`, `URL.createObjectURL`, download.
+- **Tamanho:** P.
+
+### F1-20 — Importar backup
+- **O que:** escolher arquivo e restaurar dados, com confirmação.
+- **Aceite:** valida formato/versão; avisa que substituirá os dados atuais.
+- **Conceito:** `FileReader`, validação, migração de versão.
+- **Tamanho:** M.
+
+### F1-21 — Responsividade e toque
+- **O que:** ajustar espaçamentos, botões e navegação para celular/tablet.
+- **Aceite:** sem rolagem horizontal; botões ≥ 44 px; funciona em retrato e paisagem.
+- **Conceito:** CSS responsivo, unidades, breakpoints.
+- **Tamanho:** M.
+
+### F1-22 — Estados e avisos
+- **O que:** toasts de sucesso/erro, estados vazios, confirmações.
+- **Aceite:** nenhuma ação silenciosa; erros explicam o que fazer.
+- **Conceito:** feedback de interface, acessibilidade.
+- **Tamanho:** P/M.
+
+### F1-23 — Checklist final e commit
+- **O que:** rodar o roteiro de teste, corrigir pendências, commitar.
+- **Aceite:** DoD completo; app demonstrável.
+- **Conceito:** revisão, teste manual, Git.
+- **Tamanho:** P.
+
+### F1-24 — Diário de aprendizagem
+- **O que:** registrar em `docs/DIARIO.md` o que aprendeu em cada sprint.
+- **Aceite:** uma entrada por sprint com conceitos, dúvidas e próximos passos.
+- **Conceito:** documentação, metacognição.
+- **Tamanho:** P.
+
+---
+
+## 3. Ordem de execução e dependências
+
+```
+F1-01 → F1-02 → F1-03 → F1-04
+                     ↓
+F1-05 → F1-06 → F1-07 → F1-08
+                     ↓
+F1-09 → F1-10 → F1-11 → F1-12 → F1-13
+                     ↓
+F1-14 → F1-15 → F1-16 → F1-17
+                     ↓
+F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
+```
+
+## 4. Riscos da Fase 1
+
+| Risco | Mitigação |
+|---|---|
+| Perder dados ao recarregar | Testar persistência em toda tarefa |
+| Cronômetro impreciso | Usar timestamps reais, não só contador |
+| Escopo crescer (partitura, MIDI, etc.) | Seguir o “fora do escopo” |
+| UI bonita e código confuso | Commits pequenos + explicação |
+| Dependência de biblioteca | Preferir recursos nativos quando possível |
+| Não aprender, só copiar | Diário + explicação por tarefa |
+
+## 5. Próximo passo
+
+Começar por **F1-01 e F1-02** (modelo de dados + armazenamento), porque tudo depende deles. Antes disso, revisar este backlog e o mapa de telas.

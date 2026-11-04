@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>12 Notas · Protótipo visual</title>
+<style>
+  :root {
+    --bg: #020617;
+    --panel: #0f172a;
+    --panel-2: #111c33;
+    --border: #1e293b;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --dim: #64748b;
+    --amber: #f59e0b;
+    --amber-soft: rgba(245, 158, 11, .12);
+    --amber-text: #fbbf24;
+    --blue: #38bdf8;
+    --green: #34d399;
+    --radius: 18px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background: radial-gradient(1200px 600px at 20% -10%, #13213f 0%, var(--bg) 55%);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input, textarea, select { font: inherit; }
+  button { cursor: pointer; }
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; padding: 18px 24px; border-bottom: 1px solid var(--border);
+    background: rgba(2, 6, 23, .72); backdrop-filter: blur(10px);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .topbar h1 { font-size: 15px; margin: 0; letter-spacing: .2px; }
+  .topbar p { margin: 2px 0 0; color: var(--muted); font-size: 12px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    border: 1px solid rgba(245, 158, 11, .28); background: var(--amber-soft);
+    color: var(--amber-text); border-radius: 999px; padding: 6px 10px;
+    font-size: 11px; font-weight: 700; letter-spacing: .3px; white-space: nowrap;
+  }
+  .workspace {
+    display: grid; grid-template-columns: 220px minmax(0, 1fr) 300px;
+    gap: 28px; max-width: 1280px; margin: 0 auto; padding: 28px 24px 60px;
+    align-items: start;
+  }
+  .screen-list {
+    position: sticky; top: 92px; display: flex; flex-direction: column; gap: 4px;
+  }
+  .screen-list h2 {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 1.4px;
+    color: var(--dim); margin: 0 0 8px 10px;
+  }
+  .screen-btn {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    width: 100%; text-align: left; border: 1px solid transparent; background: transparent;
+    color: var(--muted); padding: 9px 10px; border-radius: 10px; font-size: 12.5px;
+  }
+  .screen-btn:hover { background: rgba(148, 163, 184, .07); color: var(--text); }
+  .screen-btn.active {
+    background: var(--amber-soft); border-color: rgba(245, 158, 11, .25); color: var(--amber-text);
+    font-weight: 700;
+  }
+  .screen-btn small { font-size: 9px; color: var(--dim); font-weight: 600; }
+  .phone-wrap { display: flex; justify-content: center; }
+  .phone {
+    width: min(390px, 100%); height: 844px; max-height: calc(100vh - 130px); min-height: 620px;
+    background: var(--bg); border: 10px solid #1e293b; border-radius: 46px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 0 1px rgba(255,255,255,.03) inset;
+    overflow: hidden; position: relative; display: flex; flex-direction: column;
+  }
+  .statusbar {
+    height: 26px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 22px; font-size: 10px; color: var(--muted); flex: 0 0 auto;
+    background: #020617;
+  }
+  .app-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px 12px; border-bottom: 1px solid var(--border); flex: 0 0 auto;
+  }
+  .brand { display: flex; align-items: center; gap: 9px; }
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center;
+    background: var(--amber-soft); border: 1px solid rgba(245, 158, 11, .25);
+    color: var(--amber-text); font-size: 16px;
+  }
+  .brand strong { display: block; font-size: 12.5px; line-height: 1.1; }
+  .brand small { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .icon-btn {
+    background: transparent; border: 1px solid var(--border); color: var(--muted);
+    width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+  }
+  .icon-btn:hover { color: var(--text); background: rgba(148,163,184,.08); }
+  .screen {
+    flex: 1 1 auto; overflow-y: auto; padding: 16px; scrollbar-width: thin;
+  }
+  .screen::-webkit-scrollbar { width: 6px; }
+  .screen::-webkit-scrollbar-thumb { background: #334155; border-radius: 99px; }
+  .tabbar {
+    flex: 0 0 auto; display: grid; grid-template-columns: repeat(5, 1fr);
+    gap: 2px; padding: 8px 8px 10px; border-top: 1px solid var(--border);
+    background: rgba(15, 23, 42, .96);
+  }
+  .tab {
+    border: 0; background: transparent; color: var(--dim); display: flex;
+    flex-direction: column; align-items: center; gap: 3px; padding: 5px 2px;
+    border-radius: 10px; font-size: 9px; font-weight: 600;
+  }
+  .tab span:first-child { font-size: 15px; line-height: 1; }
+  .tab.active { color: var(--amber-text); background: var(--amber-soft); }
+  .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+  .page-head h2 { margin: 0; font-size: 19px; letter-spacing: -.3px; }
+  .page-head p { margin: 3px 0 0; color: var(--muted); font-size: 11px; }
+  .btn {
+    border: 1px solid var(--border); background: var(--panel); color: var(--text);
+    border-radius: 11px; padding: 9px 12px; font-size: 11px; font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn:hover { background: #17233c; }
+  .btn-primary { background: var(--amber); border-color: var(--amber); color: #0f172a; }
+  .btn-primary:hover { background: #fbbf24; }
+  .btn-ghost { background: transparent; }
+  .btn-sm { padding: 7px 9px; font-size: 10px; border-radius: 9px; }
+  .btn-block { width: 100%; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 13px;
+  }
+  .card + .card { margin-top: 10px; }
+  .card-title { font-size: 12px; font-weight: 800; margin: 0; }
+  .card-sub { font-size: 10px; color: var(--muted); margin: 3px 0 0; line-height: 1.45; }
+  .metric { display: flex; flex-direction: column; gap: 2px; padding: 11px; }
+  .metric .value { font-size: 18px; font-weight: 800; letter-spacing: -.5px; }
+  .metric .label { font-size: 9px; color: var(--muted); }
+  .metric .ico {
+    width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center;
+    background: var(--amber-soft); color: var(--amber-text); font-size: 12px; margin-bottom: 4px;
+  }
+  .metric.blue .ico { background: rgba(56,189,248,.12); color: var(--blue); }
+  .metric.green .ico { background: rgba(52,211,153,.12); color: var(--green); }
+  .chart { display: flex; align-items: flex-end; gap: 7px; height: 92px; margin-top: 12px; }
+  .bar { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; justify-content: flex-end; }
+  .bar i {
+    display: block; width: 100%; border-radius: 5px 5px 2px 2px;
+    background: linear-gradient(180deg, #fbbf24, #f59e0b); min-height: 4px;
+  }
+  .bar span { font-size: 8px; color: var(--dim); }
+  .bar.off i { background: #1e293b; }
+  .row { display: flex; align-items: center; gap: 10px; }
+  .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .muted { color: var(--muted); }
+  .tiny { font-size: 9px; }
+  .small { font-size: 10.5px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 4px; border-radius: 999px;
+    border: 1px solid var(--border); color: var(--muted); padding: 4px 8px;
+    font-size: 9px; font-weight: 700; background: rgba(15,23,42,.6);
+  }
+  .chip.amber { color: var(--amber-text); border-color: rgba(245,158,11,.28); background: var(--amber-soft); }
+  .chip.green { color: var(--green); border-color: rgba(52,211,153,.25); background: rgba(52,211,153,.08); }
+  .chip.blue { color: var(--blue); border-color: rgba(56,189,248,.25); background: rgba(56,189,248,.08); }
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .list-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 9px 10px; border: 1px solid var(--border); border-radius: 12px;
+    background: rgba(15,23,42,.55);
+  }
+  .list-item strong { font-size: 11px; display: block; }
+  .list-item small { font-size: 9px; color: var(--muted); display: block; margin-top: 2px; }
+  .routine-card { display: flex; flex-direction: column; gap: 10px; }
+  .routine-card .meta { display: flex; gap: 6px; flex-wrap: wrap; }
+  .divider { height: 1px; background: var(--border); margin: 10px 0; }
+  .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+  .field label { font-size: 9px; text-transform: uppercase; letter-spacing: .8px; color: var(--dim); font-weight: 700; }
+  .input, .textarea, .select {
+    width: 100%; border: 1px solid var(--border); background: #0b1220; color: var(--text);
+    border-radius: 10px; padding: 9px 10px; font-size: 11px; outline: none;
+  }
+  .input:focus, .textarea:focus, .select:focus { border-color: var(--amber); box-shadow: 0 0 0 3px rgba(245,158,11,.12); }
+  .textarea { resize: none; min-height: 64px; }
+  .timer {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 44px;
+    font-weight: 800; letter-spacing: -2px; text-align: center; padding: 12px 0 4px;
+  }
+  .progress-dots { display: flex; justify-content: center; gap: 6px; margin: 4px 0 10px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: #334155; }
+  .dot.done { background: var(--amber); }
+  .dot.now { background: var(--amber-text); box-shadow: 0 0 0 3px rgba(245,158,11,.18); }
+  .piano-page {
+    background: #f8fafc; border-radius: 12px; padding: 18px 14px; color: #0f172a;
+    min-height: 250px; background-image: repeating-linear-gradient(
+      to bottom, transparent 0 17px, #cbd5e1 17px 18px
+    );
+    background-position: 0 42px; border: 1px solid #e2e8f0;
+  }
+  .piano-page h3 { margin: 0; font-family: Georgia, serif; font-size: 17px; }
+  .piano-page p { margin: 3px 0 0; font-size: 9px; color: #64748b; }
+  .pdf-toolbar { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+  .player-art {
+    height: 112px; border-radius: 14px; display: grid; place-items: center;
+    background: linear-gradient(135deg, #3b2f16, #111c33 60%);
+    border: 1px solid rgba(245,158,11,.18); color: var(--amber-text); font-size: 34px;
+  }
+  .progress-track { height: 5px; border-radius: 99px; background: #1e293b; overflow: hidden; margin: 11px 0 6px; }
+  .progress-track i { display: block; height: 100%; width: 38%; background: var(--amber); border-radius: 99px; }
+  .controls { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 5px 0; }
+  .control { border: 1px solid var(--border); background: var(--panel); color: var(--text); border-radius: 50%; width: 34px; height: 34px; display: grid; place-items: center; font-size: 12px; }
+  .control.main { width: 48px; height: 48px; background: var(--amber); border-color: var(--amber); color: #0f172a; font-size: 17px; }
+  .circle { position: relative; width: 236px; height: 236px; margin: 10px auto 4px; border: 2px solid #1e293b; border-radius: 50%; }
+  .circle::after { content: ""; position: absolute; inset: 38px; border: 1px dashed #1e293b; border-radius: 50%; }
+  .note {
+    position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; border-radius: 50%;
+    border: 1px solid #334155; background: #1e293b; color: #cbd5e1; font-size: 10px; font-weight: 800;
+    display: grid; place-items: center;
+    transform: translate(-50%, -50%) rotate(var(--a)) translateY(-105px) rotate(calc(-1 * var(--a)));
+  }
+  .note.selected { background: var(--amber); border-color: var(--amber); color: #0f172a; box-shadow: 0 0 0 5px rgba(245,158,11,.15); }
+  .keys { display: flex; gap: 2px; justify-content: center; margin: 10px 0; }
+  .key { width: 17px; height: 54px; border-radius: 0 0 4px 4px; background: #e2e8f0; border: 1px solid #94a3b8; }
+  .key.black { background: #0f172a; height: 34px; margin: 0 -7px; z-index: 2; border-color: #020617; }
+  .field-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 8px; }
+  .field-cell { border: 1px solid var(--border); background: rgba(2,6,23,.45); border-radius: 8px; padding: 6px; font-size: 9px; color: var(--muted); }
+  .field-cell strong { display: block; color: var(--text); font-size: 11px; margin-top: 2px; }
+  .video-card { display: flex; gap: 9px; align-items: center; }
+  .thumb {
+    width: 74px; height: 46px; border-radius: 9px; flex: 0 0 auto;
+    background: linear-gradient(135deg, #1e293b, #111c33); border: 1px solid var(--border);
+    display: grid; place-items: center; color: var(--amber-text); font-size: 13px;
+  }
+  .soon {
+    min-height: 400px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; text-align: center; gap: 8px; padding: 24px 10px;
+  }
+  .soon .big {
+    width: 74px; height: 74px; border-radius: 24px; display: grid; place-items: center;
+    background: var(--amber-soft); border: 1px solid rgba(245,158,11,.22);
+    color: var(--amber-text); font-size: 30px; margin-bottom: 4px;
+  }
+  .soon h3 { margin: 0; font-size: 17px; }
+  .soon p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.55; max-width: 250px; }
+  .menu-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    width: 100%; text-align: left; border: 1px solid var(--border); background: var(--panel);
+    border-radius: 13px; padding: 12px; color: var(--text); margin-bottom: 8px;
+  }
+  .menu-item:hover { background: #17233c; }
+  .menu-item .left { display: flex; align-items: center; gap: 10px; }
+  .menu-item .icon { width: 30px; height: 30px; border-radius: 9px; background: var(--amber-soft); color: var(--amber-text); display: grid; place-items: center; font-size: 13px; }
+  .menu-item strong { display: block; font-size: 11.5px; }
+  .menu-item small { display: block; color: var(--muted); font-size: 9px; margin-top: 2px; }
+  .notes { position: sticky; top: 92px; }
+  .notes-card {
+    border: 1px solid var(--border); background: rgba(15, 23, 42, .72);
+    border-radius: 16px; padding: 18px;
+  }
+  .notes-card h2 { margin: 8px 0 6px; font-size: 17px; letter-spacing: -.3px; }
+  .notes-card p { color: var(--muted); font-size: 11.5px; line-height: 1.55; margin: 0 0 12px; }
+  .notes-card h3 { font-size: 9px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--dim); margin: 14px 0 6px; }
+  .notes-card ul { margin: 0; padding-left: 16px; color: #cbd5e1; font-size: 11px; line-height: 1.65; }
+  .notes-card li { margin-bottom: 3px; }
+  .hint { color: var(--dim); font-size: 10.5px; line-height: 1.5; margin-top: 14px; }
+  .legend { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  @media (max-width: 1080px) {
+    .workspace { grid-template-columns: 180px minmax(0, 1fr); }
+    .notes { display: none; }
+  }
+  @media (max-width: 860px) {
+    .workspace { grid-template-columns: 1fr; padding: 16px; }
+    .screen-list { position: static; flex-direction: row; overflow-x: auto; padding-bottom: 4px; }
+    .screen-list h2 { display: none; }
+    .screen-btn { width: auto; white-space: nowrap; }
+    .phone { max-height: none; }
+  }
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>12 Notas · Protótipo visual</h1>
+      <p>Clique nas telas, nos botões e na navegação inferior para explorar.</p>
+    </div>
+    <span class="badge">Fase 0 · planejamento</span>
+  </header>
+
+  <main class="workspace">
+    <aside class="screen-list" id="screenList" aria-label="Lista de telas"></aside>
+
+    <section class="phone-wrap" aria-label="Protótipo do aplicativo">
+      <div class="phone">
+        <div class="statusbar"><span>9:41</span><span>▮▮▮ ◔ ▰</span></div>
+        <header class="app-head">
+          <div class="brand">
+            <div class="brand-mark">♪</div>
+            <div><strong>12 Notas</strong><small id="appSubtitle">Estúdio do aluno</small></div>
+          </div>
+          <button class="icon-btn" data-go="config" aria-label="Configurações">⚙</button>
+        </header>
+        <div class="screen" id="screen"></div>
+        <nav class="tabbar" aria-label="Navegação principal">
+          <button class="tab" data-go="hoje" data-nav="hoje"><span>⌂</span><span>Hoje</span></button>
+          <button class="tab" data-go="praticar" data-nav="praticar"><span>▶</span><span>Praticar</span></button>
+          <button class="tab" data-go="progresso" data-nav="progresso"><span>▥</span><span>Progresso</span></button>
+          <button class="tab" data-go="biblioteca" data-nav="biblioteca"><span>♪</span><span>Biblioteca</span></button>
+          <button class="tab" data-go="mais" data-nav="mais"><span>⋯</span><span>Mais</span></button>
+        </nav>
+      </div>
+    </section>
+
+    <aside class="notes">
+      <div class="notes-card" id="notes"></div>
+      <p class="hint">Este é um protótipo de baixa fidelidade: mostra estrutura, fluxo e identidade visual. Não salva dados nem substitui o app real.</p>
+    </aside>
+  </main>
+
+<script>
+  const screens = {
+    hoje: {
+      title: "Hoje",
+      phase: "Fase 1 · P0",
+      nav: "hoje",
+      desc: "Responde “o que eu faço agora?” em 5 segundos. É a tela inicial depois de abrir o app.",
+      elements: ["Ofensiva, minutos e sessões", "Gráfico semanal", "Rotina sugerida", "Último treino"],
+      actions: ["Iniciar treino", "Abrir progresso", "Ver sessão anterior"],
+      html: `
+        <div class="page-head">
+          <div><h2>Boa tarde, João</h2><p>terça-feira, 3 de novembro</p></div>
+          <span class="chip amber">🔥 7 dias</span>
+        </div>
+        <div class="grid-3">
+          <div class="card metric"><div class="ico">🔥</div><div class="value">7</div><div class="label">dias seguidos</div></div>
+          <div class="card metric blue"><div class="ico">◷</div><div class="value">4,2h</div><div class="label">na semana</div></div>
+          <div class="card metric green"><div class="ico">✓</div><div class="value">12</div><div class="label">sessões</div></div>
+        </div>
+        <div class="card">
+          <div class="row-between"><p class="card-title">Dedicação semanal</p><span class="tiny muted">minutos</span></div>
+          <div class="chart">
+            <div class="bar"><i style="height:38%"></i><span>Seg</span></div>
+            <div class="bar"><i style="height:56%"></i><span>Ter</span></div>
+            <div class="bar off"><i style="height:4%"></i><span>Qua</span></div>
+            <div class="bar"><i style="height:48%"></i><span>Qui</span></div>
+            <div class="bar"><i style="height:31%"></i><span>Sex</span></div>
+            <div class="bar"><i style="height:66%"></i><span>Sáb</span></div>
+            <div class="bar"><i style="height:24%"></i><span>Dom</span></div>
+          </div>
+        </div>
+        <div class="card routine-card">
+          <div class="row-between">
+            <div><p class="card-title">Aquecimento & Técnica</p><p class="card-sub">25 min · 3 exercícios</p></div>
+            <span class="chip">rotina</span>
+          </div>
+          <button class="btn btn-primary btn-block" data-go="sessao">▶ Iniciar treino</button>
+        </div>
+        <div class="card">
+          <p class="card-title">Último treino</p>
+          <p class="card-sub">02/11 · Repertório Bossa Nova · 50 min</p>
+          <p class="card-sub" style="color:#cbd5e1;margin-top:6px">“Levei o trecho difícil a 90 BPM.”</p>
+        </div>
+      `
+    },
+    praticar: {
+      title: "Praticar",
+      phase: "Fase 1 · P0",
+      nav: "praticar",
+      desc: "Lista de rotinas. É daqui que o treino começa (ou de uma rotina atribuída, no futuro).",
+      elements: ["Cartões de rotina", "Botão nova rotina", "Prática livre", "Menu de ações"],
+      actions: ["Criar rotina", "Editar/duplicar/excluir", "Iniciar sessão"],
+      html: `
+        <div class="page-head">
+          <div><h2>Rotinas de treino</h2><p>Escolha o que praticar hoje</p></div>
+          <button class="btn btn-primary btn-sm" data-go="editor">+ Nova</button>
+        </div>
+        <div class="card routine-card">
+          <div class="row-between">
+            <div><p class="card-title">Aquecimento & Técnica</p><p class="card-sub">3 exercícios · ~25 min</p></div>
+            <span class="chip">P0</span>
+          </div>
+          <div class="meta"><span class="chip">Escalas</span><span class="chip">Hanon</span><span class="chip">Arpejos</span></div>
+          <button class="btn btn-primary btn-block" data-go="sessao">▶ Iniciar esta rotina</button>
+        </div>
+        <div class="card routine-card">
+          <div class="row-between">
+            <div><p class="card-title">Repertório Bossa Nova & MPB</p><p class="card-sub">3 exercícios · ~40 min</p></div>
+            <span class="chip">P0</span>
+          </div>
+          <div class="meta"><span class="chip">Chega de Saudade</span><span class="chip">Voicings</span></div>
+          <button class="btn btn-primary btn-block" data-go="sessao">▶ Iniciar esta rotina</button>
+        </div>
+        <div class="card routine-card">
+          <div class="row-between">
+            <div><p class="card-title">Prática livre</p><p class="card-sub">Cronômetro simples, sem rotina</p></div>
+            <span class="chip">P1</span>
+          </div>
+          <button class="btn btn-block" data-go="sessao">▶ Abrir cronômetro</button>
+        </div>
+      `
+    },
+    editor: {
+      title: "Editor de rotina",
+      phase: "Fase 1 · P0",
+      nav: "praticar",
+      desc: "Montar uma rotina: título, descrição e exercícios com duração. O total é calculado automaticamente.",
+      elements: ["Título", "Descrição", "Lista de exercícios", "Total calculado"],
+      actions: ["Adicionar/remover exercício", "Salvar", "Cancelar"],
+      html: `
+        <div class="page-head">
+          <div><h2>Nova rotina</h2><p>Monte seu treino</p></div>
+          <button class="btn btn-sm btn-ghost" data-go="praticar">Cancelar</button>
+        </div>
+        <div class="card">
+          <div class="field"><label>Título</label><input class="input" value="Aquecimento & Técnica" /></div>
+          <div class="field"><label>Descrição</label><textarea class="textarea" placeholder="Ex.: foco em relaxamento e independência das mãos"></textarea></div>
+          <div class="field"><label>Exercícios</label></div>
+          <div class="list">
+            <div class="list-item"><div><strong>Escala de Dó Maior</strong><small>2 oitavas · 5 min</small></div><span class="muted">⋮</span></div>
+            <div class="list-item"><div><strong>Hanon nº 1 e 2</strong><small>Metrônomo 80 BPM · 10 min</small></div><span class="muted">⋮</span></div>
+            <div class="list-item"><div><strong>Arpejos I-IV-V-I</strong><small>Todas as teclas · 10 min</small></div><span class="muted">⋮</span></div>
+          </div>
+          <button class="btn btn-block" style="margin-top:8px">+ Adicionar exercício</button>
+          <div class="divider"></div>
+          <div class="row-between"><span class="small muted">Duração total</span><strong>25 min</strong></div>
+        </div>
+        <button class="btn btn-primary btn-block" data-go="praticar">Salvar rotina</button>
+      `
+    },
+    sessao: {
+      title: "Sessão de prática",
+      phase: "Fase 1 · P0",
+      nav: "praticar",
+      desc: "O momento de praticar: cronômetro por exercício, pausa, avanço e anotação. Ao concluir, a sessão é salva.",
+      elements: ["Exercício atual", "Cronômetro", "Botões de controle", "Anotação", "Metrônomo"],
+      actions: ["Pausar/retomar", "Próximo", "Concluir", "Descartar"],
+      html: `
+        <div class="page-head">
+          <div><h2>Sessão em andamento</h2><p>Aquecimento & Técnica</p></div>
+          <span class="chip amber">ao vivo</span>
+        </div>
+        <div class="card">
+          <p class="tiny muted" style="text-align:center;letter-spacing:1px">EXERCÍCIO 1 DE 3</p>
+          <p class="card-title" style="text-align:center;margin-top:4px;color:#fcd34d">Escala de Dó Maior</p>
+          <div class="timer">12:34</div>
+          <div class="progress-dots"><span class="dot now"></span><span class="dot"></span><span class="dot"></span></div>
+          <div class="grid-2">
+            <button class="btn">⏸ Pausar</button>
+            <button class="btn">Próximo →</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="row-between">
+            <div><p class="card-title">Metrônomo</p><p class="card-sub">80 BPM · 4/4</p></div>
+            <button class="btn btn-sm">▶</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="field"><label>Anotação da sessão</label><textarea class="textarea" placeholder="O que funcionou? O que ainda trava?"></textarea></div>
+        </div>
+        <button class="btn btn-primary btn-block" data-go="progresso">✓ Concluir sessão</button>
+        <p class="tiny muted" style="text-align:center;margin-top:8px">Sair agora pedirá confirmação.</p>
+      `
+    },
+    progresso: {
+      title: "Progresso",
+      phase: "Fase 1 · P0",
+      nav: "progresso",
+      desc: "Mostra evolução real: ofensiva, totais, gráfico e histórico. Nada de números fixos.",
+      elements: ["Ofensiva e recorde", "Totais", "Gráfico semanal", "Histórico"],
+      actions: ["Filtrar período", "Abrir detalhe da sessão"],
+      html: `
+        <div class="page-head">
+          <div><h2>Seu progresso</h2><p>Dados reais das suas sessões</p></div>
+          <span class="chip">7 dias</span>
+        </div>
+        <div class="grid-3">
+          <div class="card metric"><div class="ico">🔥</div><div class="value">7</div><div class="label">dias seguidos</div></div>
+          <div class="card metric blue"><div class="ico">★</div><div class="value">12</div><div class="label">recorde</div></div>
+          <div class="card metric green"><div class="ico">◷</div><div class="value">4,2h</div><div class="label">total</div></div>
+        </div>
+        <div class="card">
+          <div class="row-between"><p class="card-title">Semana atual</p><span class="tiny muted">min</span></div>
+          <div class="chart">
+            <div class="bar"><i style="height:38%"></i><span>Seg</span></div>
+            <div class="bar"><i style="height:56%"></i><span>Ter</span></div>
+            <div class="bar off"><i style="height:4%"></i><span>Qua</span></div>
+            <div class="bar"><i style="height:48%"></i><span>Qui</span></div>
+            <div class="bar"><i style="height:31%"></i><span>Sex</span></div>
+            <div class="bar"><i style="height:66%"></i><span>Sáb</span></div>
+            <div class="bar"><i style="height:24%"></i><span>Dom</span></div>
+          </div>
+        </div>
+        <div class="card">
+          <p class="card-title">Histórico</p>
+          <div class="list" style="margin-top:8px">
+            <div class="list-item"><div><strong>Repertório Bossa Nova</strong><small>02/11 · 50 min · “Trecho a 90 BPM”</small></div><span class="chip green">✓</span></div>
+            <div class="list-item"><div><strong>Aquecimento & Técnica</strong><small>01/11 · 25 min</small></div><span class="chip green">✓</span></div>
+            <div class="list-item"><div><strong>Repertório Bossa Nova</strong><small>31/10 · 40 min</small></div><span class="chip green">✓</span></div>
+          </div>
+        </div>
+      `
+    },
+    biblioteca: {
+      title: "Biblioteca",
+      phase: "Fase 2 · P1",
+      nav: "biblioteca",
+      desc: "Ponto de entrada para repertório, partituras, backing tracks, teoria e aulas. É o “armário” do app.",
+      elements: ["Atalhos por tipo", "Contagem de itens", "Últimos acessos"],
+      actions: ["Abrir repertório", "Abrir backing tracks", "Abrir teoria", "Abrir aulas"],
+      html: `
+        <div class="page-head"><div><h2>Biblioteca</h2><p>Tudo do seu estudo em um lugar</p></div></div>
+        <button class="menu-item" data-go="repertorio">
+          <span class="left"><span class="icon">♬</span><span><strong>Repertório</strong><small>3 músicas · partituras</small></span></span>
+          <span class="muted">›</span>
+        </button>
+        <button class="menu-item" data-go="backing">
+          <span class="left"><span class="icon">♩</span><span><strong>Backing tracks</strong><small>6 faixas · bateria e playbacks</small></span></span>
+          <span class="muted">›</span>
+        </button>
+        <button class="menu-item" data-go="teoria">
+          <span class="left"><span class="icon">◉</span><span><strong>Teoria</strong><small>Ciclo das quintas e campos</small></span></span>
+          <span class="muted">›</span>
+        </button>
+        <button class="menu-item" data-go="aulas">
+          <span class="left"><span class="icon">▶</span><span><strong>Aulas</strong><small>Vídeos do professor e links</small></span></span>
+          <span class="muted">›</span>
+        </button>
+        <div class="card" style="margin-top:14px">
+          <p class="card-title">Em breve</p>
+          <p class="card-sub">MIDI estilo Synthesia, comunidade e área do professor.</p>
+        </div>
+      `
+    },
+    repertorio: {
+      title: "Repertório",
+      phase: "Fase 2 · P1",
+      nav: "biblioteca",
+      desc: "Lista das músicas em estudo e das que você já sabe tocar, com estágio e partitura.",
+      elements: ["Cartões de música", "Estágio", "Última prática", "Filtros"],
+      actions: ["Adicionar música", "Abrir partitura", "Editar estágio"],
+      html: `
+        <div class="page-head">
+          <div><h2>Repertório</h2><p>3 músicas</p></div>
+          <button class="btn btn-primary btn-sm">+ Música</button>
+        </div>
+        <div class="card routine-card">
+          <div class="row-between"><div><p class="card-title">Chega de Saudade</p><p class="card-sub">Tom Jobim · Bossa Nova</p></div><span class="chip amber">polindo</span></div>
+          <p class="card-sub">Última prática: 02/11 · 20 min</p>
+          <button class="btn btn-block" data-go="partitura">Abrir partitura</button>
+        </div>
+        <div class="card routine-card">
+          <div class="row-between"><div><p class="card-title">Samba de Uma Nota Só</p><p class="card-sub">Tom Jobim · Samba</p></div><span class="chip amber">polindo</span></div>
+          <p class="card-sub">Última prática: 31/10 · 15 min</p>
+          <button class="btn btn-block" data-go="partitura">Abrir partitura</button>
+        </div>
+        <div class="card routine-card">
+          <div class="row-between"><div><p class="card-title">Garota de Ipanema</p><p class="card-sub">Tom Jobim · Bossa Nova</p></div><span class="chip green">memorizada</span></div>
+          <p class="card-sub">Última prática: 28/10 · 30 min</p>
+          <button class="btn btn-block" data-go="partitura">Abrir partitura</button>
+        </div>
+      `
+    },
+    partitura: {
+      title: "Leitor de partitura",
+      phase: "Fase 2 · P1",
+      nav: "biblioteca",
+      desc: "Leitor simples de PDF/imagem, com zoom, navegação de páginas e modo de leitura. MusicXML fica para o futuro.",
+      elements: ["Página da partitura", "Zoom", "Página atual", "Ações de estudo"],
+      actions: ["Voltar", "Ampliar", "Virar página", "Metrônomo (em breve)"],
+      html: `
+        <div class="page-head">
+          <div><h2>Chega de Saudade</h2><p>Tom Jobim · página 1 de 2</p></div>
+          <button class="btn btn-sm btn-ghost" data-go="repertorio">Voltar</button>
+        </div>
+        <div class="piano-page">
+          <h3>Chega de Saudade</h3>
+          <p>Tom Jobim / Vinicius de Moraes</p>
+          <div style="height:22px"></div>
+          <p style="font-family:Georgia,serif;font-size:11px;color:#334155">A7 &nbsp; Dm7 &nbsp; G7 &nbsp; Cmaj7 &nbsp; Fmaj7 &nbsp; Bm7♭5 &nbsp; E7</p>
+          <div style="height:16px"></div>
+          <p style="font-family:Georgia,serif;font-size:11px;color:#334155">Dm7 &nbsp; G7 &nbsp; Cmaj7 &nbsp; A7 &nbsp; Dm7 &nbsp; G7 &nbsp; C6</p>
+          <div style="height:16px"></div>
+          <p style="font-family:Georgia,serif;font-size:11px;color:#334155">Fmaj7 &nbsp; Bm7♭5 &nbsp; E7 &nbsp; Am7 &nbsp; D7 &nbsp; G7 &nbsp; Cmaj7</p>
+        </div>
+        <div class="pdf-toolbar">
+          <button class="btn btn-sm">−</button>
+          <span class="small muted">100%</span>
+          <button class="btn btn-sm">+</button>
+          <span class="chip">1 / 2</span>
+        </div>
+        <div class="grid-2" style="margin-top:10px">
+          <button class="btn">Anotar <span class="tiny muted">(em breve)</span></button>
+          <button class="btn">Metrônomo</button>
+        </div>
+      `
+    },
+    backing: {
+      title: "Backing tracks",
+      phase: "Fase 2 · P1",
+      nav: "biblioteca",
+      desc: "Player de bases, loops de bateria e click tracks, com BPM e metrônomo embutido. Aceita upload local.",
+      elements: ["Player", "BPM e compasso", "Lista de faixas", "Upload"],
+      actions: ["Tocar/pausar", "Loop", "Metrônomo", "Enviar faixa"],
+      html: `
+        <div class="page-head">
+          <div><h2>Backing tracks</h2><p>Bases para praticar</p></div>
+          <button class="btn btn-primary btn-sm">+ Faixa</button>
+        </div>
+        <div class="card">
+          <div class="player-art">♫</div>
+          <div class="row-between" style="margin-top:10px">
+            <div><p class="card-title">Bossa Nova em C</p><p class="card-sub">92 BPM · 4/4 · playback</p></div>
+            <span class="chip amber">loop</span>
+          </div>
+          <div class="progress-track"><i></i></div>
+          <div class="row-between"><span class="tiny muted">1:12</span><span class="tiny muted">3:05</span></div>
+          <div class="controls">
+            <button class="control">↺</button>
+            <button class="control main">▶</button>
+            <button class="control">↻</button>
+          </div>
+          <div class="row-between" style="margin-top:6px">
+            <span class="tiny muted">Metrônomo embutido</span>
+            <span class="chip green">ligado</span>
+          </div>
+        </div>
+        <div class="card">
+          <p class="card-title">Biblioteca</p>
+          <div class="list" style="margin-top:8px">
+            <div class="list-item"><div><strong>Bateria bossa</strong><small>90 BPM · 4/4</small></div><span class="chip">CC0</span></div>
+            <div class="list-item"><div><strong>Click 4/4</strong><small>80 BPM · click track</small></div><span class="chip">gerado</span></div>
+            <div class="list-item"><div><strong>Playback ii-V-I</strong><small>100 BPM · jazz</small></div><span class="chip">CC0</span></div>
+          </div>
+          <p class="tiny muted" style="margin-top:8px">Biblioteca inicial com licenças verificadas.</p>
+        </div>
+      `
+    },
+    teoria: {
+      title: "Teoria",
+      phase: "Fase 3 · P1",
+      nav: "biblioteca",
+      desc: "Ciclo das quintas interativo, campo harmônico, escalas e acordes. É a parte de aprendizado musical.",
+      elements: ["Ciclo das quintas", "Campo harmônico", "Escala", "Quiz (futuro)"],
+      actions: ["Escolher tonalidade", "Ver campo", "Praticar quiz"],
+      html: `
+        <div class="page-head"><div><h2>Teoria</h2><p>Escolha uma tonalidade</p></div><span class="chip amber">C maior</span></div>
+        <div class="card">
+          <p class="card-title" style="text-align:center">Ciclo das quintas</p>
+          <div class="circle">
+            <button class="note selected" style="--a:0deg">C</button>
+            <button class="note" style="--a:30deg">G</button>
+            <button class="note" style="--a:60deg">D</button>
+            <button class="note" style="--a:90deg">A</button>
+            <button class="note" style="--a:120deg">E</button>
+            <button class="note" style="--a:150deg">B</button>
+            <button class="note" style="--a:180deg">F#</button>
+            <button class="note" style="--a:210deg">Db</button>
+            <button class="note" style="--a:240deg">Ab</button>
+            <button class="note" style="--a:270deg">Eb</button>
+            <button class="note" style="--a:300deg">Bb</button>
+            <button class="note" style="--a:330deg">F</button>
+          </div>
+        </div>
+        <div class="card">
+          <p class="card-title">Campo harmônico maior de C</p>
+          <div class="field-grid">
+            <div class="field-cell">I<strong>C</strong></div>
+            <div class="field-cell">ii<strong>Dm</strong></div>
+            <div class="field-cell">iii<strong>Em</strong></div>
+            <div class="field-cell">IV<strong>F</strong></div>
+            <div class="field-cell">V<strong>G</strong></div>
+            <div class="field-cell">vi<strong>Am</strong></div>
+            <div class="field-cell">vii°<strong>Bdim</strong></div>
+            <div class="field-cell">—<strong>—</strong></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="row-between"><p class="card-title">Escala maior</p><span class="chip">C D E F G A B</span></div>
+          <div class="keys">
+            <div class="key"></div><div class="key black"></div><div class="key"></div><div class="key black"></div>
+            <div class="key"></div><div class="key"></div><div class="key black"></div><div class="key"></div>
+            <div class="key black"></div><div class="key"></div><div class="key black"></div><div class="key"></div>
+          </div>
+        </div>
+        <button class="btn btn-block">Praticar quiz <span class="tiny muted">(em breve)</span></button>
+      `
+    },
+    aulas: {
+      title: "Aulas",
+      phase: "Fase 3 · P1",
+      nav: "biblioteca",
+      desc: "Biblioteca de vídeos do professor e links. O usuário pode colar link ou, no futuro, enviar arquivo para o Drive.",
+      elements: ["Busca", "Categorias", "Cards de vídeo", "Adicionar vídeo"],
+      actions: ["Pesquisar", "Assistir", "Colar link", "Enviar arquivo (em breve)"],
+      html: `
+        <div class="page-head">
+          <div><h2>Aulas</h2><p>Vídeos e materiais</p></div>
+          <button class="btn btn-primary btn-sm">+ Vídeo</button>
+        </div>
+        <div class="card">
+          <input class="input" placeholder="Pesquisar aulas, bossa nova, voicings..." />
+          <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">
+            <span class="chip amber">Todos</span><span class="chip">Técnica</span><span class="chip">Repertório</span><span class="chip">Teoria</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="video-card">
+            <div class="thumb">▶</div>
+            <div><p class="card-title">Levada de samba</p><p class="card-sub">Prof. Wilson · 8 min</p></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="video-card">
+            <div class="thumb">▶</div>
+            <div><p class="card-title">Voicings de bossa</p><p class="card-sub">Prof. Wilson · 12 min</p></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="video-card">
+            <div class="thumb">▶</div>
+            <div><p class="card-title">Escalas maiores</p><p class="card-sub">Link do YouTube · 6 min</p></div>
+          </div>
+        </div>
+        <div class="card">
+          <p class="card-title">Adicionar vídeo</p>
+          <p class="card-sub">Duas opções, sem sair do app.</p>
+          <div class="grid-2" style="margin-top:8px">
+            <button class="btn">Colar link</button>
+            <button class="btn">Enviar arquivo <span class="tiny muted">(em breve)</span></button>
+          </div>
+        </div>
+      `
+    },
+    midi: {
+      title: "MIDI (em breve)",
+      phase: "Fase 4 · P2",
+      nav: "mais",
+      desc: "Tela futura do player estilo Synthesia. Deixamos visível com “em breve” para não fingir que já existe.",
+      elements: ["Teclado", "Notas caindo", "Aviso de fase futura"],
+      actions: ["Nenhuma ação real", "Avise-me (futuro)"],
+      html: `
+        <div class="soon">
+          <div class="big">♬</div>
+          <span class="chip amber">Fase 4 · P2</span>
+          <h3>MIDI estilo Synthesia</h3>
+          <p>Leia arquivos <strong>.mid</strong>, veja as notas caindo e pratique por trechos. Teclado USB e reconhecimento por microfone ficam para depois.</p>
+          <button class="btn" disabled>Avise-me quando chegar</button>
+          <div class="keys" style="margin-top:10px">
+            <div class="key"></div><div class="key black"></div><div class="key"></div><div class="key black"></div>
+            <div class="key"></div><div class="key"></div><div class="key black"></div><div class="key"></div>
+            <div class="key black"></div><div class="key"></div><div class="key black"></div><div class="key"></div>
+          </div>
+        </div>
+      `
+    },
+    comunidade: {
+      title: "Comunidade (em breve)",
+      phase: "Fase 7 · P2",
+      nav: "mais",
+      desc: "Comunidade fechada para a turma. Só será aberta quando houver moderação, privacidade e consentimento (LGPD).",
+      elements: ["Aviso de fase futura", "Sem feed falso"],
+      actions: ["Nenhuma ação real"],
+      html: `
+        <div class="soon">
+          <div class="big">◎</div>
+          <span class="chip amber">Fase 7 · P2</span>
+          <h3>Comunidade da turma</h3>
+          <p>Um espaço fechado para compartilhar progresso, vídeos e dúvidas — com moderação e privacidade desde o primeiro dia.</p>
+          <p class="tiny muted">Quando existir, será por convite. Menores terão consentimento dos responsáveis.</p>
+          <button class="btn" disabled>Em breve</button>
+        </div>
+      `
+    },
+    professor: {
+      title: "Professor (em breve)",
+      phase: "Fase 6 · P2",
+      nav: "mais",
+      desc: "Área do professor: alunos, rotinas atribuídas, feedback e aulas exclusivas. Depende da fase de nuvem.",
+      elements: ["Aviso de fase futura", "Sem dados fictícios"],
+      actions: ["Nenhuma ação real"],
+      html: `
+        <div class="soon">
+          <div class="big">◇</div>
+          <span class="chip amber">Fase 6 · P2</span>
+          <h3>Área do professor</h3>
+          <p>O Prof. Wilson poderá acompanhar a prática da turma, atribuir rotinas, deixar feedback e publicar aulas.</p>
+          <p class="tiny muted">Ainda não convidamos o professor. O app pessoal vem primeiro.</p>
+          <button class="btn" disabled>Em breve</button>
+        </div>
+      `
+    },
+    config: {
+      title: "Configurações",
+      phase: "Fase 1 · P0",
+      nav: "mais",
+      desc: "Perfil simples, tema e — o mais importante no início — exportar/importar backup dos seus dados.",
+      elements: ["Perfil", "Tema", "Backup", "Sobre"],
+      actions: ["Exportar backup", "Importar backup", "Trocar tema"],
+      html: `
+        <div class="page-head"><div><h2>Configurações</h2><p>Ajustes do app</p></div></div>
+        <div class="card">
+          <div class="row">
+            <div class="brand-mark" style="width:38px;height:38px;font-size:17px">J</div>
+            <div><p class="card-title">João Victor</p><p class="card-sub">Aluno · desde novembro de 2026</p></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="field"><label>Tema</label><select class="select"><option>Escuro</option><option>Claro</option><option>Sistema</option></select></div>
+        </div>
+        <div class="card">
+          <p class="card-title">Backup dos dados</p>
+          <p class="card-sub">No início, tudo fica no seu navegador. Exporte um arquivo para não perder nada.</p>
+          <div class="grid-2" style="margin-top:8px">
+            <button class="btn">⬇ Exportar</button>
+            <button class="btn">⬆ Importar</button>
+          </div>
+        </div>
+        <div class="card">
+          <p class="card-title">Sobre</p>
+          <p class="card-sub">12 Notas · versão 0.1.0 · protótipo</p>
+          <p class="card-sub">Conta e nuvem: em breve (Fase 5).</p>
+        </div>
+      `
+    },
+    mais: {
+      title: "Mais",
+      phase: "Fase 1 · P0",
+      nav: "mais",
+      desc: "Agrupa o que não cabe na barra inferior: MIDI, comunidade, professor e configurações.",
+      elements: ["Menu de áreas", "Status de cada fase"],
+      actions: ["Abrir área", "Ver configurações"],
+      html: `
+        <div class="page-head"><div><h2>Mais</h2><p>Áreas e ajustes</p></div></div>
+        <button class="menu-item" data-go="midi">
+          <span class="left"><span class="icon">♬</span><span><strong>MIDI</strong><small>Player estilo Synthesia</small></span></span>
+          <span class="chip">em breve</span>
+        </button>
+        <button class="menu-item" data-go="comunidade">
+          <span class="left"><span class="icon">◎</span><span><strong>Comunidade</strong><small>Turma fechada</small></span></span>
+          <span class="chip">em breve</span>
+        </button>
+        <button class="menu-item" data-go="professor">
+          <span class="left"><span class="icon">◇</span><span><strong>Professor</strong><small>Alunos, rotinas e feedback</small></span></span>
+          <span class="chip">em breve</span>
+        </button>
+        <button class="menu-item" data-go="config">
+          <span class="left"><span class="icon">⚙</span><span><strong>Configurações</strong><small>Perfil, tema e backup</small></span></span>
+          <span class="muted">›</span>
+        </button>
+        <div class="card" style="margin-top:14px">
+          <p class="card-title">Sobre este protótipo</p>
+          <p class="card-sub">Visual de planejamento, sem dados reais. Serve para revisar telas e fluxos antes de programar.</p>
+        </div>
+      `
+    }
+  };
+
+  const order = ["hoje","praticar","editor","sessao","progresso","biblioteca","repertorio","partitura","backing","teoria","aulas","midi","comunidade","professor","config","mais"];
+  let current = "hoje";
+
+  function render() {
+    const s = screens[current];
+    document.getElementById("screen").innerHTML = s.html;
+    document.getElementById("appSubtitle").textContent = s.phase.includes("P0") ? "Estúdio do aluno" : "Estúdio do aluno";
+    document.getElementById("notes").innerHTML = `
+      <span class="badge">${s.phase}</span>
+      <h2>${s.title}</h2>
+      <p>${s.desc}</p>
+      <h3>Elementos</h3>
+      <ul>${s.elements.map(x => `<li>${x}</li>`).join("")}</ul>
+      <h3>Ações</h3>
+      <ul>${s.actions.map(x => `<li>${x}</li>`).join("")}</ul>
+      <div class="legend"><span class="chip">P0 essencial</span><span class="chip">P1 importante</span><span class="chip">P2 depois</span></div>
+    `;
+    document.querySelectorAll("[data-nav]").forEach(el => {
+      el.classList.toggle("active", el.dataset.nav === s.nav);
+    });
+    document.querySelectorAll("[data-screen]").forEach(el => {
+      el.classList.toggle("active", el.dataset.screen === current);
+    });
+    document.getElementById("screen").scrollTop = 0;
+  }
+
+  function buildMenu() {
+    const list = document.getElementById("screenList");
+    list.innerHTML = `<h2>Telas do protótipo</h2>` + order.map(id => {
+      const s = screens[id];
+      return `<button class="screen-btn" data-screen="${id}" data-go="${id}">${s.title}<small>${s.phase.split(" · ")[0]}</small></button>`;
+    }).join("");
+  }
+
+  document.addEventListener("click", (e) => {
+    const target = e.target.closest("[data-go]");
+    if (!target) return;
+    const id = target.dataset.go;
+    if (screens[id]) {
+      current = id;
+      render();
+    }
+  });
+
+  buildMenu();
+  render();
+</script>
+</body>
+</html>

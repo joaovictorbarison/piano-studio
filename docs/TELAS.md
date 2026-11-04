@@ -100,13 +100,16 @@ Mais
 **Elementos:**
 - campo título;
 - descrição (opcional);
-- lista ordenável de exercícios (nome + minutos);
+- lista ordenável de exercícios;
+- **seletor de exercícios do catálogo** (com opção de digitar um livre);
 - adicionar/remover exercício;
 - total calculado automaticamente;
 - botões Salvar / Cancelar.
 
 **Validações:** título obrigatório; pelo menos 1 exercício; duração > 0.
-**Prioridade:** P0.
+**Futuro (ver `docs/IDEIAS-FUTURO.md`):** gerador por tempo/nível, vínculo com músicas
+do repertório e sugestão de exercícios auxiliares pela tonalidade.
+**Prioridade:** P0 (catálogo simples) / P1 (gerador e vínculos).
 
 ### 3.4 Sessão de prática
 **Objetivo:** praticar com foco e registrar.

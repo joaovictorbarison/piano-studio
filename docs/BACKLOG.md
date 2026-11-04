@@ -72,9 +72,12 @@ Uma tarefa só é considerada pronta quando:
 - **Tamanho:** P.
 
 ### F1-06 — Criar/editar rotina
-- **O que:** formulário com título, descrição e exercícios (nome + minutos).
+- **O que:** formulário com título, descrição e exercícios.
 - **Aceite:** valida título e pelo menos 1 exercício; soma a duração; salva e volta para a lista.
 - **Conceito:** formulário controlado, validação, imutabilidade de arrays.
+- **Decisão de projeto:** o exercício pode ser **digitado** ou **escolhido de um catálogo**
+  (ver `docs/IDEIAS-FUTURO.md`, Camada 1). Mesmo que o catálogo visual só entre depois,
+  o item de rotina já nasce com `exerciseId` e `category` opcionais, para não migrar dados depois.
 - **Tamanho:** M.
 
 ### F1-07 — Duplicar, arquivar e excluir
@@ -259,3 +262,7 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
 ## 6. Próximo passo
 
 Seguir para **F1-05/F1-06**: criar e editar rotinas, com validação de título e exercícios. Depois, **F1-07/F1-08**: duplicar, arquivar, excluir e ver detalhe da rotina.
+
+> **Ideias já registradas para depois:** `docs/IDEIAS-FUTURO.md` — catálogo de exercícios,
+> gerador de rotina por tempo/nível, vínculo com músicas e sugestão por tonalidade.
+> A única exigência imediata é que o item de rotina já aceite `exerciseId`/`category` opcionais.

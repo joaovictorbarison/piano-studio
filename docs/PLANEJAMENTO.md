@@ -27,6 +27,7 @@
 | 03/11/2026 | **MIDI:** fica para fase futura, com tela “em breve”. No futuro: teclado USB e reconhecimento por microfone. |
 | 03/11/2026 | **Vídeo:** o usuário escolhe entre colar link ou enviar arquivo (upload para o Google Drive). Link primeiro; upload depois. |
 | 03/11/2026 | **Backup:** exportar/importar arquivo no P0; nuvem só na Fase 5. |
+| 04/11/2026 | **Rotinas inteligentes (registrado, não implementado):** exercícios virão de um catálogo selecionável (além de texto livre); depois, geração de rotina por tempo/nível e sugestão de exercícios a partir da tonalidade da música. Detalhes em `docs/IDEIAS-FUTURO.md`. |
 
 ## 1. Visão em uma frase
 
@@ -296,8 +297,9 @@ Um **estúdio pessoal de piano** que reúne, em um só lugar: planejamento e reg
 | Tabela | O que guarda | Campos principais |
 |---|---|---|
 | `profiles` | pessoas | id, nome, papel, avatar, professor_id |
-| `routines` | rotinas | id, dono_id, título, descrição, minutos, visibilidade |
-| `routine_items` | exercícios | id, rotina_id, ordem, nome, duração, tipo |
+| `routines` | rotinas | id, dono_id, título, descrição, minutos, visibilidade, nível, tempo_alvo |
+| `routine_items` | exercícios | id, rotina_id, ordem, nome, duração, tipo, exercício_id, categoria, músicas |
+| `exercises` | catálogo de exercícios | id, nome, categoria, duração_sugerida, orientação, origem (oficial/usuario), nível |
 | `practice_sessions` | sessões | id, aluno_id, rotina_id, início, fim, segundos, notas |
 | `session_items` | detalhe | id, sessão_id, item_id, segundos, concluído |
 | `pieces` | repertório | id, aluno_id, título, compositor, estágio, partitura_id |
@@ -411,7 +413,7 @@ Se houver alunos menores:
 - **Entregável:** este documento aprovado + backlog P0.
 
 ### Fase 1 — Núcleo pessoal (P0)
-- Rotinas reais (criar/editar).
+- Rotinas reais (criar/editar), com catálogo simples de exercícios.
 - Timer salvando sessões no navegador.
 - Painel, ofensiva e gráfico reais.
 - Metrônomo.
@@ -431,6 +433,8 @@ Se houver alunos menores:
 - Campos harmônicos maior/menor.
 - Escalas/acordes no teclado.
 - Quiz.
+- **Rotinas inteligentes (ver `docs/IDEIAS-FUTURO.md`):** gerador de rotina por tempo e nível;
+  sugestão de exercícios auxiliares a partir da tonalidade da música.
 - **Aprendizado:** lógica musical, visualização, dados.
 
 ### Fase 4 — MIDI estilo Synthesia (P2)
@@ -462,6 +466,8 @@ Se houver alunos menores:
 
 ### Fase 9 — Futuro (P3)
 - Upload automatizado para YouTube/Drive, IA, pagamentos, agenda, app nativo, MIDI avançado.
+- Análise de partitura em PDF/imagem (OMR) e reconhecimento por microfone — tratados como
+  **pesquisa experimental**, sem promessa de prazo. Ver `docs/IDEIAS-FUTURO.md`.
 
 ## 13. Tamanho relativo de cada módulo
 

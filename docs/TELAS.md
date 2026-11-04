@@ -252,7 +252,7 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 | Sessão | P0 | Cronômetro, pausa, anotação e salvamento reais, com tempo por exercício |
 | Progresso | P0 | Métricas, gráfico, histórico com filtro de período |
 | Detalhe da sessão | P0 | Horário, duração, anotação e tempo por exercício |
-| Configurações | P0 | Nome e apagar dados; backup em breve (F1-19/20) |
+| Configurações | P0 | Nome, exportar/importar backup e apagar dados |
 | Biblioteca | P0 | Menu pronto; conteúdo das áreas em breve |
 | Repertório | P1 | Tela “em breve” |
 | Partitura | P1 | Tela “em breve” |

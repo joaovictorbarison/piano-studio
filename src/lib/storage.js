@@ -10,7 +10,7 @@
  * - o espaço é pequeno (alguns megabytes);
  * - se o usuário limpar os dados do navegador, tudo se perde.
  *
- * Por isso, na Fase 1, também teremos exportar/importar backup (F1-19/F1-20).
+ * Por isso, na Fase 1, também temos exportar/importar backup (F1-19/F1-20).
  */
 
 import {

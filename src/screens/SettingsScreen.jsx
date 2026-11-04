@@ -1,11 +1,11 @@
 /**
  * Tela de configurações e dados.
  *
- * Nesta fase: editar o nome e apagar os dados locais. Exportar/importar
- * backup entra nas tarefas F1-19 e F1-20.
+ * Nesta fase: editar o nome, exportar/importar backup (F1-19/F1-20) e apagar
+ * os dados locais.
  */
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   ArrowLeft,
   Check,
@@ -29,9 +29,14 @@ export function SettingsScreen({
   onSaveName,
   onResetData,
   onNavigate,
+  onExportBackup,
+  onImportBackup,
 }) {
   const [name, setName] = useState(settings.userName);
   const [error, setError] = useState("");
+  const [importError, setImportError] = useState("");
+  const [importing, setImporting] = useState(false);
+  const fileInputRef = useRef(null);
 
   const handleSave = () => {
     const trimmed = name.trim();
@@ -43,6 +48,40 @@ export function SettingsScreen({
 
     setError("");
     onSaveName(trimmed);
+  };
+
+  const handleExport = () => {
+    setImportError("");
+    onExportBackup();
+  };
+
+  /**
+   * Lê o arquivo escolhido e entrega o texto para o App validar.
+   *
+   * `file.text()` é uma forma moderna de ler o conteúdo sem `FileReader`.
+   * Limpamos o valor do input no fim para permitir escolher o mesmo arquivo
+   * duas vezes seguidas.
+   */
+  const handleFileChange = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+
+    setImportError("");
+    setImporting(true);
+
+    try {
+      const text = await file.text();
+      const result = onImportBackup(text);
+
+      if (!result?.ok) {
+        setImportError(result?.error ?? "Não foi possível importar o arquivo.");
+      }
+    } catch {
+      setImportError("Não foi possível ler o arquivo. Tente novamente.");
+    } finally {
+      setImporting(false);
+    }
   };
 
   return (
@@ -114,21 +153,43 @@ export function SettingsScreen({
             </p>
 
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <Button variant="secondary" disabled title="Em breve (F1-19)">
+              <Button variant="secondary" onClick={handleExport}>
                 <Download className="h-4 w-4" />
                 Exportar
               </Button>
-              <Button variant="secondary" disabled title="Em breve (F1-20)">
+              <Button
+                variant="secondary"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={importing}
+              >
                 <Upload className="h-4 w-4" />
-                Importar
+                {importing ? "Importando…" : "Importar"}
               </Button>
             </div>
-            <div className="mt-2 flex items-center gap-2">
-              <Badge tone="amber">em breve</Badge>
-              <span className="text-[10px] text-slate-600">
-                Backup manual na Fase 1
-              </span>
-            </div>
+
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,application/json"
+              onChange={handleFileChange}
+              tabIndex={-1}
+              aria-label="Escolher arquivo de backup"
+              className="sr-only"
+            />
+
+            <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+              O backup é um arquivo <code>.json</code> com suas rotinas, sessões
+              e configurações. Importar substitui os dados deste aparelho.
+            </p>
+
+            {importError && (
+              <p
+                className="mt-2 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-200"
+                role="alert"
+              >
+                {importError}
+              </p>
+            )}
           </div>
         </div>
       </Card>

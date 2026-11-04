@@ -30,6 +30,7 @@ import {
   updateRoutine,
 } from "./domain.js";
 import { clearState, loadState, saveState } from "./lib/storage.js";
+import { downloadBackup, parseBackupFile } from "./lib/backup.js";
 import { AboutScreen } from "./screens/AboutScreen.jsx";
 import { HomeScreen } from "./screens/HomeScreen.jsx";
 import { LibraryScreen } from "./screens/LibraryScreen.jsx";
@@ -322,6 +323,71 @@ export default function App() {
     setToast({ type: "success", message: "Nome atualizado." });
   };
 
+  /**
+   * Exporta o estado atual como arquivo `.json`.
+   *
+   * O download é feito por um link temporário criado no próprio navegador
+   * (ver `downloadBackup`). Nada é enviado para a internet.
+   */
+  const exportBackup = () => {
+    const result = downloadBackup(state);
+
+    setToast(
+      result.ok
+        ? {
+            type: "success",
+            message: `Backup salvo como ${result.fileName}.`,
+          }
+        : { type: "error", message: result.error },
+    );
+  };
+
+  /**
+   * Importa um backup depois de validar e pedir confirmação.
+   *
+   * A confirmação existe porque a importação substitui tudo. Devolvemos o
+   * resultado para a tela mostrar o erro no lugar certo (dentro do cartão).
+   */
+  const importBackup = (text) => {
+    const result = parseBackupFile(text);
+    if (!result.ok) return result;
+
+    const routineLabel =
+      result.routines === 1 ? "1 rotina" : `${result.routines} rotinas`;
+    const sessionLabel =
+      result.sessions === 1 ? "1 sessão" : `${result.sessions} sessões`;
+
+    let exportedLabel = "";
+    if (result.exportedAt) {
+      const exportedDate = new Date(result.exportedAt);
+      if (!Number.isNaN(exportedDate.getTime())) {
+        exportedLabel = `Criado em ${new Intl.DateTimeFormat("pt-BR", {
+          dateStyle: "short",
+          timeStyle: "short",
+        }).format(exportedDate)}.\n\n`;
+      }
+    }
+
+    const confirmed = window.confirm(
+      `Importar este backup?\n\n${exportedLabel}Ele contém ${routineLabel} e ${sessionLabel}.\n\nOs dados atuais deste aparelho serão substituídos. Essa ação não pode ser desfeita.`,
+    );
+    if (!confirmed) return { ok: true, cancelled: true };
+
+    setState(result.state);
+    setSessionRoutine(null);
+    setEditingRoutine(null);
+    setViewingRoutine(null);
+    setViewingSession(null);
+    setScreen("hoje");
+    setToast({
+      type: "success",
+      message: `Backup importado: ${routineLabel} e ${sessionLabel}.`,
+    });
+    window.scrollTo(0, 0);
+
+    return result;
+  };
+
   const deleteRoutine = (routine) => {
     const confirmed = window.confirm(
       `Excluir a rotina "${routine.title}"?\n\nAs sessões já salvas continuam no histórico.`,
@@ -509,6 +575,8 @@ export default function App() {
             onSaveName={saveName}
             onResetData={resetData}
             onNavigate={navigate}
+            onExportBackup={exportBackup}
+            onImportBackup={importBackup}
           />
         );
 

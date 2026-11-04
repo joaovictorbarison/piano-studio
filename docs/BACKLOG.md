@@ -278,6 +278,14 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
   nota visível e tela de detalhe com horário, duração, anotação e tempo por
   exercício. Sessões antigas mostram “tempo não registrado”.
 
+**Sprint 5 — Metrônomo, backup e polimento (em andamento):**
+- [x] **F1-19** — exportar backup: baixa um `.json` com rotinas, sessões e
+  configurações, com dia e hora no nome do arquivo.
+- [x] **F1-20** — importar backup: valida o JSON, recusa arquivo inválido ou de
+  versão mais nova, pede confirmação e substitui os dados.
+- [ ] **F1-18** — metrônomo (próximo).
+- [ ] **F1-21 a F1-24** — responsividade, avisos, checklist e diário.
+
 > Legenda: `[x]` concluída · `[~]` parcial (funciona, mas falta um critério de aceite).
 
 **Ainda falta no Sprint 2:**
@@ -285,8 +293,9 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
 
 **Pendências conhecidas (fora dos Sprints 1–4):**
 - Confirmação ao sair da sessão com modal próprio (hoje usamos o aviso do navegador).
-- Metrônomo (F1-18) e backup manual (F1-19/F1-20).
+- Metrônomo (F1-18).
 
 ## 6. Próximo passo
 
-Seguir para o **Sprint 5**: metrônomo (F1-18) e backup manual (F1-19/F1-20).
+Seguir para **F1-18**: metrônomo com BPM, compasso e som estável. Depois,
+F1-21 a F1-24 (responsividade, avisos, checklist final e diário).

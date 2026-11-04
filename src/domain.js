@@ -68,7 +68,9 @@ export const APP_VERSION = 1;
  * @property {string} startedAt          Início em formato ISO.
  * @property {string} endedAt            Fim em formato ISO.
  * @property {number} minutes            Duração em minutos (mínimo 1).
- * @property {string[]} completedItems   Nomes dos exercícios concluídos.
+ * @property {string[]} completedItems   Nomes dos exercícios concluídos (formato antigo).
+ * @property {Array<{name: string, seconds: number, completed: boolean}>} items
+ *           Detalhe por exercício (formato novo; vazio em sessões antigas).
  * @property {string} note               Anotação livre da sessão.
  * @property {string} createdAt          Data de criação em formato ISO.
  */
@@ -252,7 +254,36 @@ export function validateRoutineDraft(draft = {}) {
 }
 
 /**
+ * Normaliza um item de sessão vindo do armazenamento ou da tela.
+ *
+ * `seconds` pode ser 0 (ficou menos de 1 segundo), mas nunca negativo.
+ * `completed` assume `true` quando não informado, porque o item só entra na
+ * lista quando o aluno avança de fato.
+ *
+ * @param {unknown} input
+ * @returns {{ name: string, seconds: number, completed: boolean }|null}
+ */
+function normalizeSessionItem(input) {
+  if (!input || typeof input !== "object") return null;
+
+  const name = String(input.name ?? "").trim();
+  if (!name) return null;
+
+  const seconds = Number(input.seconds);
+
+  return {
+    name,
+    seconds: Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds) : 0,
+    completed: input.completed !== false,
+  };
+}
+
+/**
  * Cria uma sessão de prática concluída.
+ *
+ * Compatibilidade: sessões antigas têm só `completedItems` (nomes). Sessions
+ * novas têm `items` com o tempo de cada exercício. Guardamos os dois campos
+ * para que nada que leia o formato antigo quebre.
  *
  * @param {Partial<PracticeSession>} [input]
  * @returns {PracticeSession}
@@ -260,6 +291,13 @@ export function validateRoutineDraft(draft = {}) {
 export function createPracticeSession(input = {}) {
   const now = new Date();
   const minutes = Number(input.minutes);
+  const items = Array.isArray(input.items)
+    ? input.items.map(normalizeSessionItem).filter(Boolean)
+    : [];
+
+  const completedItems = Array.isArray(input.completedItems)
+    ? input.completedItems.map((item) => String(item))
+    : items.filter((item) => item.completed).map((item) => item.name);
 
   return {
     id: input.id || createId("ses"),
@@ -269,12 +307,37 @@ export function createPracticeSession(input = {}) {
     startedAt: input.startedAt || now.toISOString(),
     endedAt: input.endedAt || now.toISOString(),
     minutes: Number.isFinite(minutes) && minutes > 0 ? Math.round(minutes) : 1,
-    completedItems: Array.isArray(input.completedItems)
-      ? input.completedItems.map((item) => String(item))
-      : [],
+    completedItems,
+    items,
     note: String(input.note ?? "").trim(),
     createdAt: input.createdAt || now.toISOString(),
   };
+}
+
+/**
+ * Devolve o detalhe por exercício de uma sessão, em formato uniforme.
+ *
+ * Sessões antigas não têm `items`; nelas, usamos `completedItems` e marcamos
+ * `seconds: null` para a tela poder dizer "tempo não registrado".
+ *
+ * @param {PracticeSession|null|undefined} session
+ * @returns {Array<{ name: string, seconds: number|null, completed: boolean }>}
+ */
+export function getSessionItems(session) {
+  if (Array.isArray(session?.items) && session.items.length > 0) {
+    return session.items.map((item) => ({
+      name: String(item.name ?? ""),
+      seconds: Number.isFinite(Number(item.seconds)) ? Number(item.seconds) : null,
+      completed: item.completed !== false,
+    }));
+  }
+
+  const names = Array.isArray(session?.completedItems) ? session.completedItems : [];
+  return names.map((name) => ({
+    name: String(name),
+    seconds: null,
+    completed: true,
+  }));
 }
 
 /**

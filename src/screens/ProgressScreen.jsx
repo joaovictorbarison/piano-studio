@@ -1,11 +1,16 @@
 /**
  * Tela "Progresso": números e histórico das sessões salvas.
+ *
+ * F1-17: histórico ordenado, filtro por período e acesso ao detalhe de cada
+ * sessão (onde ficam a anotação e o tempo por exercício).
  */
 
+import { useState } from "react";
 import {
   Award,
   CalendarDays,
   CheckCircle2,
+  ChevronRight,
   Clock,
   Flame,
   ListMusic,
@@ -20,6 +25,7 @@ import {
   PageHeader,
   WeeklyChart,
 } from "../components/ui.jsx";
+import { toDateKey } from "../domain.js";
 import {
   calculateBestStreak,
   calculateStreak,
@@ -27,6 +33,13 @@ import {
   getTotalMinutes,
   getWeekData,
 } from "../lib/stats.js";
+import { classNames } from "../lib/classNames.js";
+
+const PERIODS = [
+  { id: "7", label: "7 dias", days: 7 },
+  { id: "30", label: "30 dias", days: 30 },
+  { id: "all", label: "Tudo", days: null },
+];
 
 function formatSessionDate(dateKey) {
   const [year, month, day] = String(dateKey).split("-").map(Number);
@@ -39,12 +52,37 @@ function formatSessionDate(dateKey) {
   }).format(date);
 }
 
-export function ProgressScreen({ sessions, onNavigate }) {
+/**
+ * Data limite do filtro (hoje menos N dias), ao meio-dia para evitar
+ * problemas de fuso na virada do dia.
+ */
+function getCutoffKey(days) {
+  const cutoff = new Date();
+  cutoff.setHours(12, 0, 0, 0);
+  cutoff.setDate(cutoff.getDate() - days);
+  return toDateKey(cutoff);
+}
+
+function countItems(session) {
+  if (Array.isArray(session.items) && session.items.length > 0) {
+    return session.items.length;
+  }
+  return Array.isArray(session.completedItems) ? session.completedItems.length : 0;
+}
+
+export function ProgressScreen({ sessions, onNavigate, onOpenSession }) {
+  const [period, setPeriod] = useState("all");
+
   const sortedSessions = [...sessions].sort((a, b) => {
     const byDate = String(b.date ?? "").localeCompare(String(a.date ?? ""));
     if (byDate !== 0) return byDate;
     return String(b.createdAt ?? "").localeCompare(String(a.createdAt ?? ""));
   });
+
+  const selected = PERIODS.find((entry) => entry.id === period) ?? PERIODS[2];
+  const visibleSessions = selected.days
+    ? sortedSessions.filter((session) => session.date >= getCutoffKey(selected.days))
+    : sortedSessions;
 
   const weekData = getWeekData(sessions);
   const totalMinutes = getTotalMinutes(sessions);
@@ -89,9 +127,7 @@ export function ProgressScreen({ sessions, onNavigate }) {
       <Card className="mt-4">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-sm font-bold text-slate-100">
-              Semana atual
-            </h2>
+            <h2 className="text-sm font-bold text-slate-100">Semana atual</h2>
             <p className="mt-0.5 text-xs text-slate-500">
               Minutos praticados por dia
             </p>
@@ -102,13 +138,27 @@ export function ProgressScreen({ sessions, onNavigate }) {
       </Card>
 
       <div className="mt-4">
-        <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm font-bold text-slate-100">Histórico</h2>
-          {sessions.length > 0 && (
-            <span className="text-[11px] text-slate-500">
-              {sessions.length} registro{sessions.length === 1 ? "" : "s"}
-            </span>
-          )}
+
+          <div className="flex gap-1">
+            {PERIODS.map((entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                onClick={() => setPeriod(entry.id)}
+                aria-pressed={period === entry.id}
+                className={classNames(
+                  "rounded-full border px-2.5 py-1 text-[11px] font-semibold transition",
+                  period === entry.id
+                    ? "border-amber-500/30 bg-amber-500/10 text-amber-300"
+                    : "border-slate-800 text-slate-400 hover:bg-slate-800/60 hover:text-slate-200",
+                )}
+              >
+                {entry.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {sortedSessions.length === 0 ? (
@@ -126,13 +176,19 @@ export function ProgressScreen({ sessions, onNavigate }) {
               </button>
             }
           />
+        ) : visibleSessions.length === 0 ? (
+          <Card className="px-6 py-8 text-center text-sm text-slate-500">
+            Nenhuma sessão nos últimos {selected.days} dias.
+          </Card>
         ) : (
           <div className="space-y-2">
-            {sortedSessions.map((session) => (
-              <Card key={session.id} padding="p-4">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
+            {visibleSessions.map((session) => {
+              const itemsCount = countItems(session);
+
+              return (
+                <Card key={session.id} padding="p-4">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2">
                       <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-slate-700 bg-slate-800/70 text-slate-400">
                         <Music className="h-3.5 w-3.5" />
                       </div>
@@ -146,29 +202,38 @@ export function ProgressScreen({ sessions, onNavigate }) {
                         </p>
                       </div>
                     </div>
+
+                    <Badge tone="amber" className="shrink-0">
+                      {session.minutes} min
+                    </Badge>
                   </div>
 
-                  <Badge tone="amber" className="shrink-0">
-                    {session.minutes} min
-                  </Badge>
-                </div>
+                  {session.note && (
+                    <p className="mt-3 rounded-xl border border-slate-800 bg-slate-950/50 px-3 py-2 text-xs italic leading-relaxed text-slate-400">
+                      “{session.note}”
+                    </p>
+                  )}
 
-                {session.note && (
-                  <p className="mt-3 rounded-xl border border-slate-800 bg-slate-950/50 px-3 py-2 text-xs italic leading-relaxed text-slate-400">
-                    “{session.note}”
-                  </p>
-                )}
+                  <div className="mt-3 flex items-center justify-between gap-3">
+                    <p className="text-[10px] text-slate-600">
+                      {itemsCount > 0
+                        ? `${itemsCount} exercício${itemsCount === 1 ? "" : "s"} registrado${itemsCount === 1 ? "" : "s"}`
+                        : "Prática livre"}
+                    </p>
 
-                {session.completedItems?.length > 0 && (
-                  <p className="mt-2 text-[10px] text-slate-600">
-                    {session.completedItems.length} exercício
-                    {session.completedItems.length === 1 ? "" : "s"}{" "}
-                    concluído
-                    {session.completedItems.length === 1 ? "" : "s"}
-                  </p>
-                )}
-              </Card>
-            ))}
+                    <button
+                      type="button"
+                      onClick={() => onOpenSession(session)}
+                      aria-label={`Ver detalhe da sessão de ${session.routineTitle} em ${formatSessionDate(session.date)}`}
+                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-amber-300 transition hover:bg-amber-500/10 hover:text-amber-200"
+                    >
+                      Ver detalhe
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </Card>
+              );
+            })}
           </div>
         )}
       </div>

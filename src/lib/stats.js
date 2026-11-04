@@ -204,3 +204,26 @@ export function formatMinutes(minutes) {
   const hours = value / 60;
   return `${hours.toFixed(1).replace(".", ",")} h`;
 }
+
+/**
+ * Formata segundos para leitura humana.
+ *
+ * Devolve `null` quando o dado não existe (sessões antigas, que só guardaram
+ * os nomes dos exercícios). Quem chama decide mostrar "não registrado".
+ *
+ * @param {number|null|undefined} seconds
+ * @returns {string|null}
+ */
+export function formatSeconds(seconds) {
+  if (seconds === null || seconds === undefined || Number.isNaN(Number(seconds))) {
+    return null;
+  }
+
+  const value = Math.max(0, Math.round(Number(seconds)));
+  if (value < 60) return `${value} s`;
+
+  const minutes = Math.floor(value / 60);
+  const rest = value % 60;
+
+  return rest === 0 ? `${minutes} min` : `${minutes} min ${rest} s`;
+}

@@ -39,6 +39,7 @@ import { PracticeScreen } from "./screens/PracticeScreen.jsx";
 import { ProgressScreen } from "./screens/ProgressScreen.jsx";
 import { RoutineDetailScreen } from "./screens/RoutineDetailScreen.jsx";
 import { RoutineEditorScreen } from "./screens/RoutineEditorScreen.jsx";
+import { SessionDetailScreen } from "./screens/SessionDetailScreen.jsx";
 import { SessionScreen } from "./screens/SessionScreen.jsx";
 import { SettingsScreen } from "./screens/SettingsScreen.jsx";
 import { SoonScreen } from "./screens/SoonScreen.jsx";
@@ -60,6 +61,7 @@ const SCREEN_TO_TAB = {
   editor: "praticar",
   sessao: "praticar",
   progresso: "progresso",
+  "sessao-detalhe": "progresso",
   biblioteca: "biblioteca",
   repertorio: "biblioteca",
   backing: "biblioteca",
@@ -116,6 +118,7 @@ export default function App() {
   const [sessionRoutine, setSessionRoutine] = useState(null);
   const [editingRoutine, setEditingRoutine] = useState(null);
   const [viewingRoutine, setViewingRoutine] = useState(null);
+  const [viewingSession, setViewingSession] = useState(null);
   const [toast, setToast] = useState(null);
   const [saveError, setSaveError] = useState("");
 
@@ -141,6 +144,7 @@ export default function App() {
     if (nextScreen === "sessao") return;
     if (nextScreen !== "editor") setEditingRoutine(null);
     if (nextScreen !== "rotina") setViewingRoutine(null);
+    if (nextScreen !== "sessao-detalhe") setViewingSession(null);
     setScreen(nextScreen);
     window.scrollTo(0, 0);
   };
@@ -154,6 +158,18 @@ export default function App() {
   const closeRoutineDetail = () => {
     setViewingRoutine(null);
     setScreen("praticar");
+    window.scrollTo(0, 0);
+  };
+
+  const openSessionDetail = (session) => {
+    setViewingSession(session);
+    setScreen("sessao-detalhe");
+    window.scrollTo(0, 0);
+  };
+
+  const closeSessionDetail = () => {
+    setViewingSession(null);
+    setScreen("progresso");
     window.scrollTo(0, 0);
   };
 
@@ -260,12 +276,16 @@ export default function App() {
 
   const startRoutine = (routine) => {
     setSessionRoutine(routine);
+    setViewingRoutine(null);
+    setViewingSession(null);
     setScreen("sessao");
     window.scrollTo(0, 0);
   };
 
   const startFreePractice = () => {
     setSessionRoutine({ id: null, title: "Prática livre", items: [] });
+    setViewingRoutine(null);
+    setViewingSession(null);
     setScreen("sessao");
     window.scrollTo(0, 0);
   };
@@ -278,7 +298,8 @@ export default function App() {
       sessions: [session, ...previous.sessions],
     }));
     setSessionRoutine(null);
-    setScreen("progresso");
+    setViewingSession(session);
+    setScreen("sessao-detalhe");
     setToast({
       type: "success",
       message: `Sessão de ${session.minutes} min salva no histórico.`,
@@ -372,6 +393,9 @@ export default function App() {
     clearState();
     setState(createEmptyState());
     setSessionRoutine(null);
+    setEditingRoutine(null);
+    setViewingRoutine(null);
+    setViewingSession(null);
     setScreen("hoje");
   };
 
@@ -405,6 +429,7 @@ export default function App() {
             state={state}
             onStartRoutine={startRoutine}
             onNavigate={navigate}
+            onOpenSession={openSessionDetail}
           />
         );
 
@@ -449,8 +474,21 @@ export default function App() {
 
       case "progresso":
         return (
-          <ProgressScreen sessions={state.sessions} onNavigate={navigate} />
+          <ProgressScreen
+            sessions={state.sessions}
+            onNavigate={navigate}
+            onOpenSession={openSessionDetail}
+          />
         );
+
+      case "sessao-detalhe":
+        return viewingSession ? (
+          <SessionDetailScreen
+            key={viewingSession.id}
+            session={viewingSession}
+            onBack={closeSessionDetail}
+          />
+        ) : null;
 
       case "biblioteca":
         return <LibraryScreen onNavigate={navigate} />;
@@ -490,6 +528,7 @@ export default function App() {
             state={state}
             onStartRoutine={startRoutine}
             onNavigate={navigate}
+            onOpenSession={openSessionDetail}
           />
         );
       }

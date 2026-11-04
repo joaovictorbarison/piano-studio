@@ -38,7 +38,7 @@ export function SessionScreen({ routine, onFinish, onCancel }) {
   const [running, setRunning] = useState(true);
   const [totalMs, setTotalMs] = useState(0);
   const [itemMs, setItemMs] = useState(0);
-  const [completedItems, setCompletedItems] = useState([]);
+  const [results, setResults] = useState([]);
   const [note, setNote] = useState("");
   const [startedAt] = useState(() => new Date().toISOString());
 
@@ -68,18 +68,25 @@ export function SessionScreen({ routine, onFinish, onCancel }) {
 
   /**
    * Soma o pedaço de tempo entre o último tick e o clique atual.
-   * Sem isso, pausar poderia perder até meio segundo.
+   *
+   * Devolve os totais já corrigidos — em vez de só gravar no estado. Assim o
+   * mesmo valor pode ser usado na hora (ex.: concluir a sessão) sem depender
+   * da atualização assíncrona do React.
    */
   const flushElapsed = () => {
-    if (!running) return totalMs;
+    if (!running) return { totalMs, itemMs };
 
     const now = Date.now();
     const previousTick = lastTickRef.current || now;
     const delta = Math.max(0, now - previousTick);
     lastTickRef.current = now;
-    setTotalMs((previous) => previous + delta);
-    setItemMs((previous) => previous + delta);
-    return totalMs + delta;
+
+    if (delta > 0) {
+      setTotalMs((previous) => previous + delta);
+      setItemMs((previous) => previous + delta);
+    }
+
+    return { totalMs: totalMs + delta, itemMs: itemMs + delta };
   };
 
   const handleToggle = () => {
@@ -87,14 +94,20 @@ export function SessionScreen({ routine, onFinish, onCancel }) {
     setRunning((previous) => !previous);
   };
 
-  const finishSession = (nextCompletedItems = completedItems) => {
+  /**
+   * Encerra a sessão.
+   *
+   * `elapsed` vem de fora porque, no clique de concluir, o tempo já foi
+   * calculado uma vez. Chamar de novo aqui perderia a diferença, já que o
+   * estado do React ainda não teria sido atualizado.
+   */
+  const finishSession = (nextResults = results, elapsed = flushElapsed()) => {
     if (finishingRef.current) return;
 
     const wasRunning = running;
-    const total = flushElapsed();
     setRunning(false);
 
-    if (total < 60000) {
+    if (elapsed.totalMs < 60000) {
       const shouldSave = window.confirm(
         "A sessão tem menos de 1 minuto. Salvar mesmo assim?",
       );
@@ -108,26 +121,38 @@ export function SessionScreen({ routine, onFinish, onCancel }) {
     onFinish({
       routineId: routine?.id ?? null,
       routineTitle: routine?.title ?? "Prática livre",
-      minutes: Math.max(1, Math.round(total / 60000)),
+      minutes: Math.max(1, Math.round(elapsed.totalMs / 60000)),
       startedAt,
       endedAt: new Date().toISOString(),
-      completedItems: [...new Set(nextCompletedItems)],
+      completedItems: nextResults
+        .filter((item) => item.completed)
+        .map((item) => item.name),
+      items: nextResults,
       note,
     });
   };
 
   const handleNext = () => {
-    const nextCompletedItems = currentItem
-      ? [...completedItems, currentItem.name]
-      : completedItems;
+    const elapsed = flushElapsed();
 
-    if (currentItem) {
-      setCompletedItems(nextCompletedItems);
-    }
+    // Registra o tempo do exercício atual antes de avançar. É isso que
+    // permite o detalhe da sessão mostrar quanto tempo cada um levou.
+    const nextResults = currentItem
+      ? [
+          ...results,
+          {
+            name: currentItem.name,
+            seconds: Math.round(elapsed.itemMs / 1000),
+            completed: true,
+          },
+        ]
+      : results;
+
+    if (currentItem) setResults(nextResults);
 
     const isLastItem = itemIndex >= items.length - 1;
     if (isLastItem) {
-      finishSession(nextCompletedItems);
+      finishSession(nextResults, elapsed);
       return;
     }
 

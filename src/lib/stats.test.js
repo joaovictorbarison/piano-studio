@@ -6,6 +6,7 @@ import {
   calculateBestStreak,
   calculateStreak,
   formatMinutes,
+  formatSeconds,
   getLastSession,
   getWeekData,
   getWeekMinutes,
@@ -14,6 +15,15 @@ import {
 function sessionOn(date, minutes = 10) {
   return createPracticeSession({ date, minutes, routineTitle: "Teste" });
 }
+
+test("formatSeconds mostra segundos, minutos e ausência de dado", () => {
+  assert.equal(formatSeconds(45), "45 s");
+  assert.equal(formatSeconds(60), "1 min");
+  assert.equal(formatSeconds(125), "2 min 5 s");
+  assert.equal(formatSeconds(0), "0 s");
+  assert.equal(formatSeconds(null), null);
+  assert.equal(formatSeconds(undefined), null);
+});
 
 test("getWeekData monta a semana de segunda a domingo", () => {
   const today = new Date(2026, 10, 4, 9, 0); // quarta-feira, 4/11/2026

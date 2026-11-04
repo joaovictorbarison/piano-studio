@@ -159,11 +159,11 @@ Uma tarefa só é considerada pronta quando:
 ### F1-17 — Histórico e detalhe
 - **O que:** lista de sessões com data, rotina, minutos e nota; abrir detalhe.
 - **Aceite:** ordenado do mais recente; filtro por período; estado vazio; clicar na sessão abre o detalhe.
-- **Detalhe da sessão (adiado para cá em 04/11/2026):** mostrar rotina, data, horário de início/fim,
+- **Detalhe da sessão (implementado em 04/11/2026):** mostrar rotina, data, horário de início/fim,
   tempo total, anotação e **cada exercício com seu tempo**.
-- **Requisito de dados:** hoje a sessão guarda `completedItems` (só nomes) e `minutes` (inteiro).
-  Antes do detalhe, salvar também `items: [{ name, seconds, completed }]`, para o tempo por exercício
-  não se perder. Sessões antigas mostram “tempo por exercício não registrado”.
+- **Requisito de dados (atendido):** a sessão guarda `completedItems` (só nomes, formato antigo)
+  e `items: [{ name, seconds, completed }]`, para o tempo por exercício não se perder.
+  Sessões antigas mostram “tempo por exercício não registrado”.
 - **Decisão:** o arredondamento do total para minutos inteiros **permanece** (não guardar `seconds`
   no total). O detalhe usa o tempo por exercício apenas como informação.
 - **Conceito:** ordenação, filtros, navegação, dados retrocompatíveis.
@@ -261,30 +261,29 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
 - [x] **F1-08** — detalhe da rotina com exercícios na ordem, orientações, duração, categoria,
   data de criação e ações (iniciar, editar, duplicar, arquivar).
 
-**Sprint 3 — Sessão de prática (parcial):**
+**Sprint 3 — Sessão de prática (concluído):**
 - [x] **F1-09** — iniciar sessão a partir da rotina ou em prática livre.
-- [~] **F1-10** — cronômetro por exercício com pausa/retomada funciona e é exibido,
-  mas o tempo de cada exercício **não é salvo** no fim da sessão.
+- [x] **F1-10** — cronômetro por exercício com pausa/retomada; o tempo de cada
+  exercício é salvo em `items` ao avançar ou concluir.
 - [x] **F1-11** — sessão salva no histórico, com duração mínima e data local.
-- [~] **F1-12** — anotação é salva e aparece no cartão do histórico;
-  falta a tela de detalhe (depende da F1-17).
+- [x] **F1-12** — anotação salva e exibida no detalhe da sessão.
 - [x] **F1-13** — aviso ao sair funciona com o `confirm` do navegador;
   modal próprio fica como polimento.
 
-**Sprint 4 — Progresso real (parcial):**
+**Sprint 4 — Progresso real (concluído):**
 - [x] **F1-14** — métricas do “Hoje”: minutos da semana, sessões e último treino.
 - [x] **F1-15** — ofensiva atual e recorde de sequência.
 - [x] **F1-16** — gráfico semanal com dados reais e tooltip.
-- [~] **F1-17** — lista ordenada, estado vazio e nota visível;
-  faltam filtro por período, detalhe clicável e tempo por exercício.
+- [x] **F1-17** — histórico ordenado com filtro de 7/30 dias ou tudo, estado vazio,
+  nota visível e tela de detalhe com horário, duração, anotação e tempo por
+  exercício. Sessões antigas mostram “tempo não registrado”.
 
 > Legenda: `[x]` concluída · `[~]` parcial (funciona, mas falta um critério de aceite).
 
 **Ainda falta no Sprint 2:**
 - Nada. O Sprint 2 está concluído.
 
-**Pendências conhecidas (fora do Sprint 2):**
-- Detalhe da sessão salva e tempo por exercício (F1-17, Sprint 4).
+**Pendências conhecidas (fora dos Sprints 1–4):**
 - Confirmação ao sair da sessão com modal próprio (hoje usamos o aviso do navegador).
 - Metrônomo (F1-18) e backup manual (F1-19/F1-20).
 

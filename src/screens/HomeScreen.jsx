@@ -57,7 +57,7 @@ function formatSessionDate(dateKey) {
   }).format(date);
 }
 
-export function HomeScreen({ state, onStartRoutine, onNavigate }) {
+export function HomeScreen({ state, onStartRoutine, onNavigate, onOpenSession }) {
   const name = state.settings.userName || "pianista";
   const routines = state.routines.filter((routine) => !routine.archived);
   const suggested = routines[0] ?? null;
@@ -233,6 +233,14 @@ export function HomeScreen({ state, onStartRoutine, onNavigate }) {
                 “{lastSession.note}”
               </p>
             )}
+            <button
+              type="button"
+              onClick={() => onOpenSession(lastSession)}
+              className="mt-2 inline-flex items-center gap-1 text-[11px] font-semibold text-amber-300 transition hover:text-amber-200"
+            >
+              Ver o que foi feito
+              <ChevronRight className="h-3 w-3" />
+            </button>
           </div>
         ) : (
           <p className="mt-3 text-sm leading-relaxed text-slate-500">

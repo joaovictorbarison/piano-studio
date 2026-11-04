@@ -123,7 +123,7 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 - metrônomo (abrir/fechar);
 - aviso ao sair sem concluir (“Descartar sessão?”).
 
-**Ao concluir:** salvar data, duração, rotina, exercícios concluídos e anotação; voltar para Hoje com confirmação.
+**Ao concluir:** salvar data, duração, rotina, exercícios concluídos (com o tempo de cada um) e anotação; abrir o detalhe da sessão salva.
 **Prioridade:** P0.
 
 ### 3.5 Progresso
@@ -136,12 +136,25 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 - gráfico semanal (7 dias);
 - gráfico mensal (opcional);
 - histórico de sessões (data, rotina, minutos, nota);
-- filtro por período.
+- filtro por período (7 dias, 30 dias ou tudo);
+- abrir o detalhe de uma sessão.
+
+### 3.6 Detalhe da sessão
+**Objetivo:** rever o que foi feito em um treino.
+
+**Elementos:**
+- rotina, data por extenso e horário de início/fim;
+- duração total e exercícios concluídos;
+- anotação da sessão;
+- cada exercício com o tempo dedicado;
+- aviso “tempo não registrado” para sessões antigas.
+
+**Prioridade:** P0.
 
 **Estado vazio:** “Sem dados ainda. Seu primeiro treino aparece aqui.”
 **Prioridade:** P0.
 
-### 3.6 Configurações
+### 3.7 Configurações
 **Objetivo:** identidade e segurança dos dados.
 
 **Elementos:**
@@ -236,8 +249,9 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 | Praticar | P0 | Lista real com criar, editar, duplicar, arquivar e excluir |
 | Detalhe da rotina | P0 | Exercícios na ordem, orientações e ações |
 | Editor de rotina | P0 | Catálogo de exercícios, minutos, ordem e exercício livre |
-| Sessão | P0 | Cronômetro, pausa, anotação e salvamento reais |
-| Progresso | P0 | Métricas e histórico reais |
+| Sessão | P0 | Cronômetro, pausa, anotação e salvamento reais, com tempo por exercício |
+| Progresso | P0 | Métricas, gráfico, histórico com filtro de período |
+| Detalhe da sessão | P0 | Horário, duração, anotação e tempo por exercício |
 | Configurações | P0 | Nome e apagar dados; backup em breve (F1-19/20) |
 | Biblioteca | P0 | Menu pronto; conteúdo das áreas em breve |
 | Repertório | P1 | Tela “em breve” |

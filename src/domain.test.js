@@ -9,6 +9,7 @@ import {
   createRoutine,
   createRoutineItem,
   duplicateRoutine,
+  getSessionItems,
   isValidState,
   toDateKey,
   updateRoutine,
@@ -55,6 +56,55 @@ test("createPracticeSession garante pelo menos 1 minuto", () => {
   assert.equal(session.minutes, 1);
   assert.equal(session.routineTitle, "Rotina teste");
   assert.equal(session.routineId, null);
+});
+
+test("createPracticeSession guarda o tempo por exercício", () => {
+  const session = createPracticeSession({
+    routineTitle: "Rotina detalhada",
+    minutes: 12,
+    items: [
+      { name: "Escala", seconds: 240, completed: true },
+      { name: "Arpejo", seconds: 180, completed: false },
+      { name: "  ", seconds: 30 },
+      { name: "Sem tempo" },
+    ],
+  });
+
+  assert.equal(session.items.length, 3);
+  assert.deepEqual(session.items[0], {
+    name: "Escala",
+    seconds: 240,
+    completed: true,
+  });
+  assert.equal(session.items[1].completed, false);
+  // Item sem nome é descartado; item sem tempo vira 0, nunca negativo.
+  assert.equal(session.items[2].seconds, 0);
+  // `completedItems` continua preenchido com os itens concluídos.
+  assert.deepEqual(session.completedItems, ["Escala", "Sem tempo"]);
+});
+
+test("getSessionItems lê o formato novo", () => {
+  const session = createPracticeSession({
+    minutes: 5,
+    items: [{ name: "Escala", seconds: 120, completed: true }],
+  });
+
+  assert.deepEqual(getSessionItems(session), [
+    { name: "Escala", seconds: 120, completed: true },
+  ]);
+});
+
+test("getSessionItems usa completedItems quando a sessão é antiga", () => {
+  // Sessão salva antes de o app registrar tempo por exercício.
+  const session = {
+    completedItems: ["Improviso", "Intervalos"],
+    minutes: 20,
+  };
+
+  assert.deepEqual(getSessionItems(session), [
+    { name: "Improviso", seconds: null, completed: true },
+    { name: "Intervalos", seconds: null, completed: true },
+  ]);
 });
 
 test("toDateKey usa o dia local, não o UTC", () => {

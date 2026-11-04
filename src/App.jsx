@@ -1,568 +1,510 @@
-import React, { useState, useEffect, useRef } from "react";
-import { 
-  Play, Pause, RotateCcw, Volume2, Plus, Check, Trash2, Pin, 
-  Calendar, Award, BookOpen, Music, Users, Video, LogOut, 
-  Search, Shield, Clock, Flame, ChevronRight, User, Upload
+/**
+ * 12 Notas — Piano Studio
+ *
+ * Este arquivo coordena o app: guarda o estado, decide qual tela mostrar e
+ * liga as ações (iniciar treino, salvar sessão etc.) ao armazenamento.
+ *
+ * Por que não há login?
+ * Nesta fase o app é pessoal e funciona no próprio aparelho. Login e nuvem
+ * entram só na Fase 5, quando houver uma razão real para eles.
+ */
+
+import { useEffect, useState } from "react";
+import {
+  BarChart3,
+  Home,
+  Library,
+  MoreHorizontal,
+  Music,
+  Play,
+  Settings as SettingsIcon,
 } from "lucide-react";
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
 
-// Data structures and initial state
-const INITIAL_ROUTINES = [
-  {
-    id: "r1",
-    title: "Aquecimento & Técnica Diária",
-    totalTime: 25,
+import { SaveErrorBanner, Toast } from "./components/ui.jsx";
+import { classNames } from "./lib/classNames.js";
+import {
+  createEmptyState,
+  createPracticeSession,
+  createRoutine,
+} from "./domain.js";
+import { clearState, loadState, saveState } from "./lib/storage.js";
+import { AboutScreen } from "./screens/AboutScreen.jsx";
+import { HomeScreen } from "./screens/HomeScreen.jsx";
+import { LibraryScreen } from "./screens/LibraryScreen.jsx";
+import { MoreScreen } from "./screens/MoreScreen.jsx";
+import { OnboardingScreen } from "./screens/OnboardingScreen.jsx";
+import { PracticeScreen } from "./screens/PracticeScreen.jsx";
+import { ProgressScreen } from "./screens/ProgressScreen.jsx";
+import { SessionScreen } from "./screens/SessionScreen.jsx";
+import { SettingsScreen } from "./screens/SettingsScreen.jsx";
+import { SoonScreen } from "./screens/SoonScreen.jsx";
+import { SOON_SCREENS } from "./screens/soonData.js";
+
+const MAIN_NAV = [
+  { id: "hoje", label: "Hoje", icon: Home },
+  { id: "praticar", label: "Praticar", icon: Play },
+  { id: "progresso", label: "Progresso", icon: BarChart3 },
+  { id: "biblioteca", label: "Biblioteca", icon: Library },
+  { id: "mais", label: "Mais", icon: MoreHorizontal },
+];
+
+/** Diz qual item da barra principal deve ficar aceso em cada sub-tela. */
+const SCREEN_TO_TAB = {
+  hoje: "hoje",
+  praticar: "praticar",
+  sessao: "praticar",
+  progresso: "progresso",
+  biblioteca: "biblioteca",
+  repertorio: "biblioteca",
+  backing: "biblioteca",
+  teoria: "biblioteca",
+  aulas: "biblioteca",
+  mais: "mais",
+  midi: "mais",
+  comunidade: "mais",
+  professor: "mais",
+  config: "mais",
+  sobre: "mais",
+};
+
+/**
+ * Rotina criada no primeiro uso.
+ *
+ * É curta de propósito: o objetivo é o aluno abrir o app, apertar "iniciar"
+ * e sentir que o treino começou — sem precisar montar uma rotina antes.
+ */
+function createStarterRoutine() {
+  return createRoutine({
+    title: "Meu primeiro treino",
+    description:
+      "Uma rotina curta para começar. Em breve você poderá editá-la como quiser.",
     items: [
-      { name: "Escala de Dó Maior e La Menor (2 oitavas)", duration: 5 },
-      { name: "Hanon nº 1 e 2 (Metrônomo em 80bpm)", duration: 10 },
-      { name: "Arpejos de I-IV-V-I em todas as teclas", duration: 10 }
-    ]
-  },
-  {
-    id: "r2",
-    title: "Repertório Bossa Nova & MPB",
-    totalTime: 40,
-    items: [
-      { name: "Chega de Saudade - Levada de mão esquerda", duration: 15 },
-      { name: "Chega de Saudade - Melodia + Voicings", duration: 20 },
-      { name: "Prática livre / Improviso sobre ii-V-I", duration: 5 }
-    ]
-  }
-];
+      {
+        name: "Aquecimento livre",
+        minutes: 5,
+        notes: "Mãos relaxadas, sem pressa.",
+      },
+      {
+        name: "Técnica: escala e arpejo",
+        minutes: 10,
+        notes: "Escolha uma tonalidade e mantenha o tempo estável.",
+      },
+      {
+        name: "Repertório",
+        minutes: 10,
+        notes: "Trecho da música que você está estudando.",
+      },
+    ],
+  });
+}
 
-const INITIAL_LOGS = [
-  { id: "l1", date: "2026-10-28", minutes: 30, routineName: "Aquecimento & Técnica" },
-  { id: "l2", date: "2026-10-29", minutes: 45, routineName: "Repertório Bossa Nova" },
-  { id: "l3", date: "2026-10-31", minutes: 40, routineName: "Repertório Bossa Nova" },
-  { id: "l4", date: "2026-11-01", minutes: 25, routineName: "Aquecimento & Técnica" },
-  { id: "l5", date: "2026-11-02", minutes: 50, routineName: "Foco em Improviso" }
-];
+export default function App() {
+  const [state, setState] = useState(() => loadState());
+  const [screen, setScreen] = useState("hoje");
+  const [sessionRoutine, setSessionRoutine] = useState(null);
+  const [toast, setToast] = useState(null);
+  const [saveError, setSaveError] = useState("");
 
-const INITIAL_POSTS = [
-  {
-    id: "p1",
-    author: "Prof. Wilson",
-    role: "professor",
-    time: "Há 2 horas",
-    text: "Pessoal, gravei uma dica rápida sobre como alternar o baixo na mão esquerda no Samba de Uma Nota Só. Assistam antes do treino de hoje!",
-    videoUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
-    likes: 12,
-    pinned: true
-  },
-  {
-    id: "p2",
-    author: "João Barison",
-    role: "aluno",
-    time: "Ontem",
-    text: "Consegui passar o trecho difícil de Chega de Saudade em 90 BPM! Segue o registro da prática.",
-    videoUrl: "",
-    likes: 7,
-    pinned: false
-  }
-];
+  /**
+   * Sempre que o estado muda, salvamos no navegador.
+   *
+   * Isso é chamado de "persistência automática": o usuário não precisa
+   * apertar "salvar" a cada alteração.
+   */
+  useEffect(() => {
+    const result = saveState(state);
+    setSaveError(result.ok ? "" : result.error);
+  }, [state]);
 
-export default function PianoStudioApp() {
-  const [userRole, setUserRole] = useState(null); // 'aluno' | 'professor'
-  const [activeTab, setActiveTab] = useState("dashboard");
-  const [userCode, setUserCode] = useState("TURMA-12NOTAS");
-  
-  // States
-  const [routines, setRoutines] = useState(INITIAL_ROUTINES);
-  const [logs, setLogs] = useState(INITIAL_LOGS);
-  const [posts, setPosts] = useState(INITIAL_POSTS);
+  /** O aviso desaparece sozinho depois de alguns segundos. */
+  useEffect(() => {
+    if (!toast) return undefined;
+    const timeout = setTimeout(() => setToast(null), 4200);
+    return () => clearTimeout(timeout);
+  }, [toast]);
 
-  // Logout handler
-  const handleLogout = () => {
-    setUserRole(null);
-    setActiveTab("dashboard");
+  const navigate = (nextScreen) => {
+    if (nextScreen === "sessao") return;
+    setScreen(nextScreen);
+    window.scrollTo(0, 0);
   };
 
-  if (!userRole) {
-    return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
-        <div className="max-w-md w-full bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center space-y-6">
-          <div className="flex justify-center">
-            <div className="w-16 h-16 bg-amber-500/10 text-amber-400 rounded-2xl flex items-center justify-center border border-amber-500/20">
-              <Music className="w-8 h-8" />
-            </div>
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold">12 Notas - Piano Studio</h1>
-            <p className="text-sm text-slate-400 mt-1">Plataforma de Estudo & Gestão Pedagógica</p>
-          </div>
+  const startRoutine = (routine) => {
+    setSessionRoutine(routine);
+    setScreen("sessao");
+    window.scrollTo(0, 0);
+  };
 
-          <div className="space-y-3 pt-2">
-            <button
-              onClick={() => { setUserRole("aluno"); setActiveTab("dashboard"); }}
-              className="w-full py-3.5 px-4 bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold rounded-xl transition flex items-center justify-center gap-2"
-            >
-              <User className="w-5 h-5" /> Entrar como Aluno
-            </button>
-            <button
-              onClick={() => { setUserRole("professor"); setActiveTab("prof_dashboard"); }}
-              className="w-full py-3.5 px-4 bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold rounded-xl border border-slate-700 transition flex items-center justify-center gap-2"
-            >
-              <Shield className="w-5 h-5 text-amber-400" /> Entrar como Professor (Prof. Wilson)
-            </button>
-          </div>
-        </div>
-      </div>
+  const startFreePractice = () => {
+    setSessionRoutine({ id: null, title: "Prática livre", items: [] });
+    setScreen("sessao");
+    window.scrollTo(0, 0);
+  };
+
+  const finishSession = (payload) => {
+    const session = createPracticeSession(payload);
+
+    setState((previous) => ({
+      ...previous,
+      sessions: [session, ...previous.sessions],
+    }));
+    setSessionRoutine(null);
+    setScreen("progresso");
+    setToast({
+      type: "success",
+      message: `Sessão de ${session.minutes} min salva no histórico.`,
+    });
+    window.scrollTo(0, 0);
+  };
+
+  const cancelSession = () => {
+    setSessionRoutine(null);
+    setScreen("praticar");
+    setToast({ type: "info", message: "Sessão descartada. Nada foi salvo." });
+    window.scrollTo(0, 0);
+  };
+
+  const saveName = (userName) => {
+    setState((previous) => ({
+      ...previous,
+      settings: { ...previous.settings, userName },
+    }));
+    setToast({ type: "success", message: "Nome atualizado." });
+  };
+
+  const deleteRoutine = (routine) => {
+    const confirmed = window.confirm(
+      `Excluir a rotina "${routine.title}"?\n\nAs sessões já salvas continuam no histórico.`,
+    );
+    if (!confirmed) return;
+
+    setState((previous) => ({
+      ...previous,
+      routines: previous.routines.filter((item) => item.id !== routine.id),
+    }));
+    setToast({ type: "success", message: "Rotina excluída." });
+  };
+
+  /**
+   * Recria a rotina de exemplo.
+   *
+   * Enquanto o editor de rotinas não existe (Sprint 2), isso evita que o
+   * usuário fique sem nenhum treino depois de excluir o único que tinha.
+   */
+  const addStarterRoutine = () => {
+    const routine = createStarterRoutine();
+
+    setState((previous) => ({
+      ...previous,
+      routines: [...previous.routines, routine],
+    }));
+    setToast({ type: "success", message: "Rotina de exemplo criada." });
+  };
+
+  const completeOnboarding = (userName) => {
+    setState((previous) => {
+      const routines =
+        previous.routines.length > 0
+          ? previous.routines
+          : [createStarterRoutine()];
+
+      return {
+        ...previous,
+        settings: {
+          ...previous.settings,
+          userName,
+          onboardingDone: true,
+        },
+        routines,
+      };
+    });
+
+    setScreen("hoje");
+    setToast({
+      type: "success",
+      message: userName
+        ? `Tudo pronto, ${userName}. Seu primeiro treino está aqui.`
+        : "Tudo pronto. Seu primeiro treino está aqui.",
+    });
+  };
+
+  const resetData = () => {
+    const confirmed = window.confirm(
+      "Apagar todos os dados deste aparelho?\n\nRotinas, sessões e seu nome serão removidos. Essa ação não pode ser desfeita.",
+    );
+    if (!confirmed) return;
+
+    clearState();
+    setState(createEmptyState());
+    setSessionRoutine(null);
+    setScreen("hoje");
+  };
+
+  const activeTab = SCREEN_TO_TAB[screen] ?? "hoje";
+
+  if (!state.settings.onboardingDone) {
+    return (
+      <OnboardingScreen
+        initialName={state.settings.userName}
+        onStart={completeOnboarding}
+        onSkip={() => completeOnboarding("")}
+      />
     );
   }
 
+  if (screen === "sessao" && sessionRoutine) {
+    return (
+      <SessionScreen
+        routine={sessionRoutine}
+        onFinish={finishSession}
+        onCancel={cancelSession}
+      />
+    );
+  }
+
+  const renderScreen = () => {
+    switch (screen) {
+      case "hoje":
+        return (
+          <HomeScreen
+            state={state}
+            onStartRoutine={startRoutine}
+            onNavigate={navigate}
+          />
+        );
+
+      case "praticar":
+        return (
+          <PracticeScreen
+            routines={state.routines}
+            onStartRoutine={startRoutine}
+            onDeleteRoutine={deleteRoutine}
+            onStartFreePractice={startFreePractice}
+            onCreateStarterRoutine={addStarterRoutine}
+            onNavigate={navigate}
+          />
+        );
+
+      case "progresso":
+        return (
+          <ProgressScreen sessions={state.sessions} onNavigate={navigate} />
+        );
+
+      case "biblioteca":
+        return <LibraryScreen onNavigate={navigate} />;
+
+      case "mais":
+        return (
+          <MoreScreen
+            onNavigate={navigate}
+            userName={state.settings.userName}
+          />
+        );
+
+      case "config":
+        return (
+          <SettingsScreen
+            key={state.settings.userName}
+            settings={state.settings}
+            onSaveName={saveName}
+            onResetData={resetData}
+            onNavigate={navigate}
+          />
+        );
+
+      case "sobre":
+        return <AboutScreen onNavigate={navigate} />;
+
+      default: {
+        const soon = SOON_SCREENS[screen];
+        if (soon) {
+          return (
+            <SoonScreen screen={screen} onBack={() => navigate(soon.parent)} />
+          );
+        }
+
+        return (
+          <HomeScreen
+            state={state}
+            onStartRoutine={startRoutine}
+            onNavigate={navigate}
+          />
+        );
+      }
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 pb-28 md:pb-8">
-      {/* Top Header */}
-      <header className="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-40 px-4 py-3 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 bg-amber-500/10 border border-amber-500/20 text-amber-400 rounded-xl flex items-center justify-center">
-            <Music className="w-5 h-5" />
-          </div>
-          <div>
-            <h1 className="font-bold text-sm md:text-base leading-none">12 Notas</h1>
-            <span className="text-xs text-slate-400">{userRole === 'professor' ? 'Painel do Professor' : 'Estúdio do Aluno'}</span>
-          </div>
-        </div>
+    <div className="min-h-screen bg-slate-950 text-slate-100">
+      <Sidebar
+        activeTab={activeTab}
+        onNavigate={navigate}
+        userName={state.settings.userName}
+      />
 
-        <button
-          onClick={handleLogout}
-          className="text-xs text-slate-400 hover:text-slate-200 flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-800 hover:bg-slate-800 transition"
-        >
-          <LogOut className="w-3.5 h-3.5" /> Sair
-        </button>
-      </header>
+      <div className="md:pl-64">
+        <MobileHeader onSettings={() => navigate("config")} />
 
-      {/* Main Content Area */}
-      <main className="max-w-5xl mx-auto p-4 md:p-6">
-        {userRole === 'aluno' ? (
-          <>
-            {activeTab === 'dashboard' && <AlunoDashboard logs={logs} routines={routines} setActiveTab={setActiveTab} />}
-            {activeTab === 'rotinas' && <RotinasTreino routines={routines} setRoutines={setRoutines} setLogs={setLogs} />}
-            {activeTab === 'referencia' && <SalaReferencia />}
-            {activeTab === 'comunidade' && <ComunidadeFeed posts={posts} setPosts={setPosts} isProf={false} />}
-            {activeTab === 'aulas' && <AulasExplorar />}
-          </>
-        ) : (
-          <>
-            {activeTab === 'prof_dashboard' && <ProfDashboard routines={routines} setRoutines={setRoutines} logs={logs} />}
-            {activeTab === 'comunidade' && <ComunidadeFeed posts={posts} setPosts={setPosts} isProf={true} />}
-            {activeTab === 'aulas' && <AulasExplorar />}
-          </>
-        )}
-      </main>
+        <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-8">
+          {saveError && <SaveErrorBanner message={saveError} />}
+          {renderScreen()}
+        </main>
+      </div>
 
-      {/* Floating Bottom Nav */}
-      <nav className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900/90 backdrop-blur border border-slate-800 p-1.5 rounded-2xl shadow-2xl flex items-center gap-1 max-w-[95vw] overflow-x-auto">
-        {userRole === 'aluno' ? (
-          <>
-            <NavBtn label="Painel" icon={<Award />} active={activeTab === 'dashboard'} onClick={() => setActiveTab('dashboard')} />
-            <NavBtn label="Treinos" icon={<Clock />} active={activeTab === 'rotinas'} onClick={() => setActiveTab('rotinas')} />
-            <NavBtn label="Teoria" icon={<BookOpen />} active={activeTab === 'referencia'} onClick={() => setActiveTab('referencia')} />
-            <NavBtn label="Comunidade" icon={<Users />} active={activeTab === 'comunidade'} onClick={() => setActiveTab('comunidade')} />
-            <NavBtn label="Aulas" icon={<Video />} active={activeTab === 'aulas'} onClick={() => setActiveTab('aulas')} />
-          </>
-        ) : (
-          <>
-            <NavBtn label="Gestão Alunos" icon={<Users />} active={activeTab === 'prof_dashboard'} onClick={() => setActiveTab('prof_dashboard')} />
-            <NavBtn label="Comunidade" icon={<Users />} active={activeTab === 'comunidade'} onClick={() => setActiveTab('comunidade')} />
-            <NavBtn label="Aulas & Mídia" icon={<Video />} active={activeTab === 'aulas'} onClick={() => setActiveTab('aulas')} />
-          </>
-        )}
-      </nav>
+      <MobileNav activeTab={activeTab} onNavigate={navigate} />
+      <Toast toast={toast} />
     </div>
   );
 }
 
-function NavBtn({ label, icon, active, onClick }) {
+/**
+ * Barra lateral do desktop.
+ * No celular ela fica escondida; a navegação vira a barra inferior.
+ */
+function Sidebar({ activeTab, onNavigate, userName }) {
+  const initial = (userName || "P").trim().charAt(0).toUpperCase();
+
+  return (
+    <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-slate-800 bg-slate-950/95 px-4 py-5 md:flex">
+      <div className="flex items-center gap-3 px-2">
+        <div className="grid h-10 w-10 place-items-center rounded-xl border border-amber-500/25 bg-amber-500/10 text-amber-300">
+          <Music className="h-5 w-5" />
+        </div>
+        <div>
+          <p className="text-sm font-bold leading-none">12 Notas</p>
+          <p className="mt-1 text-[10px] uppercase tracking-[0.18em] text-slate-500">
+            Piano Studio
+          </p>
+        </div>
+      </div>
+
+      <nav className="mt-8 space-y-1" aria-label="Navegação principal">
+        {MAIN_NAV.map((item) => (
+          <SidebarNavButton
+            key={item.id}
+            item={item}
+            active={activeTab === item.id}
+            onClick={() => onNavigate(item.id)}
+          />
+        ))}
+      </nav>
+
+      <div className="mt-auto">
+        <button
+          type="button"
+          onClick={() => onNavigate("config")}
+          className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-3 text-left transition hover:bg-slate-900"
+        >
+          <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-amber-500/15 text-sm font-bold text-amber-300">
+            {initial}
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-slate-200">
+              {userName || "Pianista"}
+            </p>
+            <p className="text-[10px] text-slate-500">Dados locais</p>
+          </div>
+        </button>
+        <p className="mt-3 px-1 text-[10px] leading-relaxed text-slate-600">
+          Sem conta e sem nuvem. Backup manual em breve.
+        </p>
+      </div>
+    </aside>
+  );
+}
+
+function SidebarNavButton({ item, active, onClick }) {
+  const Icon = item.icon;
+
   return (
     <button
+      type="button"
       onClick={onClick}
-      className={`px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2 whitespace-nowrap transition ${
-        active 
-          ? "bg-amber-500 text-slate-950 shadow-md font-semibold" 
-          : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50"
-      }`}
+      aria-current={active ? "page" : undefined}
+      className={classNames(
+        "flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-sm font-medium transition",
+        active
+          ? "border-amber-500/20 bg-amber-500/10 text-amber-300"
+          : "border-transparent text-slate-400 hover:bg-slate-900 hover:text-slate-200",
+      )}
     >
-      {React.cloneElement(icon, { className: "w-4 h-4" })}
-      <span>{label}</span>
+      <Icon className="h-4 w-4" />
+      {item.label}
     </button>
   );
 }
 
-// Student Dashboard Component
-function AlunoDashboard({ logs, routines, setActiveTab }) {
-  const totalMinutes = logs.reduce((acc, curr) => acc + curr.minutes, 0);
-  const totalHours = (totalMinutes / 60).toFixed(1);
-  const streak = 4; // Simulated streak
-
-  const chartData = [
-    { day: "Seg", min: 30 },
-    { day: "Ter", min: 45 },
-    { day: "Qua", min: 0 },
-    { day: "Qui", min: 40 },
-    { day: "Sex", min: 25 },
-    { day: "Sáb", min: 50 },
-    { day: "Dom", min: 20 },
-  ];
-
+/**
+ * Cabeçalho compacto do celular.
+ */
+function MobileHeader({ onSettings }) {
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-        <div className="bg-slate-900 border border-slate-800 p-4 rounded-2xl flex items-center gap-3">
-          <div className="p-3 bg-amber-500/10 text-amber-400 rounded-xl">
-            <Flame className="w-6 h-6" />
+    <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/90 px-4 py-3 backdrop-blur md:hidden">
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5">
+          <div className="grid h-8 w-8 place-items-center rounded-lg border border-amber-500/25 bg-amber-500/10 text-amber-300">
+            <Music className="h-4 w-4" />
           </div>
           <div>
-            <div className="text-2xl font-bold">{streak} Dias</div>
-            <div className="text-xs text-slate-400">Ofensiva Atual</div>
+            <p className="text-sm font-bold leading-none">12 Notas</p>
+            <p className="mt-1 text-[10px] text-slate-500">Piano Studio</p>
           </div>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 p-4 rounded-2xl flex items-center gap-3">
-          <div className="p-3 bg-blue-500/10 text-blue-400 rounded-xl">
-            <Clock className="w-6 h-6" />
-          </div>
-          <div>
-            <div className="text-2xl font-bold">{totalHours} hrs</div>
-            <div className="text-xs text-slate-400">Tempo Praticado</div>
-          </div>
-        </div>
-
-        <div className="col-span-2 md:col-span-1 bg-slate-900 border border-slate-800 p-4 rounded-2xl flex items-center gap-3">
-          <div className="p-3 bg-emerald-500/10 text-emerald-400 rounded-xl">
-            <Award className="w-6 h-6" />
-          </div>
-          <div>
-            <div className="text-2xl font-bold">{logs.length}</div>
-            <div className="text-xs text-slate-400">Sessões Concluídas</div>
-          </div>
-        </div>
-      </div>
-
-      {/* Chart */}
-      <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl space-y-3">
-        <h3 className="font-semibold text-sm text-slate-300">Dedicação Semanal (Minutos)</h3>
-        <div className="h-48 w-full">
-          <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={chartData}>
-              <XAxis dataKey="day" stroke="#64748b" fontSize={12} tickLine={false} />
-              <YAxis stroke="#64748b" fontSize={12} tickLine={false} />
-              <Tooltip contentStyle={{ backgroundColor: "#0f172a", borderColor: "#334155", borderRadius: "8px" }} />
-              <Bar dataKey="min" fill="#f59e0b" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </div>
-      </div>
-
-      {/* Quick Start Routine */}
-      <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl flex items-center justify-between">
-        <div>
-          <h3 className="font-bold">Pronto para praticar hoje?</h3>
-          <p className="text-xs text-slate-400 mt-0.5">Escolha uma rotina e inicie seu treino com cronômetro de foco.</p>
-        </div>
         <button
-          onClick={() => setActiveTab('rotinas')}
-          className="px-4 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold rounded-xl text-xs flex items-center gap-2 transition"
+          type="button"
+          onClick={onSettings}
+          aria-label="Configurações"
+          className="grid h-10 w-10 place-items-center rounded-xl border border-slate-800 text-slate-400 transition hover:bg-slate-900 hover:text-slate-200"
         >
-          Iniciar Treino <ChevronRight className="w-4 h-4" />
+          <SettingsIcon className="h-4 w-4" />
         </button>
       </div>
-    </div>
+    </header>
   );
 }
 
-// Routines Component
-function RotinasTreino({ routines, setRoutines, setLogs }) {
-  const [activeRoutine, setActiveRoutine] = useState(null);
-  const [itemIndex, setItemIndex] = useState(0);
-  const [isRunning, setIsRunning] = useState(false);
-  const [seconds, setSeconds] = useState(0);
-  const [isResting, setIsResting] = useState(false);
-
-  useEffect(() => {
-    let interval = null;
-    if (isRunning) {
-      interval = setInterval(() => {
-        setSeconds((prev) => prev + 1);
-      }, 1000);
-    } else {
-      clearInterval(interval);
-    }
-    return () => clearInterval(interval);
-  }, [isRunning]);
-
-  const handleStartRoutine = (routine) => {
-    setActiveRoutine(routine);
-    setItemIndex(0);
-    setSeconds(0);
-    setIsRunning(true);
-    setIsResting(false);
-  };
-
-  const handleFinishRoutine = () => {
-    if (!activeRoutine) return;
-    const minutesPracticed = Math.max(1, Math.round(seconds / 60));
-    setLogs((prev) => [
-      { id: Date.now().toString(), date: new Date().toISOString().split('T')[0], minutes: minutesPracticed, routineName: activeRoutine.title },
-      ...prev
-    ]);
-    setActiveRoutine(null);
-    setIsRunning(false);
-    alert(`Treino finalizado! Você praticou por ${minutesPracticed} minuto(s).`);
-  };
-
-  if (activeRoutine) {
-    const currentItem = activeRoutine.items[itemIndex];
-    return (
-      <div className="max-w-lg mx-auto bg-slate-900 border border-slate-800 p-6 rounded-2xl text-center space-y-6">
-        <div className="space-y-1">
-          <span className="text-xs text-amber-400 font-medium">Sessão em Andamento</span>
-          <h2 className="text-xl font-bold">{activeRoutine.title}</h2>
-        </div>
-
-        <div className="bg-slate-950 p-6 rounded-2xl border border-slate-800 space-y-2">
-          <div className="text-xs text-slate-500 uppercase tracking-wider">Exercício {itemIndex + 1} de {activeRoutine.items.length}</div>
-          <div className="text-lg font-semibold text-amber-300">{currentItem?.name || "Exercício Concluído"}</div>
-          <div className="text-4xl font-mono font-bold text-slate-100 py-3">
-            {Math.floor(seconds / 60).toString().padStart(2, '0')}:{(seconds % 60).toString().padStart(2, '0')}
-          </div>
-        </div>
-
-        <div className="flex justify-center gap-3">
-          <button
-            onClick={() => setIsRunning(!isRunning)}
-            className="py-3 px-6 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl flex items-center gap-2"
-          >
-            {isRunning ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
-            {isRunning ? "Pausar / Descanso" : "Retomar"}
-          </button>
-          
-          {itemIndex < activeRoutine.items.length - 1 ? (
-            <button
-              onClick={() => { setItemIndex((prev) => prev + 1); }}
-              className="py-3 px-6 bg-slate-800 hover:bg-slate-700 text-slate-100 font-semibold rounded-xl"
-            >
-              Próximo
-            </button>
-          ) : (
-            <button
-              onClick={handleFinishRoutine}
-              className="py-3 px-6 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl"
-            >
-              Concluir Sessão
-            </button>
-          )}
-        </div>
-      </div>
-    );
-  }
-
+/**
+ * Barra de navegação inferior do celular.
+ */
+function MobileNav({ activeTab, onNavigate }) {
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold">Rotinas de Treino</h2>
-      </div>
+    <nav
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-slate-950/95 backdrop-blur md:hidden"
+      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      aria-label="Navegação principal"
+    >
+      <div className="grid grid-cols-5">
+        {MAIN_NAV.map((item) => {
+          const Icon = item.icon;
+          const active = activeTab === item.id;
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {routines.map((r) => (
-          <div key={r.id} className="bg-slate-900 border border-slate-800 p-5 rounded-2xl flex flex-col justify-between space-y-4">
-            <div>
-              <h3 className="font-bold text-base">{r.title}</h3>
-              <p className="text-xs text-slate-400 mt-1">{r.items.length} exercícios · ~{r.totalTime} min estimados</p>
-              
-              <ul className="mt-3 space-y-1.5 border-t border-slate-800 pt-3">
-                {r.items.map((it, idx) => (
-                  <li key={idx} className="text-xs text-slate-300 flex items-center justify-between">
-                    <span>• {it.name}</span>
-                    <span className="text-slate-500">{it.duration}m</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
+          return (
             <button
-              onClick={() => handleStartRoutine(r)}
-              className="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs flex items-center justify-center gap-2"
+              key={item.id}
+              type="button"
+              onClick={() => onNavigate(item.id)}
+              aria-current={active ? "page" : undefined}
+              className={classNames(
+                "flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-2 text-[10px] font-semibold transition",
+                active
+                  ? "text-amber-300"
+                  : "text-slate-500 hover:text-slate-300",
+              )}
             >
-              <Play className="w-4 h-4 fill-current" /> Iniciar Esta Rotina
-            </button>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// Circle of Fifths & Reference Component
-function SalaReferencia() {
-  const NOTES = ["C", "G", "D", "A", "E", "B", "F#", "Db", "Ab", "Eb", "Bb", "F"];
-  const [selectedNote, setSelectedNote] = useState("C");
-
-  // Simple Harmonic Field Info
-  const harmonicFields = {
-    "C": { mayor: "C", super: "Dm", med: "Em", sub: "F", dom: "G", rel: "Am", dim: "Bdim" },
-    "G": { mayor: "G", super: "Am", med: "Bm", sub: "C", dom: "D", rel: "Em", dim: "F#dim" },
-    "F": { mayor: "F", super: "Gm", med: "Am", sub: "Bb", dom: "C", rel: "Dm", dim: "Edim" },
-  };
-
-  const field = harmonicFields[selectedNote] || harmonicFields["C"];
-
-  return (
-    <div className="space-y-6">
-      <h2 className="text-lg font-bold">Sala de Referência & Teoria</h2>
-
-      {/* Circle of Fifths */}
-      <div className="bg-slate-900 border border-slate-800 p-6 rounded-2xl flex flex-col items-center">
-        <h3 className="text-sm font-semibold text-slate-300 mb-4">Ciclo das Quintas Interativo</h3>
-        
-        <div className="relative w-64 h-64 border-4 border-slate-800 rounded-full flex items-center justify-center">
-          {NOTES.map((note, idx) => {
-            const angle = (idx * 30 - 90) * (Math.PI / 180);
-            const radius = 100;
-            const x = Math.round(radius * Math.cos(angle));
-            const y = Math.round(radius * Math.sin(angle));
-            const isSelected = note === selectedNote;
-
-            return (
-              <button
-                key={note}
-                onClick={() => setSelectedNote(note)}
-                style={{ transform: `translate(${x}px, ${y}px)` }}
-                className={`absolute w-10 h-10 rounded-full font-bold text-sm flex items-center justify-center border transition ${
-                  isSelected 
-                    ? "bg-amber-500 border-amber-400 text-slate-950 scale-110 shadow-lg" 
-                    : "bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700"
-                }`}
+              <span
+                className={classNames(
+                  "grid h-7 w-10 place-items-center rounded-lg",
+                  active && "bg-amber-500/10",
+                )}
               >
-                {note}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Harmonic Field Display */}
-        <div className="w-full mt-6 bg-slate-950 border border-slate-800 p-4 rounded-xl space-y-2">
-          <div className="text-xs text-amber-400 font-semibold">Campo Harmônico Maior de {selectedNote}</div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
-            <div className="bg-slate-900 p-2 rounded border border-slate-800">I (Tônica): <strong>{field.mayor}</strong></div>
-            <div className="bg-slate-900 p-2 rounded border border-slate-800">ii (Super): <strong>{field.super}</strong></div>
-            <div className="bg-slate-900 p-2 rounded border border-slate-800">IV (Subdom): <strong>{field.sub}</strong></div>
-            <div className="bg-slate-900 p-2 rounded border border-slate-800">V (Dominante): <strong>{field.dom}</strong></div>
-            <div className="bg-slate-900 p-2 rounded border border-slate-800">vi (Relativa): <strong>{field.rel}</strong></div>
-          </div>
-        </div>
+                <Icon className="h-4 w-4" />
+              </span>
+              {item.label}
+            </button>
+          );
+        })}
       </div>
-    </div>
-  );
-}
-
-// Community Feed Component
-function ComunidadeFeed({ posts, setPosts, isProf }) {
-  const [newText, setNewText] = useState("");
-  const [newUrl, setNewUrl] = useState("");
-
-  const handleCreatePost = (e) => {
-    e.preventDefault();
-    if (!newText.trim()) return;
-
-    setPosts([
-      {
-        id: Date.now().toString(),
-        author: isProf ? "Prof. Wilson" : "João Barison",
-        role: isProf ? "professor" : "aluno",
-        time: "Agora mesmo",
-        text: newText,
-        videoUrl: newUrl,
-        likes: 0,
-        pinned: false
-      },
-      ...posts
-    ]);
-    setNewText("");
-    setNewUrl("");
-  };
-
-  return (
-    <div className="max-w-2xl mx-auto space-y-6">
-      <h2 className="text-lg font-bold">Comunidade 12 Notas</h2>
-
-      {/* New Post Form */}
-      <form onSubmit={handleCreatePost} className="bg-slate-900 border border-slate-800 p-4 rounded-2xl space-y-3">
-        <textarea
-          value={newText}
-          onChange={(e) => setNewText(e.target.value)}
-          placeholder="Compartilhe um progresso, gravação ou dúvida com a turma..."
-          className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm focus:outline-none focus:border-amber-500 text-slate-100 resize-none h-20"
-        />
-        <input
-          type="text"
-          value={newUrl}
-          onChange={(e) => setNewUrl(e.target.value)}
-          placeholder="Link do vídeo (YouTube ou Google Drive - opcional)"
-          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-amber-500 text-slate-100"
-        />
-        <div className="flex justify-end">
-          <button type="submit" className="px-4 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl text-xs">
-            Publicar
-          </button>
-        </div>
-      </form>
-
-      {/* Posts Feed */}
-      <div className="space-y-4">
-        {posts.map((p) => (
-          <div key={p.id} className="bg-slate-900 border border-slate-800 p-5 rounded-2xl space-y-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-full bg-amber-500/20 text-amber-400 flex items-center justify-center font-bold text-xs">
-                  {p.author.charAt(0)}
-                </div>
-                <div>
-                  <div className="text-xs font-bold flex items-center gap-1.5">
-                    {p.author}
-                    {p.role === 'professor' && <span className="bg-amber-500/10 text-amber-400 text-[10px] px-1.5 py-0.5 rounded border border-amber-500/20">Professor</span>}
-                  </div>
-                  <div className="text-[10px] text-slate-500">{p.time}</div>
-                </div>
-              </div>
-              {p.pinned && <Pin className="w-4 h-4 text-amber-400" />}
-            </div>
-
-            <p className="text-xs text-slate-300">{p.text}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// Lessons & YouTube Search Component
-function AulasExplorar() {
-  return (
-    <div className="space-y-4">
-      <h2 className="text-lg font-bold">Aulas & Vídeos de Estudo</h2>
-      <div className="bg-slate-900 border border-slate-800 p-4 rounded-2xl flex items-center gap-2">
-        <Search className="w-4 h-4 text-slate-400" />
-        <input
-          type="text"
-          placeholder="Pesquisar aulas de piano, bossa nova, voicings..."
-          className="bg-transparent border-none text-xs focus:outline-none w-full text-slate-100"
-        />
-      </div>
-      <p className="text-xs text-slate-400">Integração pronta para carregar vídeos do YouTube diretamente no app.</p>
-    </div>
-  );
-}
-
-// Teacher Dashboard Component
-function ProfDashboard({ routines, setRoutines, logs }) {
-  return (
-    <div className="space-y-6">
-      <h2 className="text-lg font-bold">Gestão da Turma (Prof. Wilson)</h2>
-      <div className="bg-slate-900 border border-slate-800 p-5 rounded-2xl space-y-2">
-        <h3 className="font-semibold text-sm">Alunos Ativos</h3>
-        <p className="text-xs text-slate-400">• João Barison (4 sessões esta semana)</p>
-      </div>
-    </div>
+    </nav>
   );
 }

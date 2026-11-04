@@ -227,19 +227,20 @@ Mais
 
 ## 8. Prioridade das telas
 
-| Tela | Fase | Status no protótipo |
+| Tela | Fase | Status no app (04/11/2026) |
 |---|---|---|
-| Hoje | P0 | Existe, mas com dados fixos |
-| Praticar | P0 | Existe, mas não salva |
-| Editor de rotina | P0 | Não existe |
-| Sessão | P0 | Existe, mas não salva |
-| Progresso | P0 | Existe, mas com dados fixos |
-| Configurações/Backup | P0 | Não existe |
-| Repertório | P1 | Não existe |
-| Partitura | P1 | Não existe |
-| Backing tracks | P1 | Não existe |
-| Teoria | P1 | Parcial (3 tonalidades) |
-| Aulas | P1 | Casca vazia |
-| MIDI | P2 | Não existe |
-| Comunidade | P2 | Existe com dados falsos |
-| Professor | P2 | Existe mínimo/falso |
+| Hoje | P0 | Implementada com dados reais |
+| Praticar | P0 | Lista real; criar/editar chega no Sprint 2 |
+| Editor de rotina | P0 | Ainda não existe |
+| Sessão | P0 | Cronômetro, pausa, anotação e salvamento reais |
+| Progresso | P0 | Métricas e histórico reais |
+| Configurações | P0 | Nome e apagar dados; backup em breve (F1-19/20) |
+| Biblioteca | P0 | Menu pronto; conteúdo das áreas em breve |
+| Repertório | P1 | Tela “em breve” |
+| Partitura | P1 | Tela “em breve” |
+| Backing tracks | P1 | Tela “em breve” |
+| Teoria | P1 | Tela “em breve” |
+| Aulas | P1 | Tela “em breve” |
+| MIDI | P2 | Tela “em breve” |
+| Comunidade | P2 | Tela “em breve”, sem dados falsos |
+| Professor | P2 | Tela “em breve”, sem dados falsos |

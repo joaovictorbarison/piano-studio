@@ -236,6 +236,26 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
 | Dependência de biblioteca | Preferir recursos nativos quando possível |
 | Não aprender, só copiar | Diário + explicação por tarefa |
 
-## 5. Próximo passo
+## 5. Progresso da implementação (04/11/2026)
 
-Começar por **F1-01 e F1-02** (modelo de dados + armazenamento), porque tudo depende deles. Antes disso, revisar este backlog e o mapa de telas.
+**Concluído:**
+- [x] **F1-01** — modelo de dados em `src/domain.js`, com comentários e exemplos.
+- [x] **F1-02** — armazenamento em `src/lib/storage.js`, com versão, cópia de dados corrompidos e testes.
+- [x] **F1-03** — navegação mobile (barra inferior) e desktop (barra lateral), com áreas futuras em “em breve”.
+- [x] **F1-04** — primeiro uso com nome e rotina inicial; opção de pular.
+
+**Adiantado para manter o app utilizável:**
+- [x] **F1-05 (parcial)** — lista de rotinas e estado vazio; falta criar/editar.
+- [x] **F1-09 a F1-12 (parcial)** — sessão com cronômetro por exercício, pausa, anotação e salvamento.
+- [x] **F1-14 a F1-17 (parcial)** — ofensiva, recorde, gráfico semanal, histórico e detalhe básico.
+- [x] **F1-07 (parcial)** — excluir rotina com confirmação.
+
+**Ainda falta no Sprint 1/2:**
+- Criar e editar rotinas (F1-05/F1-06).
+- Duplicar e arquivar rotinas (F1-07).
+- Confirmação ao sair da sessão com modal próprio (hoje usamos o aviso do navegador).
+- Metrônomo (F1-18) e backup manual (F1-19/F1-20).
+
+## 6. Próximo passo
+
+Seguir para **F1-05/F1-06**: criar e editar rotinas, com validação de título e exercícios. Depois, **F1-07/F1-08**: duplicar, arquivar, excluir e ver detalhe da rotina.

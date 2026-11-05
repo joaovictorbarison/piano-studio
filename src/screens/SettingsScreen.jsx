@@ -72,8 +72,9 @@ export function SettingsScreen({
 
     try {
       const text = await file.text();
-      const result = onImportBackup(text);
+      const result = await onImportBackup(text);
 
+      if (result?.cancelled) return;
       if (!result?.ok) {
         setImportError(result?.error ?? "Não foi possível importar o arquivo.");
       }

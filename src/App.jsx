@@ -20,7 +20,7 @@ import {
   Settings as SettingsIcon,
 } from "lucide-react";
 
-import { SaveErrorBanner, Toast } from "./components/ui.jsx";
+import { ConfirmDialog, SaveErrorBanner, Toast } from "./components/ui.jsx";
 import { classNames } from "./lib/classNames.js";
 import {
   createEmptyState,
@@ -124,6 +124,23 @@ export default function App() {
   const [viewingSession, setViewingSession] = useState(null);
   const [toast, setToast] = useState(null);
   const [saveError, setSaveError] = useState("");
+  const [confirmRequest, setConfirmRequest] = useState(null);
+
+  /**
+   * Abre uma confirmação e devolve uma promessa.
+   *
+   * Quem chamou usa `await requestConfirm({...})` e recebe `true` (confirmou)
+   * ou `false` (cancelou). Assim o código que já existia continua legível.
+   */
+  const requestConfirm = (options) =>
+    new Promise((resolve) => {
+      setConfirmRequest({ ...options, resolve });
+    });
+
+  const resolveConfirm = (confirmed) => {
+    confirmRequest?.resolve(confirmed);
+    setConfirmRequest(null);
+  };
 
   /**
    * Sempre que o estado muda, salvamos no navegador.
@@ -136,10 +153,18 @@ export default function App() {
     setSaveError(result.ok ? "" : result.error);
   }, [state]);
 
-  /** O aviso desaparece sozinho depois de alguns segundos. */
+  /**
+   * O aviso desaparece sozinho.
+   *
+   * Erros ficam mais tempo na tela (8 s) porque exigem leitura e às vezes uma
+   * ação; sucesso e informação saem em 4,2 s.
+   */
   useEffect(() => {
     if (!toast) return undefined;
-    const timeout = setTimeout(() => setToast(null), 4200);
+    const timeout = setTimeout(
+      () => setToast(null),
+      toast.type === "error" ? 8000 : 4200,
+    );
     return () => clearTimeout(timeout);
   }, [toast]);
 
@@ -219,7 +244,11 @@ export default function App() {
         setScreen("praticar");
       }
 
-      setToast({ type: "success", message: "Rotina atualizada." });
+      setToast({
+        type: "success",
+        title: "Alterações salvas",
+        message: "A rotina foi atualizada.",
+      });
     } else {
       const routine = createRoutine(draft);
 
@@ -229,7 +258,11 @@ export default function App() {
       }));
       setViewingRoutine(routine);
       setScreen("rotina");
-      setToast({ type: "success", message: "Rotina criada." });
+      setToast({
+        type: "success",
+        title: "Rotina criada",
+        message: `"${routine.title}" já está em Praticar.`,
+      });
     }
 
     setEditingRoutine(null);
@@ -248,7 +281,11 @@ export default function App() {
     }));
     setViewingRoutine(copy);
     setScreen("rotina");
-    setToast({ type: "success", message: `Cópia de "${routine.title}" criada.` });
+    setToast({
+      type: "success",
+      title: "Rotina duplicada",
+      message: `A cópia de "${routine.title}" está aberta para você conferir.`,
+    });
     window.scrollTo(0, 0);
   };
 
@@ -271,9 +308,10 @@ export default function App() {
     );
     setToast({
       type: "success",
+      title: nextArchived ? "Rotina arquivada" : "Rotina restaurada",
       message: nextArchived
-        ? `"${routine.title}" foi arquivada.`
-        : `"${routine.title}" voltou para a lista.`,
+        ? `"${routine.title}" saiu da lista principal. Você pode recuperá-la na seção de arquivadas.`
+        : `"${routine.title}" voltou para a lista principal.`,
     });
   };
 
@@ -308,7 +346,8 @@ export default function App() {
     setScreen("sessao-detalhe");
     setToast({
       type: "success",
-      message: `Sessão de ${session.minutes} min salva no histórico.`,
+      title: "Sessão salva",
+      message: `${session.minutes} min registrados no histórico.`,
     });
     window.scrollTo(0, 0);
   };
@@ -317,7 +356,11 @@ export default function App() {
     setSessionRoutine(null);
     setSessionMetronome(null);
     setScreen("praticar");
-    setToast({ type: "info", message: "Sessão descartada. Nada foi salvo." });
+    setToast({
+      type: "info",
+      title: "Sessão descartada",
+      message: "O tempo e a anotação não foram salvos.",
+    });
     window.scrollTo(0, 0);
   };
 
@@ -326,7 +369,11 @@ export default function App() {
       ...previous,
       settings: { ...previous.settings, userName },
     }));
-    setToast({ type: "success", message: "Nome atualizado." });
+    setToast({
+      type: "success",
+      title: "Nome atualizado",
+      message: "A saudação da tela Hoje já usa o novo nome.",
+    });
   };
 
   /**
@@ -342,9 +389,14 @@ export default function App() {
       result.ok
         ? {
             type: "success",
-            message: `Backup salvo como ${result.fileName}.`,
+            title: "Backup exportado",
+            message: `Arquivo salvo como ${result.fileName}.`,
           }
-        : { type: "error", message: result.error },
+        : {
+            type: "error",
+            title: "Não foi possível exportar",
+            message: `${result.error} Tente novamente ou verifique se o navegador permite downloads.`,
+          },
     );
   };
 
@@ -354,7 +406,7 @@ export default function App() {
    * A confirmação existe porque a importação substitui tudo. Devolvemos o
    * resultado para a tela mostrar o erro no lugar certo (dentro do cartão).
    */
-  const importBackup = (text) => {
+  const importBackup = async (text) => {
     const result = parseBackupFile(text);
     if (!result.ok) return result;
 
@@ -370,13 +422,27 @@ export default function App() {
         exportedLabel = `Criado em ${new Intl.DateTimeFormat("pt-BR", {
           dateStyle: "short",
           timeStyle: "short",
-        }).format(exportedDate)}.\n\n`;
+        }).format(exportedDate)}.`;
       }
     }
 
-    const confirmed = window.confirm(
-      `Importar este backup?\n\n${exportedLabel}Ele contém ${routineLabel} e ${sessionLabel}.\n\nOs dados atuais deste aparelho serão substituídos. Essa ação não pode ser desfeita.`,
-    );
+    const confirmed = await requestConfirm({
+      title: "Importar este backup?",
+      description:
+        "Os dados atuais deste aparelho serão substituídos. Essa ação não pode ser desfeita.",
+      details: (
+        <div className="space-y-1">
+          {exportedLabel && <p>{exportedLabel}</p>}
+          <p>
+            O arquivo contém <strong className="text-slate-200">{routineLabel}</strong>{" "}
+            e <strong className="text-slate-200">{sessionLabel}</strong>.
+          </p>
+        </div>
+      ),
+      confirmLabel: "Importar e substituir",
+      cancelLabel: "Cancelar",
+      tone: "danger",
+    });
     if (!confirmed) return { ok: true, cancelled: true };
 
     setState(result.state);
@@ -387,17 +453,23 @@ export default function App() {
     setScreen("hoje");
     setToast({
       type: "success",
-      message: `Backup importado: ${routineLabel} e ${sessionLabel}.`,
+      title: "Backup importado",
+      message: `${routineLabel} e ${sessionLabel} foram restauradas neste aparelho.`,
     });
     window.scrollTo(0, 0);
 
     return result;
   };
 
-  const deleteRoutine = (routine) => {
-    const confirmed = window.confirm(
-      `Excluir a rotina "${routine.title}"?\n\nAs sessões já salvas continuam no histórico.`,
-    );
+  const deleteRoutine = async (routine) => {
+    const confirmed = await requestConfirm({
+      title: `Excluir a rotina "${routine.title}"?`,
+      description:
+        "A rotina será removida deste aparelho. As sessões já salvas continuam no histórico.",
+      confirmLabel: "Excluir rotina",
+      cancelLabel: "Cancelar",
+      tone: "danger",
+    });
     if (!confirmed) return;
 
     setState((previous) => ({
@@ -410,7 +482,11 @@ export default function App() {
       setScreen("praticar");
     }
 
-    setToast({ type: "success", message: "Rotina excluída." });
+    setToast({
+      type: "success",
+      title: "Rotina excluída",
+      message: "As sessões dela continuam no histórico.",
+    });
   };
 
   /**
@@ -426,7 +502,11 @@ export default function App() {
       ...previous,
       routines: [...previous.routines, routine],
     }));
-    setToast({ type: "success", message: "Rotina de exemplo criada." });
+    setToast({
+      type: "success",
+      title: "Rotina de exemplo criada",
+      message: "Ela já está em Praticar, pronta para o primeiro treino.",
+    });
   };
 
   const completeOnboarding = (userName) => {
@@ -450,16 +530,22 @@ export default function App() {
     setScreen("hoje");
     setToast({
       type: "success",
+      title: "Tudo pronto",
       message: userName
-        ? `Tudo pronto, ${userName}. Seu primeiro treino está aqui.`
-        : "Tudo pronto. Seu primeiro treino está aqui.",
+        ? `Bem-vindo, ${userName}. Seu primeiro treino está aqui.`
+        : "Seu primeiro treino está aqui.",
     });
   };
 
-  const resetData = () => {
-    const confirmed = window.confirm(
-      "Apagar todos os dados deste aparelho?\n\nRotinas, sessões e seu nome serão removidos. Essa ação não pode ser desfeita.",
-    );
+  const resetData = async () => {
+    const confirmed = await requestConfirm({
+      title: "Apagar todos os dados?",
+      description:
+        "Rotinas, sessões e seu nome serão removidos deste aparelho. Essa ação não pode ser desfeita.",
+      confirmLabel: "Apagar tudo",
+      cancelLabel: "Cancelar",
+      tone: "danger",
+    });
     if (!confirmed) return;
 
     clearState();
@@ -470,6 +556,11 @@ export default function App() {
     setViewingRoutine(null);
     setViewingSession(null);
     setScreen("hoje");
+    setToast({
+      type: "info",
+      title: "Dados apagados",
+      message: "Rotinas, sessões e nome foram removidos deste aparelho.",
+    });
   };
 
   const activeTab = SCREEN_TO_TAB[screen] ?? "hoje";
@@ -486,12 +577,27 @@ export default function App() {
 
   if (screen === "sessao" && sessionRoutine) {
     return (
-      <SessionScreen
-        routine={sessionRoutine}
-        initialMetronome={sessionMetronome}
-        onFinish={finishSession}
-        onCancel={cancelSession}
-      />
+      <>
+        <SessionScreen
+          routine={sessionRoutine}
+          initialMetronome={sessionMetronome}
+          requestConfirm={requestConfirm}
+          onFinish={finishSession}
+          onCancel={cancelSession}
+        />
+        <Toast toast={toast} onDismiss={() => setToast(null)} />
+        <ConfirmDialog
+          open={Boolean(confirmRequest)}
+          title={confirmRequest?.title}
+          description={confirmRequest?.description}
+          details={confirmRequest?.details}
+          confirmLabel={confirmRequest?.confirmLabel}
+          cancelLabel={confirmRequest?.cancelLabel}
+          tone={confirmRequest?.tone}
+          onConfirm={() => resolveConfirm(true)}
+          onCancel={() => resolveConfirm(false)}
+        />
+      </>
     );
   }
 
@@ -541,6 +647,7 @@ export default function App() {
           <RoutineEditorScreen
             key={editingRoutine?.id ?? "nova"}
             routine={editingRoutine}
+            requestConfirm={requestConfirm}
             onSave={saveRoutine}
             onCancel={cancelEditor}
           />
@@ -629,7 +736,18 @@ export default function App() {
       </div>
 
       <MobileNav activeTab={activeTab} onNavigate={navigate} />
-      <Toast toast={toast} />
+      <Toast toast={toast} onDismiss={() => setToast(null)} />
+      <ConfirmDialog
+        open={Boolean(confirmRequest)}
+        title={confirmRequest?.title}
+        description={confirmRequest?.description}
+        details={confirmRequest?.details}
+        confirmLabel={confirmRequest?.confirmLabel}
+        cancelLabel={confirmRequest?.cancelLabel}
+        tone={confirmRequest?.tone}
+        onConfirm={() => resolveConfirm(true)}
+        onCancel={() => resolveConfirm(false)}
+      />
     </div>
   );
 }

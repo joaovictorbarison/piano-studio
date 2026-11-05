@@ -6,10 +6,13 @@
  * evitamos copiar e colar o mesmo código várias vezes.
  */
 
+import { useEffect, useId, useRef } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
+  Info,
   Music,
+  X,
 } from "lucide-react";
 import {
   Bar,
@@ -268,31 +271,221 @@ export function ProgressDots({ total, current }) {
 }
 
 /**
- * Aviso rápido de sucesso ou erro.
+ * Aviso rápido de sucesso, informação ou erro.
+ *
+ * Todo aviso segue o mesmo formato: ícone, um título curto e uma frase que
+ * explica o que aconteceu. Erros usam `role="alert"` para o leitor de tela
+ * anunciar na hora; os demais usam `role="status"`.
+ *
+ * O botão de fechar existe porque um aviso não deve prender a atenção de
+ * quem já entendeu a mensagem.
  */
-export function Toast({ toast }) {
+export function Toast({ toast, onDismiss }) {
   if (!toast) return null;
-  const isError = toast.type === "error";
-  const isInfo = toast.type === "info";
-  const Icon = isError ? AlertTriangle : isInfo ? Music : CheckCircle2;
+
+  const type = toast.type ?? "success";
+  const isError = type === "error";
+  const isInfo = type === "info";
+  const Icon = isError ? AlertTriangle : isInfo ? Info : CheckCircle2;
 
   return (
     <div
-      role="status"
+      role={isError ? "alert" : "status"}
+      aria-live={isError ? "assertive" : "polite"}
       className="pointer-events-none fixed bottom-24 left-1/2 z-50 w-[calc(100%-2rem)] max-w-sm -translate-x-1/2 md:bottom-8"
     >
       <div
         className={classNames(
-          "pointer-events-auto flex items-start gap-3 rounded-2xl border px-4 py-3 shadow-2xl backdrop-blur",
+          "pointer-events-auto flex items-start gap-3 rounded-2xl border px-4 py-3 shadow-2xl backdrop-blur motion-safe:animate-[toast-in_180ms_ease-out]",
           isError
-            ? "border-red-500/30 bg-red-950/90 text-red-200"
+            ? "border-red-500/30 bg-red-950/90 text-red-100"
             : isInfo
-              ? "border-slate-600/40 bg-slate-900/95 text-slate-200"
+              ? "border-sky-500/30 bg-sky-950/90 text-sky-100"
               : "border-emerald-500/30 bg-emerald-950/90 text-emerald-100",
         )}
       >
         <Icon className="mt-0.5 h-4 w-4 shrink-0" />
-        <p className="text-sm leading-relaxed">{toast.message}</p>
+
+        <div className="min-w-0 flex-1">
+          {toast.title && (
+            <p className="text-sm font-semibold leading-snug">{toast.title}</p>
+          )}
+          <p
+            className={classNames(
+              "text-sm leading-relaxed",
+              toast.title && "mt-0.5 text-xs opacity-90",
+            )}
+          >
+            {toast.message}
+          </p>
+        </div>
+
+        {onDismiss && (
+          <button
+            type="button"
+            onClick={onDismiss}
+            aria-label="Fechar aviso"
+            className="-my-2 -mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-lg transition hover:bg-white/10"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Confirmação em janela própria, no lugar do `window.confirm` do navegador.
+ *
+ * Por que não usar o `window.confirm`? Porque ele não combina com o visual do
+ * app, não explica consequências com calma e, em alguns navegadores, pode ser
+ * bloqueado. Aqui a pessoa lê o que vai acontecer e escolhe com segurança.
+ *
+ * Acessibilidade: o foco começa em "Cancelar" (a opção segura), Esc fecha,
+ * Tab fica preso dentro da janela e o fundo não rola enquanto ela está aberta.
+ */
+export function ConfirmDialog({
+  open,
+  title = "",
+  description = "",
+  details = null,
+  confirmLabel = "Confirmar",
+  cancelLabel = "Cancelar",
+  tone = "default",
+  onConfirm,
+  onCancel,
+}) {
+  const titleId = useId();
+  const descriptionId = useId();
+  const panelRef = useRef(null);
+
+  // Guardamos o callback em uma ref para o efeito abaixo não depender de uma
+  // função que muda a cada renderização (o que roubaria o foco sem parar).
+  const cancelRef = useRef(onCancel);
+
+  useEffect(() => {
+    cancelRef.current = onCancel;
+  }, [onCancel]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const previousActive = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    panelRef.current?.querySelector("[data-autofocus]")?.focus();
+
+    const handleKeyDown = (event) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        cancelRef.current?.();
+        return;
+      }
+
+      if (event.key !== "Tab" || !panelRef.current) return;
+
+      const focusable = [
+        ...panelRef.current.querySelectorAll(
+          "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])",
+        ),
+      ].filter((element) => !element.disabled);
+
+      if (focusable.length === 0) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      previousActive?.focus?.();
+    };
+  }, [open]);
+
+  if (!open) return null;
+
+  const Icon = tone === "danger" ? AlertTriangle : Info;
+  const isDanger = tone === "danger";
+
+  return (
+    <div
+      className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/80 p-4 backdrop-blur-sm sm:items-center"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onCancel?.();
+      }}
+    >
+      <div
+        ref={panelRef}
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={descriptionId}
+        className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-5 shadow-2xl shadow-black/50"
+      >
+        <div className="flex items-start gap-3">
+          <div
+            className={classNames(
+              "grid h-10 w-10 shrink-0 place-items-center rounded-xl border",
+              isDanger
+                ? "border-red-500/20 bg-red-500/10 text-red-300"
+                : "border-amber-500/20 bg-amber-500/10 text-amber-300",
+            )}
+          >
+            <Icon className="h-5 w-5" />
+          </div>
+
+          <div className="min-w-0">
+            <h2
+              id={titleId}
+              className="text-base font-bold leading-snug text-slate-50"
+            >
+              {title}
+            </h2>
+            <p
+              id={descriptionId}
+              className="mt-1 text-sm leading-relaxed text-slate-400"
+            >
+              {description}
+            </p>
+          </div>
+        </div>
+
+        {details && (
+          <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2.5 text-xs leading-relaxed text-slate-400">
+            {details}
+          </div>
+        )}
+
+        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button
+            variant="secondary"
+            onClick={onCancel}
+            data-autofocus
+            className="w-full sm:w-auto"
+          >
+            {cancelLabel}
+          </Button>
+          <Button
+            variant={isDanger ? "danger" : "primary"}
+            onClick={onConfirm}
+            className="w-full sm:w-auto"
+          >
+            {confirmLabel}
+          </Button>
+        </div>
       </div>
     </div>
   );

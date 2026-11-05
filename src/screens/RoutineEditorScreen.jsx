@@ -43,7 +43,7 @@ import { classNames } from "../lib/classNames.js";
 
 const MAX_MINUTES = 180;
 
-export function RoutineEditorScreen({ routine, onSave, onCancel }) {
+export function RoutineEditorScreen({ routine, requestConfirm, onSave, onCancel }) {
   const isEditing = Boolean(routine);
 
   const [title, setTitle] = useState(routine?.title ?? "");
@@ -56,6 +56,24 @@ export function RoutineEditorScreen({ routine, onSave, onCancel }) {
   const [category, setCategory] = useState(null);
   const [freeName, setFreeName] = useState("");
   const [freeMinutes, setFreeMinutes] = useState(5);
+
+  /**
+   * "Foto" do estado inicial. Serve para saber se há alterações não salvas.
+   * Sem isso, fechar o editor poderia descartar um treino inteiro em silêncio.
+   */
+  const [initialSignature] = useState(() =>
+    JSON.stringify({
+      title: routine?.title ?? "",
+      description: routine?.description ?? "",
+      items: routine?.items ?? [],
+    }),
+  );
+
+  const isDirty = useMemo(
+    () =>
+      JSON.stringify({ title, description, items }) !== initialSignature,
+    [title, description, items, initialSignature],
+  );
 
   const totalMinutes = items.reduce(
     (total, item) => total + (Number(item.minutes) || 0),
@@ -130,6 +148,23 @@ export function RoutineEditorScreen({ routine, onSave, onCancel }) {
     });
   };
 
+  const handleCancel = async () => {
+    if (!isDirty) {
+      onCancel();
+      return;
+    }
+
+    const confirmed = await requestConfirm({
+      title: "Descartar alterações?",
+      description: "As mudanças feitas nesta rotina não serão salvas.",
+      confirmLabel: "Descartar",
+      cancelLabel: "Continuar editando",
+      tone: "danger",
+    });
+
+    if (confirmed) onCancel();
+  };
+
   const handleSave = () => {
     const draft = { title, description, items };
     const problems = validateRoutineDraft(draft);
@@ -150,7 +185,7 @@ export function RoutineEditorScreen({ routine, onSave, onCancel }) {
         title={isEditing ? "Ajuste seu treino" : "Monte seu treino"}
         subtitle="Escolha exercícios do catálogo ou escreva os seus. Você pode mudar a ordem depois."
         action={
-          <Button variant="ghost" onClick={onCancel} className="shrink-0">
+          <Button variant="ghost" onClick={handleCancel} className="shrink-0">
             <ArrowLeft className="h-4 w-4" />
             Voltar
           </Button>
@@ -482,7 +517,7 @@ export function RoutineEditorScreen({ routine, onSave, onCancel }) {
           </div>
 
           <div className="flex gap-2">
-            <Button variant="ghost" onClick={onCancel}>
+            <Button variant="ghost" onClick={handleCancel}>
               <X className="h-4 w-4" />
               Cancelar
             </Button>

@@ -37,6 +37,7 @@ function formatClock(milliseconds) {
 export function SessionScreen({
   routine,
   initialMetronome = null,
+  requestConfirm,
   onFinish,
   onCancel,
 }) {
@@ -119,16 +120,20 @@ export function SessionScreen({
    * calculado uma vez. Chamar de novo aqui perderia a diferença, já que o
    * estado do React ainda não teria sido atualizado.
    */
-  const finishSession = (nextResults = results, elapsed = flushElapsed()) => {
+  const finishSession = async (nextResults = results, elapsed = flushElapsed()) => {
     if (finishingRef.current) return;
 
     const wasRunning = running;
     setRunning(false);
 
     if (elapsed.totalMs < 60000) {
-      const shouldSave = window.confirm(
-        "A sessão tem menos de 1 minuto. Salvar mesmo assim?",
-      );
+      const shouldSave = await requestConfirm({
+        title: "Sessão com menos de 1 minuto",
+        description:
+          "Você pode salvar assim mesmo ou voltar e continuar praticando para somar mais tempo.",
+        confirmLabel: "Salvar assim",
+        cancelLabel: "Continuar praticando",
+      });
       if (!shouldSave) {
         if (wasRunning) setRunning(true);
         return;
@@ -180,16 +185,21 @@ export function SessionScreen({
     lastTickRef.current = Date.now();
   };
 
-  const handleExit = () => {
+  const handleExit = async () => {
     if (finishingRef.current) return;
 
     const wasRunning = running;
     if (wasRunning) flushElapsed();
     setRunning(false);
 
-    const shouldDiscard = window.confirm(
-      "Descartar esta sessão? O tempo não será salvo.",
-    );
+    const shouldDiscard = await requestConfirm({
+      title: "Sair sem salvar?",
+      description:
+        "O tempo e a anotação desta sessão serão descartados. Se quiser guardar, conclua a sessão antes de sair.",
+      confirmLabel: "Sair sem salvar",
+      cancelLabel: "Continuar praticando",
+      tone: "danger",
+    });
 
     if (shouldDiscard) {
       onCancel();

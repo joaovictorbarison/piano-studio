@@ -227,6 +227,7 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 - **Modal de confirmação** (excluir, descartar).
 - **Campo de formulário** com rótulo e erro.
 - **Toast** (aviso rápido de sucesso/erro).
+- **Confirmação em janela própria** (substitui o `window.confirm` do navegador).
 - **Estado vazio** (ícone + frase + ação).
 - **Chip/tag** (estágio, categoria).
 - **Player de áudio** e **metrônomo**.
@@ -242,7 +243,13 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
   nunca na página inteira.
 - **Uma ação principal por tela.**
 - **Sempre mostrar o estado:** carregando, vazio, erro, sucesso.
-- **Nunca perder dados sem avisar** (ex.: sair da sessão).
+- **Nunca perder dados sem avisar** (ex.: sair da sessão, cancelar o editor com
+  alterações, excluir rotina, apagar tudo, importar backup).
+- **Avisos padronizados:** todo toast tem ícone, título e explicação; verde é
+  sucesso, azul é informação e vermelho é erro. O erro fica mais tempo e diz o
+  próximo passo.
+- **Confirmação com opção segura:** o foco começa em “Cancelar”, Esc fecha e a
+  ação destrutiva aparece em vermelho.
 - **Funcionar sem internet** no núcleo (Fase 1).
 - **Textos em português claro**, sem jargão.
 - **Acessibilidade:** contraste, foco visível, navegação por teclado no desktop.

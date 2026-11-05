@@ -292,7 +292,14 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
   todos os botões, filtros, chips e campos de toque têm pelo menos 44 px.
   Corrigidos: Configurações, filtros do Progresso, “Ver detalhe”, “Ver o que foi
   feito”, editor de rotina, presets do metrônomo, navegação lateral e onboarding.
-- [ ] **F1-22 a F1-24** — avisos e estados, checklist e diário.
+- [x] **F1-22** — estados e avisos: confirmação própria do app no lugar do
+  `window.confirm`, com foco em “Cancelar”, Esc, clique no fundo e Tab preso na
+  janela. Cobre sair da sessão, sessão com menos de 1 minuto, excluir rotina,
+  apagar dados e importar backup. Toasts padronizados com ícone, título,
+  explicação, botão de fechar, erro em 8 s e anúncio por leitor de tela.
+  Cancelar o editor com alterações também pede confirmação. Estados vazios de
+  Hoje, Progresso e Praticar revisados.
+- [ ] **F1-23 e F1-24** — checklist final e diário.
 
 > Legenda: `[x]` concluída · `[~]` parcial (funciona, mas falta um critério de aceite).
 
@@ -304,5 +311,5 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
 
 ## 6. Próximo passo
 
-Seguir para **F1-22**: revisar avisos e estados (toasts, confirmações, estados
-vazios e erros), depois F1-23 (checklist final) e F1-24 (diário).
+Seguir para **F1-23**: rodar o roteiro de teste completo, corrigir pendências e
+preparar o app para demonstração. Depois, F1-24 (diário de aprendizagem).

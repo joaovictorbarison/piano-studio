@@ -172,9 +172,15 @@ export function SessionScreen({
         ]
       : results;
 
-    if (currentItem) setResults(nextResults);
-
     const isLastItem = itemIndex >= items.length - 1;
+
+    /**
+     * No último exercício, não gravamos o resultado no estado antes de saber
+     * se a sessão será salva. Se a pessoa escolher "Continuar praticando" e
+     * concluir de novo, o exercício entraria duas vezes na lista.
+     */
+    if (currentItem && !isLastItem) setResults(nextResults);
+
     if (isLastItem) {
       finishSession(nextResults, elapsed);
       return;

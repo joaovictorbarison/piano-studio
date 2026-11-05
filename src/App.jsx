@@ -567,11 +567,15 @@ export default function App() {
 
   if (!state.settings.onboardingDone) {
     return (
-      <OnboardingScreen
-        initialName={state.settings.userName}
-        onStart={completeOnboarding}
-        onSkip={() => completeOnboarding("")}
-      />
+      <>
+        <OnboardingScreen
+          initialName={state.settings.userName}
+          onStart={completeOnboarding}
+          onSkip={() => completeOnboarding("")}
+        />
+        {/* Mantém o aviso visível depois de "Apagar tudo", que volta ao onboarding. */}
+        <Toast toast={toast} onDismiss={() => setToast(null)} />
+      </>
     );
   }
 

@@ -299,7 +299,13 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
   explicação, botão de fechar, erro em 8 s e anúncio por leitor de tela.
   Cancelar o editor com alterações também pede confirmação. Estados vazios de
   Hoje, Progresso e Praticar revisados.
-- [ ] **F1-23 e F1-24** — checklist final e diário.
+- [x] **F1-23** — checklist final: roteiro completo executado no navegador
+  (onboarding, rotinas, sessão com metrônomo, prática livre, filtros, sessão
+  antiga, backup, importação e reset), em 390, 768 e 844×390. Corrigidos o
+  exercício duplicado ao concluir, continuar e concluir de novo, e o aviso de
+  “Dados apagados” que sumia na volta ao onboarding. Roteiro registrado em
+  `docs/ROTEIRO-TESTE.md`.
+- [ ] **F1-24** — diário de aprendizagem.
 
 > Legenda: `[x]` concluída · `[~]` parcial (funciona, mas falta um critério de aceite).
 
@@ -307,9 +313,11 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
 - Nada. O Sprint 2 está concluído.
 
 **Pendências conhecidas (fora dos Sprints 1–4):**
-- Confirmação ao sair da sessão com modal próprio (hoje usamos o aviso do navegador).
+- Nenhuma pendência funcional da Fase 1. O lint mantém um aviso técnico em
+  `src/App.jsx` (`react(set-state-in-effect)`), sem impacto no uso.
 
 ## 6. Próximo passo
 
-Seguir para **F1-23**: rodar o roteiro de teste completo, corrigir pendências e
-preparar o app para demonstração. Depois, F1-24 (diário de aprendizagem).
+Seguir para **F1-24**: registrar no `docs/DIARIO.md` o que foi aprendido em cada
+sprint, as dúvidas e os próximos passos. Depois, o núcleo da Fase 1 está pronto
+para demonstração.

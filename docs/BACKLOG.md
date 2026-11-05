@@ -246,7 +246,7 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
 | Dependência de biblioteca | Preferir recursos nativos quando possível |
 | Não aprender, só copiar | Diário + explicação por tarefa |
 
-## 5. Progresso da implementação (04/11/2026)
+## 5. Progresso da implementação (04–05/11/2026)
 
 **Concluído:**
 - [x] **F1-01** — modelo de dados em `src/domain.js`, com comentários e exemplos.
@@ -267,8 +267,8 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
   exercício é salvo em `items` ao avançar ou concluir.
 - [x] **F1-11** — sessão salva no histórico, com duração mínima e data local.
 - [x] **F1-12** — anotação salva e exibida no detalhe da sessão.
-- [x] **F1-13** — aviso ao sair funciona com o `confirm` do navegador;
-  modal próprio fica como polimento.
+- [x] **F1-13** — aviso ao sair funciona; desde a F1-22 usa a janela de
+  confirmação própria do app, com foco em “Continuar praticando”.
 
 **Sprint 4 — Progresso real (concluído):**
 - [x] **F1-14** — métricas do “Hoje”: minutos da semana, sessões e último treino.
@@ -278,7 +278,7 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
   nota visível e tela de detalhe com horário, duração, anotação e tempo por
   exercício. Sessões antigas mostram “tempo não registrado”.
 
-**Sprint 5 — Metrônomo, backup e polimento (em andamento):**
+**Sprint 5 — Metrônomo, backup e polimento (concluído):**
 - [x] **F1-19** — exportar backup: baixa um `.json` com rotinas, sessões e
   configurações, com dia e hora no nome do arquivo.
 - [x] **F1-20** — importar backup: valida o JSON, recusa arquivo inválido ou de
@@ -305,7 +305,8 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
   exercício duplicado ao concluir, continuar e concluir de novo, e o aviso de
   “Dados apagados” que sumia na volta ao onboarding. Roteiro registrado em
   `docs/ROTEIRO-TESTE.md`.
-- [ ] **F1-24** — diário de aprendizagem.
+- [x] **F1-24** — diário de aprendizagem em `docs/DIARIO.md`: uma entrada por
+  sprint com o que foi construído, conceitos, dúvidas e próximos passos.
 
 > Legenda: `[x]` concluída · `[~]` parcial (funciona, mas falta um critério de aceite).
 
@@ -318,6 +319,8 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
 
 ## 6. Próximo passo
 
-Seguir para **F1-24**: registrar no `docs/DIARIO.md` o que foi aprendido em cada
-sprint, as dúvidas e os próximos passos. Depois, o núcleo da Fase 1 está pronto
-para demonstração.
+**Fase 1 concluída.** O app está demonstrável, com dados reais, backup e
+metrônomo. Antes de planejar a Fase 2, use o app por alguns dias e anote o que
+funciona e o que incomoda. As ideias de partitura, teclado estilo Synthesia,
+MIDI, professor e comunidade continuam guardadas em `docs/IDEIAS-FUTURO.md`
+para depois.

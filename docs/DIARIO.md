@@ -1,0 +1,293 @@
+# Diário de aprendizagem — 12 Notas
+
+> **Como usar este diário:** ele registra o que foi construído e os conceitos
+> estudados em cada sprint. A escrita abaixo é um **rascunho inicial**, feito a
+> partir das explicações dadas durante o projeto. Ajuste as frases para refletir
+> o que você realmente entendeu, o que ainda confunde e o que quer praticar.
+>
+> Uma boa entrada responde a três perguntas:
+> 1. O que eu entendi bem?
+> 2. O que ainda me deixou dúvida?
+> 3. O que eu faria diferente ou quero aprender depois?
+
+---
+
+## Sprint 1 — Fundação e dados
+
+**O que construí:** o modelo de dados, o salvamento no navegador, a navegação
+principal e a tela de primeiro uso.
+
+### Conceitos que aprendi
+
+- **Objeto e array:** um objeto guarda informações com nome (`titulo`,
+  `duracao`); um array é uma lista ordenada de coisas. Uma rotina é um objeto
+  com uma lista de exercícios dentro.
+- **`id` único:** cada rotina e cada sessão recebem um código próprio. Serve
+  para o app saber exatamente qual item editar ou excluir, mesmo que dois
+  tenham o mesmo nome.
+- **`localStorage`:** é um “caderninho” que o navegador guarda no aparelho. Os
+  dados não vão para a nuvem e continuam lá depois de fechar a aba.
+- **JSON:** é o formato de texto usado para guardar e transportar esses dados.
+  `JSON.stringify` transforma objeto em texto; `JSON.parse` faz o caminho de
+  volta. É o mesmo formato do arquivo de backup.
+- **`try/catch`:** é uma rede de proteção. O código tenta fazer algo dentro do
+  `try`; se der erro, o `catch` assume em vez de quebrar a tela.
+- **Componente e estado:** a interface é montada por peças reaproveitáveis
+  (componentes). O estado é a memória que muda enquanto o app está aberto.
+- **Primeira execução:** uma condição no estado (`onboardingDone`) decide se o
+  app mostra a tela de boas-vindas ou a tela normal.
+
+### Dúvidas que apareceram (e respostas curtas)
+
+- **Se os dados ficam no navegador, eles somem se eu limpar o cache?**
+  Sim. Por isso existe o backup manual em `.json`.
+- **Por que guardar uma versão do formato (`version: 1`)?**
+  Para que, no futuro, o app saiba ler dados antigos e convertê-los sem perder
+  nada.
+- **O que acontece se o JSON estiver corrompido?**
+  O `try/catch` evita que o app quebre; ele começa com dados vazios e avisa.
+
+### Como isso aparece no app
+
+O nome digitado no primeiro uso aparece na saudação; a rotina de exemplo pode
+ser editada ou excluída; ao recarregar, tudo continua no lugar.
+
+**Próximo passo na época:** aprender a listar e editar rotinas.
+
+---
+
+## Sprint 2 — Rotinas
+
+**O que construí:** a lista de rotinas, o editor com catálogo de exercícios,
+duplicar/arquivar/excluir e a tela de detalhe.
+
+### Conceitos que aprendi
+
+- **`map`:** percorre uma lista e transforma cada item em um pedaço de tela.
+  É assim que uma lista de rotinas vira uma lista de cartões.
+- **`filter`:** cria uma lista nova só com os itens que passam em uma condição.
+  É usado para separar rotinas ativas das arquivadas.
+- **Props:** são os “parâmetros” que um componente recebe. A lista de rotinas
+  recebe os dados e os avisos de clique de quem está acima dela.
+- **Formulário controlado:** o valor do campo fica no estado do React. O que
+  aparece na tela e o que o app sabe são sempre a mesma coisa.
+- **Validação:** antes de salvar, o app confere título e pelo menos um
+  exercício. Sem isso, não avança.
+- **Imutabilidade:** em vez de alterar a lista original, criamos uma lista
+  nova. Isso evita efeitos colaterais difíceis de rastrear.
+- **Cópia profunda:** ao duplicar uma rotina, os exercícios também precisam ser
+  copiados. Se só copiássemos a “capa”, as duas rotinas compartilhariam os
+  mesmos itens.
+- **Confirmação:** excluir não pode ser silencioso. A pessoa precisa confirmar
+  e saber que o histórico continua.
+
+### Dúvidas que apareceram (e respostas curtas)
+
+- **Por que cada exercício guarda `exerciseId` e também o nome?**
+  O `id` liga o item ao catálogo; o nome garante que a rotina continue legível
+  mesmo se o catálogo mudar.
+- **Arquivar é o mesmo que excluir?**
+  Não. Arquivar esconde da lista principal, mas mantém tudo. Excluir remove a
+  rotina; as sessões antigas continuam no histórico.
+- **Por que o editor precisa de confirmação ao cancelar?**
+  Porque alterações não salvas seriam perdidas sem aviso.
+
+### Como isso aparece no app
+
+Criar “Aquecimento 15 min” com três exercícios, duplicar, editar o título,
+arquivar, desarquivar e excluir — sempre com retorno visual.
+
+**Próximo passo na época:** transformar a rotina em uma sessão cronometrada.
+
+---
+
+## Sprint 3 — Sessão de prática
+
+**O que construí:** iniciar sessão, cronômetro por exercício, salvar a sessão,
+anotação e saída com confirmação.
+
+### Conceitos que aprendi
+
+- **`useState`:** guarda valores que mudam e fazem a tela se atualizar, como o
+  tempo decorrido e o exercício atual.
+- **`useRef`:** guarda um valor entre renderizações sem provocar nova
+  renderização. Foi usado para o último instante do cronômetro e para evitar
+  concluir a sessão duas vezes.
+- **`useEffect`:** executa algo depois que a tela mudou. O cronômetro usa um
+  efeito para ligar o `setInterval`.
+- **Limpeza de efeito:** todo `setInterval` precisa ser desligado no `return`
+  do efeito. Sem isso, vários cronômetros poderiam rodar ao mesmo tempo.
+- **Timestamp em vez de contador:** em vez de somar “1 segundo” a cada
+  segundo, o app compara o horário real. Se o navegador atrasar, o próximo
+  cálculo compensa a diferença.
+- **Arredondamento:** o total da sessão é arredondado para minutos inteiros,
+  mas o tempo por exercício é guardado em segundos.
+- **Persistência:** concluir a sessão grava um objeto novo no histórico e
+  atualiza os totais.
+- **Confirmação de saída:** sair no meio descarta o tempo; por isso o app
+  pergunta antes.
+
+### Dúvidas que apareceram (e respostas curtas)
+
+- **Por que não usar só um contador que soma 1?**
+  Porque ele atrasa quando a aba fica em segundo plano ou o aparelho economiza
+  bateria. O horário real não atrasa.
+- **O que acontece se eu concluir com menos de 1 minuto?**
+  O app pergunta se você quer salvar assim mesmo ou continuar praticando.
+- **Por que o último exercício duplicava ao continuar e concluir de novo?**
+  Porque o resultado era guardado antes de saber se a sessão seria salva.
+  Corrigimos para gravar uma única vez.
+
+### Como isso aparece no app
+
+Praticar, pausar, retomar, avançar, escrever uma anotação e concluir. O detalhe
+mostra o total, os exercícios, o tempo de cada um e o BPM usado.
+
+**Próximo passo na época:** usar os dados salvos para mostrar progresso real.
+
+---
+
+## Sprint 4 — Progresso real
+
+**O que construí:** métricas do Hoje, ofensiva, gráfico semanal, histórico com
+filtros e detalhe da sessão.
+
+### Conceitos que aprendi
+
+- **`reduce`:** percorre uma lista e acumula um resultado. É usado para somar
+  minutos e contar sessões.
+- **Derivação de estado:** os números do painel não ficam salvos à parte; eles
+  são calculados a partir das sessões. Assim, nunca ficam “desatualizados”.
+- **Filtro por data:** comparar datas em texto (`AAAA-MM-DD`) é simples e
+  confiável para separar 7 dias, 30 dias ou tudo.
+- **Ofensiva (streak):** conta dias consecutivos com pelo menos uma sessão.
+  A regra precisa considerar hoje ou ontem para não “quebrar” antes da prática
+  do dia.
+- **Agregação:** o gráfico semanal soma os minutos de cada dia da semana.
+  Dias sem prática aparecem como zero.
+- **Biblioteca de gráfico:** o `recharts` desenha as barras; ainda assim,
+  mantemos texto e rótulos para acessibilidade.
+- **Dados retrocompatíveis:** sessões antigas não têm tempo por exercício.
+  Em vez de fingir que têm, o detalhe mostra “Tempo não registrado”.
+
+### Dúvidas que apareceram (e respostas curtas)
+
+- **Por que o total é arredondado e o tempo por exercício não?**
+  Porque o total é uma leitura rápida (“25 min”); o detalhe precisa de
+  precisão para mostrar onde o tempo foi gasto.
+- **A ofensiva conta o dia de hoje mesmo sem praticar?**
+  A regra foi definida para não punir quem ainda vai praticar no dia.
+- **Por que o histórico não guarda o nome do exercício só uma vez?**
+  Porque ele guarda uma cópia do nome no momento da sessão. Se a rotina mudar
+  depois, o histórico continua fiel ao que foi praticado.
+
+### Como isso aparece no app
+
+Praticar em dias diferentes e ver ofensiva, recorde, gráfico e histórico
+coerentes. Abrir uma sessão antiga e encontrar os nomes sem os tempos.
+
+**Próximo passo na época:** somar metrônomo, backup e polimento.
+
+---
+
+## Sprint 5 — Metrônomo, backup e polimento
+
+**O que construí:** metrônomo com memória por rotina, exportar/importar backup,
+responsividade, avisos padronizados e o checklist final.
+
+### Conceitos que aprendi
+
+- **Web Audio API:** o navegador consegue gerar som sem arquivo de áudio. O
+  metrônomo cria cliques curtos e agenda os próximos com antecedência para não
+  falhar.
+- **Lookahead:** em vez de tocar “na hora”, o motor agenda alguns cliques à
+  frente. Isso deixa o ritmo estável mesmo se a tela engasgar.
+- **Memória por rotina:** os ajustes de BPM, compasso e volume são salvos na
+  sessão. A próxima sessão da mesma rotina começa com eles; a prática livre tem
+  memória própria.
+- **`Blob` e download:** o backup é montado como um arquivo de texto na
+  memória e entregue ao navegador para baixar.
+- **Validação de importação:** antes de substituir tudo, o app confere o
+  formato, a versão e mostra quantas rotinas e sessões existem no arquivo.
+- **Responsividade:** a mesma tela se adapta a 390 px, 768 px e paisagem. O
+  alvo de toque mínimo é 44 px, porque dedo não é ponteiro de mouse.
+- **Toast:** aviso rápido e padronizado, com ícone, título, explicação e botão
+  de fechar. Verde é sucesso, azul é informação e vermelho é erro.
+- **Confirmação própria:** no lugar da janelinha cinza do navegador, o app tem
+  uma janela com foco em “Cancelar”, Esc para fechar e Tab preso dentro dela.
+- **Lint:** revisor automático de código. Aponta padrões suspeitos; um aviso
+  não é necessariamente um erro.
+- **Build:** empacota e otimiza o app para publicação. “Build concluído”
+  significa que o site final foi montado sem erro.
+- **Console do navegador:** painel técnico (F12 → Console) que mostra erros,
+  avisos e mensagens. “Nenhum erro no console” significa que nada quebrou
+  silenciosamente no roteiro testado.
+- **Git e commit:** o commit é uma foto do projeto em um momento, com
+  mensagem. Arquivo “fora do commit” continua salvo no disco, mas não entra no
+  histórico oficial.
+
+### Dúvidas que apareceram (e respostas curtas)
+
+- **Por que não usar arquivos de som no metrônomo?**
+  Porque gerar o som no navegador evita downloads, direitos autorais e
+  variação de qualidade entre aparelhos.
+- **Se eu trocar de celular, os dados vão junto?**
+  Não automaticamente. O caminho é exportar o backup e importar no novo
+  aparelho.
+- **Importar backup substitui tudo?**
+  Sim. Por isso o app mostra o que será substituído e pede confirmação.
+- **O que é o aviso de lint em `src/App.jsx`?**
+  É uma sugestão técnica sobre atualizar estado dentro de um efeito. O app
+  funciona; é uma melhoria para depois.
+- **Por que o arquivo de ideias ficou fora do commit?**
+  Porque são anotações pessoais de uma fase futura. Misturar com o checklist
+  final deixaria o histórico confuso.
+
+### Como isso aparece no app
+
+O metrônomo lembra o andamento da rotina; o backup protege os dados; o app
+funciona no celular; e nenhuma ação importante acontece sem aviso.
+
+**Próximo passo:** usar o app por alguns dias antes de planejar a Fase 2.
+
+---
+
+## Fechamento da Fase 1
+
+**O que ficou pronto:** um app pessoal que registra treinos, mostra progresso,
+guarda backup e funciona no celular e no computador, sem login e sem nuvem.
+
+**O que aprendi de mais importante:**
+
+1. Dados bem definidos evitam problemas em todas as telas.
+2. Salvar no navegador é simples, mas backup continua necessário.
+3. Tempo deve ser medido com horário real, não com contador.
+4. A interface precisa avisar, confirmar e explicar — não só funcionar.
+5. Testar no tamanho real do celular revela problemas que o desktop esconde.
+6. Documentar o que foi feito ajuda a lembrar o porquê das decisões.
+
+**Dúvidas que ainda quero explorar:**
+
+- Como seria usar o app em um tablet apoiado no piano?
+- Quais exercícios do catálogo realmente uso mais?
+- O metrônomo ajuda no estudo ou atrapalha no começo?
+- Que informações do histórico eu olho de verdade?
+
+**Ideias guardadas para depois:** partitura, teclado estilo Synthesia, MIDI,
+professor e comunidade estão em `docs/IDEIAS-FUTURO.md`. Elas só entram depois
+de o núcleo estar estável e de uso real.
+
+**Próximo passo do projeto:** praticar com o app por alguns dias, anotar o que
+funciona e o que incomoda, e só então planejar a Fase 2.
+
+---
+
+## Resumo dos conceitos por sprint
+
+| Sprint | Conceitos principais |
+|---|---|
+| 1 | Objeto, array, `id`, `localStorage`, JSON, `try/catch`, componente, estado |
+| 2 | `map`, `filter`, props, formulário controlado, validação, imutabilidade |
+| 3 | `useState`, `useRef`, `useEffect`, `setInterval`, timestamp, persistência |
+| 4 | `reduce`, derivação de estado, datas, ofensiva, agregação, retrocompatibilidade |
+| 5 | Web Audio API, `Blob`, importação validada, responsividade, toast, Git, lint, build |

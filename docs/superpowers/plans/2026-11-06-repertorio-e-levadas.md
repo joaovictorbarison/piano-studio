@@ -55,6 +55,7 @@ metrônomo Web Audio existente. Sem dependências novas.
 **Files:**
 - Modify: `src/domain.js`
 - Modify: `src/domain.test.js`
+- Modify: `src/lib/storage.test.js` (somente as asserções de versão)
 
 **Interfaces:**
 - Consumes: `createId`, `TIME_SIGNATURES`, `DEFAULT_TIME_SIGNATURE`, `clampBpm`,
@@ -220,6 +221,9 @@ Atualize os `deepEqual` existentes de itens de sessão para incluir
 
 Atualize também o teste “createEmptyState começa na versão 1” para “versão 2”.
 
+Em `src/lib/storage.test.js`, troque as três asserções `state.version, 1` por
+`state.version, 2` (elas verificam o estado vazio atual, não a migração).
+
 Adicione aos imports de `src/domain.test.js`:
 `createPiece`, `normalizeState`, `updatePiece`.
 
@@ -284,7 +288,7 @@ Expected: PASS em todos os testes de domínio e backup.
 - [ ] **Step 5: Commit**
 
 ```bash
-git add src/domain.js src/domain.test.js src/lib/backup.test.js
+git add src/domain.js src/domain.test.js src/lib/storage.test.js src/lib/backup.test.js
 git commit -m "feat: modelo de peças, levadas e vínculos da Fase 2"
 ```
 
@@ -693,13 +697,13 @@ Tarefa 3), filtro por `stage` e os seletores acima.
 - cartões com título, compositor, nível, tom, fonte e botão “Adicionar”;
 - botão desabilitado com “Já está no repertório” quando `catalogId` já existe.
 
-`PieceDetailScreen({ piece, sessions, onBack, onUpdate, onDelete, onOpenPiece })`:
+`PieceDetailScreen({ piece, requestConfirm, onBack, onUpdate, onDelete })`:
 - cabeçalho com título/compositor;
 - badges de nível, tom, estágio e fonte;
 - `notation` em `<pre className="whitespace-pre-wrap">` quando existir;
 - link externo com `target="_blank" rel="noreferrer"` quando existir;
 - seletor de estágio e textarea de anotações com botão “Salvar”;
-- botão “Excluir peça” com confirmação via `requestConfirm` passado pelo App.
+- botão “Excluir peça” com confirmação via `requestConfirm`.
 
 No `App.jsx`:
 - importe as três telas e `createPieceFromCatalog`, `updatePiece as
@@ -711,6 +715,7 @@ No `App.jsx`:
   `closePiece`, `addPiece(catalogPiece)` (evita duplicata por `catalogId`),
   `updatePiece(id, changes)`, `deletePiece(piece)` (confirma e remove);
 - `renderScreen` ganha os casos `catalogo`, `repertorio`, `peca`;
+- no caso `peca`, passe `requestConfirm` para `PieceDetailScreen`;
 - `LibraryScreen` passa a listar “Catálogo de peças”, “Meu repertório” e
   “Levadas” (Fase 2), mantendo backing tracks/teoria/aulas na Fase 3.
 
@@ -971,7 +976,7 @@ git commit -m "feat: vínculo de peças e levadas com rotina e sessão"
 - Produces:
   - `getSecondsByPiece(sessions) -> Map<string, number>`
   - `getPieceSeconds(sessions, pieceId) -> number`
-- `ProgressScreen` e `PieceDetailScreen` recebem `pieces`.
+- `ProgressScreen` recebe `pieces`; `PieceDetailScreen` recebe `sessions`.
 
 - [ ] **Step 1: Escrever os testes que falham**
 
@@ -1046,7 +1051,7 @@ Em `ProgressScreen`, adicione uma seção “Tempo por peça”:
 - se não houver dados, não renderiza a seção (ou mostra texto curto).
 
 Em `PieceDetailScreen`, mostre o total da peça com
-`getPieceSeconds(sessions, piece.id)`.
+`getPieceSeconds(sessions, piece.id)`; o `App.jsx` passa `sessions` para a tela.
 
 No `App.jsx`, passe `pieces` para `ProgressScreen`.
 
@@ -1400,21 +1405,25 @@ git commit -m "docs: fecho da Fase 2 — repertório e levadas"
 ## Ordem de execução
 
 ```text
-1 → 2 → 3 → 4 → 5 → 6 → 7
-                 ↘ 8 → 9
-3/8 → 10
-tudo → 11
+1 → 2 → 3 → 8 → 9 → 4 → 5 → 6 → 7 → 10 → 11
 ```
 
 Dependências:
 - Tarefa 2 depende da 1.
-- Tarefas 3 e 4 dependem da 1.
-- Tarefa 5 depende da 4.
-- Tarefa 6 depende de 3, 4 e 8 (levadas para o seletor).
-- Tarefa 7 depende de 6.
+- Tarefa 3 depende da 1.
+- Tarefa 8 é independente (catálogo de levadas) e vem antes da 6 e da 9.
 - Tarefa 9 depende da 8.
+- Tarefa 4 depende de 1 e 3.
+- Tarefa 5 depende da 4.
+- Tarefa 6 depende de 3, 4 e 8.
+- Tarefa 7 depende de 6.
 - Tarefa 10 depende de 3 e 8.
 - Tarefa 11 depende de todas.
+
+> **Ruling de pré-execução:** a Tarefa 6 consome `LEVADA_CATALOG` (Tarefa 8) e a
+> Tarefa 9 depende da 8; por isso a ordem executa 8 → 9 antes de 4 → 5 → 6.
+> A Tarefa 1 também ajusta as asserções de versão em `storage.test.js` para
+> manter a suíte inteira verde antes da migração da Tarefa 2.
 
 ## Critérios de aceite da Fase 2
 

@@ -291,3 +291,30 @@ funciona e o que incomoda, e só então planejar a Fase 2.
 | 3 | `useState`, `useRef`, `useEffect`, `setInterval`, timestamp, persistência |
 | 4 | `reduce`, derivação de estado, datas, ofensiva, agregação, retrocompatibilidade |
 | 5 | Web Audio API, `Blob`, importação validada, responsividade, toast, Git, lint, build |
+
+---
+
+## Planejamento do próximo ciclo (06/11/2026)
+
+**O que mudou:** o roadmap antigo colocava "biblioteca", "teoria" e "MIDI" como
+blocos soltos. O novo plano (`docs/PLANO-DESENVOLVIMENTO.md`) começa por
+**repertório e levadas**, porque é isso que liga a prática diária à música que
+quero tocar.
+
+**Decisões do dia:**
+
+1. O piloto terá duas peças: "Ode à Alegria" (domínio público, com notação
+   embutida) e "Yesterday" (protegida; só metadados, link legal e arquivo
+   pessoal).
+2. Conteúdo protegido não é embutido no app. Nem partitura, nem áudio.
+3. Três levadas completas no piloto: pulsos de semínima, baixo e acorde
+   (oom-pah) e blues básico de 12 compassos.
+4. Cinco exercícios do catálogo atual entram no roteiro do piloto.
+5. O nível é escolhido pelo aluno, não inferido.
+
+**O que aprendi:** a restrição de direitos autorais não atrapalha o produto —
+ela força um modelo mais honesto, em que o app organiza o estudo e o aluno
+traz o material que já tem.
+
+**Próximo passo:** aprovar o plano e transformar a Fase 2 em tarefas
+executáveis (`F2-01` a `F2-09`) no `docs/BACKLOG.md`.

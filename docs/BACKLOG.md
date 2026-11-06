@@ -19,13 +19,15 @@ Uma tarefa só é considerada pronta quando:
 
 ## 2. Fora do escopo da Fase 1
 
-- partituras e backing tracks (Fase 2);
+> A numeração das fases mudou em 06/11/2026. O mapa atual está em
+> `docs/PLANO-DESENVOLVIMENTO.md`.
+
+- partituras e backing tracks (hoje Fases 2 e 3);
 - teoria completa (Fase 3);
-- MIDI (Fase 4);
-- login, nuvem e sincronização (Fase 5);
-- professor (Fase 6);
-- comunidade (Fase 7);
-- upload de vídeo (Fase 5+).
+- MIDI (Fase 6);
+- login, nuvem e sincronização (Fase 7);
+- professor e comunidade (Fase 7);
+- upload de vídeo (fase futura, sem data).
 
 ---
 
@@ -254,7 +256,7 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
 - [x] **F1-03** — navegação mobile (barra inferior) e desktop (barra lateral), com áreas futuras em “em breve”.
 - [x] **F1-04** — primeiro uso com nome e rotina inicial; opção de pular.
 - [x] **F1-05** — lista de rotinas com criar, editar e excluir; estado vazio com opções.
-- [x] **F1-06** — editor de rotina com catálogo de 26 exercícios, busca, filtro por categoria,
+- [x] **F1-06** — editor de rotina com catálogo de 27 exercícios, busca, filtro por categoria,
   minutos ajustáveis, reordenação e exercício livre. Validação de título e exercícios.
 - [x] **F1-07** — duplicar, arquivar/desarquivar e excluir rotinas, com menu de ações por rotina
   e seção separada para as arquivadas.
@@ -328,7 +330,96 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
 ## 6. Próximo passo
 
 **Fase 1 concluída.** O app está demonstrável, com dados reais, backup e
-metrônomo. Antes de planejar a Fase 2, use o app por alguns dias e anote o que
-funciona e o que incomoda. As ideias de partitura, teclado estilo Synthesia,
-MIDI, professor e comunidade continuam guardadas em `docs/IDEIAS-FUTURO.md`
-para depois.
+metrônomo. O próximo ciclo é a **Fase 2 — Repertório e levadas**, detalhada em
+`docs/PLANO-DESENVOLVIMENTO.md`.
+
+Antes de começar, use o app por alguns dias e anote o que funciona e o que
+incomoda. As ideias de partitura, teclado estilo Synthesia, MIDI, professor e
+comunidade continuam guardadas em `docs/IDEIAS-FUTURO.md` para depois.
+
+---
+
+# Fase 2 — Repertório e levadas
+
+> **Aprovada em 06/11/2026.** O passo a passo técnico, com testes e arquivos,
+> está em `docs/superpowers/plans/2026-11-06-repertorio-e-levadas.md`.
+> Cada tarefa abaixo só é marcada quando `npm test`, `npm run lint` e
+> `npm run build` passarem e o roteiro manual em 390 px estiver feito.
+
+## 7. Definição de pronto da Fase 2
+
+- [ ] dados da versão 1 abrem e migram para a versão 2 sem perda;
+- [ ] “Ode à Alegria” e “Yesterday” no repertório, com os três caminhos de
+      conteúdo funcionando;
+- [ ] anexo local de PDF/imagem com limite de 10 MB e aviso de backup;
+- [ ] peça vinculada à rotina e tempo por peça no histórico;
+- [ ] 3 levadas praticáveis com metrônomo no BPM sugerido;
+- [ ] nenhuma rolagem horizontal em 390 px e alvos de 44 px;
+- [ ] backup/importação íntegros;
+- [ ] documentação atualizada (`TELAS.md`, `LICENCAS.md`, `DIARIO.md`).
+
+## 8. Tarefas
+
+- [ ] **F2-01 — Modelo de dados e migração**
+  - `AppState.pieces`, `Settings.level`, `Routine.level/targetMinutes`,
+    `RoutineItem.pieceIds/levadaId`, `PracticeSession.items[].pieceIds`.
+  - `APP_VERSION` para 2; dados antigos continuam válidos.
+  - Backup passa a incluir `pieces`.
+
+- [ ] **F2-02 — Catálogo de peças**
+  - `src/data/pieceCatalog.js` com 10 peças, filtros e busca sem acento.
+  - “Ode à Alegria” (domínio público) e “Yesterday” (link).
+
+- [ ] **F2-03 — Meu repertório**
+  - telas de catálogo, repertório e detalhe;
+  - adicionar, editar estágio/anotações, excluir com confirmação.
+
+- [ ] **F2-04 — Anexo local**
+  - PDF/imagem no IndexedDB, limite de 10 MB;
+  - visualizar e remover dentro do app;
+  - aviso de que o backup JSON não inclui arquivos.
+
+- [ ] **F2-05 — Vínculo com rotina, sessão e tempo por peça**
+  - adicionar peça/levada no editor de rotina;
+  - sessão grava `pieceIds`;
+  - Progresso mostra “Tempo por peça”.
+
+- [ ] **F2-06 — Catálogo de levadas**
+  - `src/data/levadaCatalog.js` com 30 padrões;
+  - 3 completas no piloto.
+
+- [ ] **F2-07 — Prática de levada**
+  - tela de detalhe com mão esquerda, direita e padrão rítmico;
+  - metrônomo no BPM sugerido e contador de repetições;
+  - prática registrada no histórico.
+
+- [ ] **F2-08 — Piloto de conteúdo e licenças**
+  - 2 peças, 3 levadas e 5 exercícios;
+  - `docs/LICENCAS.md` com fonte e licença;
+  - “Yesterday” sem notação embutida.
+
+- [ ] **F2-09 — Qualidade e fecho**
+  - testes, lint e build;
+  - roteiro manual em 390 px, 768 px e desktop;
+  - backup/importação testados;
+  - documentação atualizada.
+
+## 9. Fora da Fase 2
+
+- partitura renderizada (VexFlow/ABCjs);
+- notas caindo estilo Synthesia;
+- vídeos e backing tracks;
+- análise automática de tonalidade;
+- catálogo grande de músicas;
+- IA generativa.
+
+## 10. Riscos da Fase 2
+
+| Risco | Mitigação |
+|---|---|
+| Direitos autorais | Só metadados/link/arquivo pessoal; `LICENCAS.md` |
+| Anexo grande ou tipo errado | Validação antes de gravar; limite de 10 MB |
+| Dados antigos quebrarem | Migração explícita e testes com versão 1 |
+| Backup perder anexos | Aviso visível + download individual |
+| IndexedDB indisponível | Mensagem clara; núcleo continua funcionando |
+| Tela apertada em 390 px | Roteiro manual em três tamanhos |

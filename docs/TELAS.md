@@ -47,11 +47,13 @@ Progresso
  └─ Histórico ──────────────────► Detalhe da sessão
 
 Biblioteca
- ├─ Repertório ─────────────────► Lista de músicas
- │   └─ Música ─────────────────► Partitura / detalhes
- ├─ Backing tracks ─────────────► Player
- ├─ Teoria ─────────────────────► Ciclo das quintas / campos / escalas
- └─ Aulas ──────────────────────► Lista de vídeos / player
+ ├─ Catálogo de peças ───────────► Lista de peças / adicionar ao repertório
+ ├─ Meu repertório ──────────────► Lista de músicas
+ │   └─ Música ─────────────────► Detalhe / anexo local / link legal
+ ├─ Levadas ─────────────────────► Lista de padrões / prática com metrônomo
+ ├─ Backing tracks ──────────────► Player
+ ├─ Teoria ──────────────────────► Ciclo das quintas / campos / escalas
+ └─ Aulas ───────────────────────► Lista de vídeos / player
 
 Mais
  ├─ MIDI (em breve)
@@ -169,41 +171,60 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 
 **Prioridade:** P0 (exportar/importar), P1 (tema).
 
-## 4. Telas — Fase 2 (P1): Biblioteca
+## 4. Telas — Fase 2 (P1): Repertório e levadas
 
-### 4.1 Repertório
+### 4.1 Catálogo de peças
+- lista de peças com título, compositor, gênero, nível, tom e tipo de conteúdo;
+- filtros por gênero, nível e tom; busca por título/compositor;
+- selo “domínio público”, “link externo” ou “arquivo pessoal”;
+- botão **Adicionar ao meu repertório**.
+
+### 4.2 Meu repertório
 - lista de músicas: título, compositor, estágio (aprendendo/polindo/memorizada), última prática;
-- filtros por estágio/tag;
-- botão **+ Música**;
-- detalhe: partitura, BPM, tonalidade, links, anotações, histórico.
+- filtros por estágio;
+- botão **+ Música** (do catálogo ou criada do zero);
+- detalhe: metadados, anexo, link legal, anotações, histórico e tempo dedicado.
 
-### 4.2 Leitor de partitura
-- PDF/imagem em tela cheia;
-- zoom, arrastar, página anterior/próxima;
-- botão “estudar este trecho” (futuro);
-- anotações (futuro);
-- modo escuro.
+### 4.3 Detalhe da peça e anexo local
+- metadados: tom, BPM, compasso, nível, compositor, licença;
+- para obra protegida: link para fonte legal, sem partitura embutida;
+- anexar PDF ou imagem do próprio aparelho (IndexedDB, limite de 10 MB);
+- leitor com zoom, arrastar e página anterior/próxima;
+- aviso visível: o backup JSON não inclui arquivos; download individual.
 
-### 4.3 Backing tracks
+### 4.4 Levadas
+- lista de padrões: nome, estilo, nível, tom, compasso e BPM sugerido;
+- filtros por estilo e nível;
+- detalhe com mão esquerda, mão direita, padrão rítmico em texto e orientação de estudo.
+
+### 4.5 Prática de levada
+- abrir o metrônomo já no BPM sugerido;
+- contador de repetições (“toque 4x seguidas”);
+- registrar a levada como exercício da rotina e o BPM usado na sessão;
+- sem partitura e sem notas caindo nesta fase.
+
+## 5. Telas — Fase 3 (P1/P2): Prática avançada e teoria
+
+### 5.1 Backing tracks
 - lista de faixas: título, BPM, compasso, duração, tags;
 - player: play/pause, volume, loop;
 - metrônomo embutido com BPM sincronizado;
-- botão **+ Faixa** (upload local);
+- botão **+ Faixa** (upload local no IndexedDB);
 - filtros: bateria, playback, click, tonalidade.
 
-### 4.4 Teoria
+### 5.2 Teoria
 - ciclo das quintas clicável (12 tonalidades);
 - campo harmônico maior/menor;
 - escalas e acordes no teclado virtual;
-- quiz (futuro).
+- quiz com explicação e treino de ouvido.
 
-### 4.5 Aulas
+### 5.3 Aulas
 - lista de vídeos (YouTube/Drive);
 - busca e categorias;
 - player embutido;
-- “Adicionar vídeo”: **colar link** ou **enviar arquivo** (upload futuro para Drive).
+- “Adicionar vídeo”: **colar link** (upload fica para fase futura).
 
-## 5. Telas “Em breve” (P2/P3)
+## 6. Telas “Em breve” (P2/P3)
 
 ### 5.1 MIDI
 - tela explicativa;
@@ -218,7 +239,7 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 - tela explicativa: “área do professor, em breve”;
 - sem dados fictícios.
 
-## 6. Componentes reutilizáveis
+## 7. Componentes reutilizáveis
 
 - **Cartão de métrica** (ofensiva, minutos, sessões).
 - **Cartão de rotina**.
@@ -234,7 +255,7 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 
 > **Componente** = uma peça de interface reutilizável (ex.: o mesmo cartão de métrica em telas diferentes). Evita copiar e colar código.
 
-## 7. Regras de experiência (UX)
+## 8. Regras de experiência (UX)
 
 - **Toque confortável:** botões com pelo menos 44×44 px no celular. Auditado em
   390 px (celular), 768 px (tablet) e 844×390 (paisagem), em 04/11/2026:
@@ -254,9 +275,9 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 - **Textos em português claro**, sem jargão.
 - **Acessibilidade:** contraste, foco visível, navegação por teclado no desktop.
 
-## 8. Prioridade das telas
+## 9. Prioridade das telas
 
-| Tela | Fase | Status no app (04/11/2026) |
+| Tela | Fase | Status no app (06/11/2026) |
 |---|---|---|
 | Hoje | P0 | Implementada com dados reais |
 | Praticar | P0 | Lista real com criar, editar, duplicar, arquivar e excluir |
@@ -267,11 +288,15 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 | Detalhe da sessão | P0 | Horário, duração, anotação e tempo por exercício |
 | Configurações | P0 | Nome, exportar/importar backup e apagar dados |
 | Biblioteca | P0 | Menu pronto; conteúdo das áreas em breve |
-| Repertório | P1 | Tela “em breve” |
-| Partitura | P1 | Tela “em breve” |
-| Backing tracks | P1 | Tela “em breve” |
-| Teoria | P1 | Tela “em breve” |
-| Aulas | P1 | Tela “em breve” |
-| MIDI | P2 | Tela “em breve” |
-| Comunidade | P2 | Tela “em breve”, sem dados falsos |
-| Professor | P2 | Tela “em breve”, sem dados falsos |
+| Catálogo de peças | P1 (Fase 2) | Planejada — F2-02 |
+| Meu repertório | P1 (Fase 2) | Planejada — F2-03 |
+| Detalhe da peça / anexo | P1 (Fase 2) | Planejada — F2-04 |
+| Levadas | P1 (Fase 2) | Planejada — F2-06 |
+| Prática de levada | P1 (Fase 2) | Planejada — F2-07 |
+| Backing tracks | P1 (Fase 3) | Tela “em breve” |
+| Teoria | P1 (Fase 3) | Tela “em breve” |
+| Aulas | P1 (Fase 3) | Tela “em breve” |
+| Partitura renderizada | P2 (Fase 5) | Tela “em breve” |
+| MIDI | P2 (Fase 6) | Tela “em breve” |
+| Comunidade | P2 (Fase 7) | Tela “em breve”, sem dados falsos |
+| Professor | P2 (Fase 7) | Tela “em breve”, sem dados falsos |

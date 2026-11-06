@@ -1,7 +1,8 @@
 # 12 Notas — Piano Studio
 ## Mapa Geral do Produto (documento vivo)
 
-> **Status:** revisão 2 — decisões iniciais registradas em 03/11/2026.
+> **Status:** revisão 3 — decisões iniciais em 03/11/2026; roadmap detalhado
+> atualizado em 06/11/2026 (ver `docs/PLANO-DESENVOLVIMENTO.md`).
 > **Objetivo deste documento:** planejar o app inteiro antes de programar, para evitar retrabalho.
 > **Como ler as prioridades:**
 > - **P0 (essencial):** sem isso o app não cumpre o propósito.
@@ -26,8 +27,10 @@
 | 03/11/2026 | **Backing tracks:** não há arquivos ainda. O app terá uma biblioteca inicial de loops livres + upload de faixas pelo usuário. |
 | 03/11/2026 | **MIDI:** fica para fase futura, com tela “em breve”. No futuro: teclado USB e reconhecimento por microfone. |
 | 03/11/2026 | **Vídeo:** o usuário escolhe entre colar link ou enviar arquivo (upload para o Google Drive). Link primeiro; upload depois. |
-| 03/11/2026 | **Backup:** exportar/importar arquivo no P0; nuvem só na Fase 5. |
+| 03/11/2026 | **Backup:** exportar/importar arquivo no P0; nuvem só na Fase 7 (antes chamada Fase 5). |
 | 04/11/2026 | **Rotinas inteligentes (registrado, não implementado):** exercícios virão de um catálogo selecionável (além de texto livre); depois, geração de rotina por tempo/nível e sugestão de exercícios a partir da tonalidade da música. Detalhes em `docs/IDEIAS-FUTURO.md`. |
+| 06/11/2026 | **Prioridade do próximo ciclo: repertório e levadas.** O piloto terá "Ode à Alegria" (domínio público, partitura embutida) e "Yesterday" (metadados + link legal + arquivo pessoal), 3 levadas e 5 exercícios. Detalhes em `docs/PLANO-DESENVOLVIMENTO.md`. |
+| 06/11/2026 | **Conteúdo protegido não é embutido.** Partitura ou áudio de obra com direitos entra só por link ou arquivo pessoal do aluno; arranjos próprios e domínio público podem ser embutidos. |
 
 ## 1. Visão em uma frase
 
@@ -404,70 +407,31 @@ Se houver alunos menores:
 
 **Decisão de design:** mesmo no app pessoal, já modelar `consents` e visibilidade privada, para não ter que refazer tudo.
 
-## 12. Roadmap revisado
+## 12. Roadmap
 
-### Fase 0 — Planejamento (agora)
-- Fechar escopo do app pessoal e prioridades.
-- Definir formatos (partitura, áudio, MIDI) e limites.
-- Desenhar telas e modelo de dados.
-- **Entregável:** este documento aprovado + backlog P0.
+O roadmap detalhado, com fases, etapas, dependências, critérios de aceite e
+decisões em aberto, vive em **`docs/PLANO-DESENVOLVIMENTO.md`**.
 
-### Fase 1 — Núcleo pessoal (P0)
-- Rotinas reais (criar/editar), com catálogo simples de exercícios.
-- Timer salvando sessões no navegador.
-- Painel, ofensiva e gráfico reais.
-- Metrônomo.
-- Anotações.
-- Backup/exportar/importar.
-- **Aprendizado:** estado, persistência, formulários, datas.
+Resumo das fases:
 
-### Fase 2 — Biblioteca pessoal (P1)
-- Repertório e partituras (PDF/imagem/link).
-- Player de backing tracks + metrônomo.
-- Upload local de áudio.
-- Busca/tags.
-- **Aprendizado:** arquivos, IndexedDB, áudio, permissões do navegador.
+| Fase | Nome | Prioridade | Situação |
+|---|---|---|---|
+| 1 | Núcleo pessoal | P0 | **concluída** |
+| 2 | Repertório e levadas | P1 | próxima |
+| 3 | Prática e teoria | P1/P2 | planejada |
+| 4 | Rotinas inteligentes | P1/P2 | planejada |
+| 5 | Visualização musical | P2 | planejada |
+| 6 | MIDI e Synthesia | P2 | planejada |
+| 7 | Nuvem, professor e comunidade | P1/P2 (turma) | planejada |
+| 8 | Polimento e futuro | P2/P3 | planejada |
 
-### Fase 3 — Teoria e treino guiado (P1)
-- Ciclo das quintas completo.
-- Campos harmônicos maior/menor.
-- Escalas/acordes no teclado.
-- Quiz.
-- **Rotinas inteligentes (ver `docs/IDEIAS-FUTURO.md`):** gerador de rotina por tempo e nível;
-  sugestão de exercícios auxiliares a partir da tonalidade da música.
-- **Aprendizado:** lógica musical, visualização, dados.
-
-### Fase 4 — MIDI estilo Synthesia (P2)
-- Ler `.mid`.
-- Teclado + notas caindo.
-- Play/pause/velocidade/loop/mãos.
-- Som de piano.
-- (Depois) teclado MIDI USB.
-- **Aprendizado:** parsing binário, canvas, tempo, áudio.
-
-### Fase 5 — Nuvem e contas (P1 da turma)
-- Supabase: login, banco, RLS.
-- Sincronização.
-- Perfis.
-- **Aprendizado:** banco, autenticação, segurança.
-
-### Fase 6 — Professor (P1)
-- Alunos, atribuições, feedback, aulas.
-- **Aprendizado:** papéis, permissões, relacionamentos.
-
-### Fase 7 — Comunidade fechada (P2)
-- Posts, comentários, curtidas, moderação.
-- LGPD/consentimento.
-- **Aprendizado:** moderação, privacidade, notificações.
-
-### Fase 8 — Polimento (P2)
-- PWA/offline, notificações, domínio, analítica, acessibilidade.
-- **Aprendizado:** deploy, performance, PWA.
-
-### Fase 9 — Futuro (P3)
-- Upload automatizado para YouTube/Drive, IA, pagamentos, agenda, app nativo, MIDI avançado.
-- Análise de partitura em PDF/imagem (OMR) e reconhecimento por microfone — tratados como
-  **pesquisa experimental**, sem promessa de prazo. Ver `docs/IDEIAS-FUTURO.md`.
+> **Por que mudou:** o roadmap antigo tratava "biblioteca pessoal", "teoria" e
+> "MIDI" como blocos isolados. O novo plano coloca **repertório e levadas**
+> primeiro, porque é o que conecta a prática diária à música que o João quer
+> tocar. Teoria e rotinas inteligentes vêm depois, apoiadas nesse conteúdo.
+>
+> **Regra:** cada fase termina com o app funcionando, testado no celular e com
+> backup íntegro. Se não terminar assim, a fase não acabou.
 
 ## 13. Tamanho relativo de cada módulo
 
@@ -487,30 +451,47 @@ Se houver alunos menores:
 
 ## 14. Backlog inicial (épicos)
 
-- **EP-01 Fundação:** Git, organização, deploy, padrões.
-- **EP-02 Prática:** rotinas, timer, sessões, metrônomo, notas.
-- **EP-03 Progresso:** dashboard, ofensiva, gráficos, metas.
-- **EP-04 Teoria:** ciclo, campos, escalas, quiz.
-- **EP-05 Partituras:** repertório, anexos, leitor.
-- **EP-06 Backing tracks:** player, upload local, metrônomo.
-- **EP-07 MIDI:** parser, player visual, loop/mãos.
-- **EP-08 Conta/nuvem:** auth, banco, sync.
-- **EP-09 Professor:** alunos, atribuições, feedback, aulas.
-- **EP-10 Comunidade:** feed, interações, moderação, LGPD.
-- **EP-11 Qualidade:** backup, offline, PWA, acessibilidade, testes.
+> Os épicos continuam válidos como mapa de alto nível. A execução detalhada
+> está em `docs/PLANO-DESENVOLVIMENTO.md` (fases e etapas) e em
+> `docs/BACKLOG.md` (tarefas executáveis).
+
+- **EP-01 Fundação:** Git, organização, deploy, padrões. *(concluído na Fase 1)*
+- **EP-02 Prática:** rotinas, timer, sessões, metrônomo, notas. *(concluído)*
+- **EP-03 Progresso:** dashboard, ofensiva, gráficos, metas. *(concluído)*
+- **EP-04 Repertório:** catálogo de peças, meu repertório, anexos locais, tempo por peça. *(Fase 2)*
+- **EP-05 Levadas:** catálogo de padrões, prática com BPM e repetições. *(Fase 2)*
+- **EP-06 Prática avançada:** metrônomo avançado, backing tracks, áudio local. *(Fase 3)*
+- **EP-07 Teoria:** ciclo, campos, escalas, quiz, treino de ouvido. *(Fase 3)*
+- **EP-08 Rotinas inteligentes:** meus exercícios, nível, gerador e sugestão por tom. *(Fase 4)*
+- **EP-09 Visualização:** partitura, notas caindo, vídeos. *(Fase 5)*
+- **EP-10 MIDI:** parser, player visual, loop/mãos. *(Fase 6)*
+- **EP-11 Conta/nuvem:** auth, banco, sync. *(Fase 7)*
+- **EP-12 Professor:** alunos, atribuições, feedback, aulas. *(Fase 7)*
+- **EP-13 Comunidade:** feed, interações, moderação, LGPD. *(Fase 7)*
+- **EP-14 Qualidade:** backup, offline, PWA, acessibilidade, testes. *(contínuo + Fase 8)*
 
 ## 15. Decisões pendentes
 
-**Já decididas:** partituras PDF/imagem (P1), backing tracks com biblioteca livre + upload (P1), MIDI futuro com tela “em breve” (P2/P3), vídeo com link ou Drive (P1/P2), backup manual no P0 e nuvem na Fase 5.
+**Já decididas:**
 
-Ainda precisamos definir:
+- partituras PDF/imagem (P1) e anexos locais no aparelho;
+- backing tracks com biblioteca livre + upload (Fase 3);
+- MIDI futuro (Fase 6), com tela "em breve" até lá;
+- vídeo por link (sem upload nativo nesta fase);
+- backup manual no P0 e nuvem na Fase 7;
+- prioridade do próximo ciclo: **repertório e levadas**;
+- conteúdo protegido não é embutido (só metadados, link ou arquivo pessoal).
 
-1. **Menores:** a comunidade só será aberta com consentimento dos responsáveis? *(Recomendo que sim.)*
-2. **Identidade:** “12 Notas” é o nome definitivo? Tem logo/cores?
-3. **Domínio:** quer um endereço próprio agora ou usa o link grátis da Vercel?
-4. **Backing tracks iniciais:** quantas faixas/loops quer na primeira biblioteca? *(Sugiro 6–10: 3 bases simples, 3 loops de bateria, 3 metrônomos/click tracks.)*
-5. **Upload de vídeo:** quando chegar a hora, o upload será para o **Google Drive da sua conta** (mais simples) ou para o **YouTube** (mais restrito por cotas)? *(Recomendo Drive primeiro.)*
-6. **Professor:** quando você pretende convidá-lo? Antes da Fase 6 ou só depois de o app pessoal estar estável?
+Ainda precisamos definir (detalhes em `docs/PLANO-DESENVOLVIMENTO.md`, seção 18):
+
+1. **Backup de anexos:** o JSON avisa que não inclui arquivos e oferece download individual? *(Sugiro que sim.)*
+2. **Limite de PDF/imagem:** 10 MB por arquivo e 50 MB no total? *(Sugiro esses valores.)*
+3. **Partitura renderizada:** VexFlow ou ABCjs? *(Decidir com um spike na F5-01, não no chute.)*
+4. **Tamanho do catálogo inicial:** 10 peças e 10 levadas visíveis, com 30 levadas em dados? *(Sugiro esse recorte.)*
+5. **Professor:** convidar depois da Fase 6, com o app pessoal estável? *(Sugiro que sim.)*
+6. **Comunidade e LGPD:** só com consentimento de responsáveis e moderação? *(Sugiro que sim.)*
+7. **Nível:** o aluno escolhe, sem inferência automática? *(Sugiro que sim.)*
+8. **Identidade:** "12 Notas" continua como nome e o link grátis como endereço por enquanto? *(Sugiro que sim.)*
 
 ## 16. O que NÃO fazer agora
 
@@ -551,7 +532,12 @@ Ainda precisamos definir:
 
 ## 18. Próximos passos
 
-1. Responder às decisões pendentes da seção 15.
-2. Aprovar o roadmap revisado.
-3. Transformar a Fase 1 em tarefas pequenas (backlog executável).
-4. Começar pelo item de maior valor e menor risco: **salvar sessões de prática de verdade**.
+1. **Aprovar `docs/PLANO-DESENVOLVIMENTO.md`.** Sem aprovação, a Fase 2 não começa.
+2. Transformar a Fase 2 em tarefas executáveis no `docs/BACKLOG.md` (`F2-01` a `F2-09`).
+3. Começar por **F2-01** (modelo de peças e levadas + migração + testes).
+4. Criar o piloto de conteúdo (**F2-08**) em paralelo à interface: "Ode à Alegria", "Yesterday", 3 levadas e 5 exercícios.
+5. Testar no celular, em 390 px, com o PDF pessoal de "Yesterday".
+6. Registrar o que funcionou e o que travou no `docs/DIARIO.md`.
+
+> A Fase 1 (núcleo pessoal) está concluída e commitada. O foco agora é
+> **repertório e levadas**, não mais a fundação do app.

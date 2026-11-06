@@ -317,6 +317,14 @@ F1-18 → F1-19 → F1-20 → F1-21 → F1-22 → F1-23 → F1-24
 - Nenhuma pendência funcional da Fase 1. O lint mantém um aviso técnico em
   `src/App.jsx` (`react(set-state-in-effect)`), sem impacto no uso.
 
+## Correções depois da Fase 1
+
+- **Volume do metrônomo no celular** — rolar a tela com o dedo sobre o slider
+  podia zerar o volume sem querer. Os sliders de BPM e volume agora usam
+  `touch-action: pan-y`, o volume aparece em percentual e o ícone virou botão
+  de mudo, que restaura o último volume audível. Design e plano em
+  `docs/superpowers/`. Falta confirmar o gesto no Chrome do Android.
+
 ## 6. Próximo passo
 
 **Fase 1 concluída.** O app está demonstrável, com dados reais, backup e

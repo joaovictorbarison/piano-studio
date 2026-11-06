@@ -30,6 +30,7 @@ import {
   clampBpm,
   clampVolume,
   getBeatsPerBar,
+  getNextVolume,
 } from "../lib/metronome.js";
 
 const BPM_PRESETS = [60, 80, 100, 120];
@@ -55,6 +56,7 @@ export function Metronome({ initial = null, onChange = null, className = "" }) {
   const [error, setError] = useState("");
 
   const engineRef = useRef(null);
+  const lastAudibleVolumeRef = useRef(volume > 0 ? volume : 0.8);
   const beatsPerBar = getBeatsPerBar(signature);
 
   /**
@@ -135,6 +137,20 @@ export function Metronome({ initial = null, onChange = null, className = "" }) {
     setBpm((previous) => clampBpm(previous + delta));
   };
 
+  const handleVolumeChange = (nextVolume) => {
+    const clamped = clampVolume(nextVolume);
+    if (clamped > 0) lastAudibleVolumeRef.current = clamped;
+    setVolume(clamped);
+  };
+
+  const toggleMute = () => {
+    setVolume((previous) => {
+      const next = getNextVolume(previous, lastAudibleVolumeRef.current);
+      if (next > 0) lastAudibleVolumeRef.current = next;
+      return next;
+    });
+  };
+
   const VolumeIcon = volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
   return (
@@ -198,7 +214,7 @@ export function Metronome({ initial = null, onChange = null, className = "" }) {
         value={bpm}
         onChange={(event) => setBpm(clampBpm(event.target.value))}
         aria-label="Andamento em BPM"
-        className="mt-2 h-11 w-full cursor-pointer accent-amber-500"
+        className="mt-2 h-11 w-full cursor-pointer touch-pan-y accent-amber-500"
       />
 
       <div className="flex flex-wrap gap-1.5">
@@ -254,7 +270,24 @@ export function Metronome({ initial = null, onChange = null, className = "" }) {
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
               Volume
             </p>
-            <VolumeIcon className="h-3.5 w-3.5 text-slate-500" />
+            <div className="flex items-center gap-1">
+              <span className="font-mono text-[11px] font-semibold text-slate-400">
+                {Math.round(volume * 100)}%
+              </span>
+              <button
+                type="button"
+                onClick={toggleMute}
+                aria-label={
+                  volume > 0
+                    ? "Silenciar metrônomo"
+                    : "Ativar som do metrônomo"
+                }
+                aria-pressed={volume === 0}
+                className="grid min-h-11 min-w-11 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-800/60 hover:text-slate-200"
+              >
+                <VolumeIcon className="h-4 w-4" />
+              </button>
+            </div>
           </div>
           <input
             type="range"
@@ -262,9 +295,11 @@ export function Metronome({ initial = null, onChange = null, className = "" }) {
             max={100}
             step={5}
             value={Math.round(volume * 100)}
-            onChange={(event) => setVolume(Number(event.target.value) / 100)}
+            onChange={(event) =>
+              handleVolumeChange(Number(event.target.value) / 100)
+            }
             aria-label="Volume do metrônomo"
-            className="mt-1.5 h-11 w-full cursor-pointer accent-amber-500"
+            className="mt-1.5 h-11 w-full cursor-pointer touch-pan-y accent-amber-500"
           />
         </div>
       </div>

@@ -46,7 +46,7 @@ function createMemoryStorage(initial = {}) {
 test("loadState sem nada salvo devolve estado vazio", () => {
   const state = loadState(createMemoryStorage());
 
-  assert.equal(state.version, 1);
+  assert.equal(state.version, 2);
   assert.deepEqual(state.routines, []);
   assert.deepEqual(state.sessions, []);
 });
@@ -111,7 +111,7 @@ test("dados de uma versão mais nova são recusados sem sobrescrever o original"
 
   const state = loadState(storage);
 
-  assert.equal(state.version, 1);
+  assert.equal(state.version, 2);
   assert.equal(storage.raw(CORRUPT_STORAGE_KEY), raw);
 });
 

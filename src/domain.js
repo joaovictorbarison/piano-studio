@@ -37,7 +37,29 @@ import {
  * Por que isso existe? Porque um dia o formato pode mudar. Guardar a versão
  * permite que uma versão nova do app saiba ler dados antigos sem quebrar.
  */
-export const APP_VERSION = 1;
+export const APP_VERSION = 2;
+
+/** Níveis de experiência escolhidos pelo aluno (nunca inferidos). */
+export const LEVELS = [
+  { id: "iniciante", label: "Iniciante" },
+  { id: "basico", label: "Básico" },
+  { id: "intermediario", label: "Intermediário" },
+  { id: "avancado", label: "Avançado" },
+];
+
+/** De onde vem o conteúdo de uma peça. */
+export const PIECE_SOURCES = [
+  { id: "public-domain", label: "Domínio público" },
+  { id: "link", label: "Link externo" },
+  { id: "user-file", label: "Arquivo pessoal" },
+];
+
+/** Estágio de estudo de uma peça. */
+export const PIECE_STAGES = [
+  { id: "aprendendo", label: "Aprendendo" },
+  { id: "polindo", label: "Polindo" },
+  { id: "memorizada", label: "Memorizada" },
+];
 
 /**
  * "Ficha" de um exercício dentro de uma rotina.
@@ -49,6 +71,8 @@ export const APP_VERSION = 1;
  * @property {string} notes    Observações livres (pode ficar vazia).
  * @property {string|null} exerciseId  Vínculo com o catálogo (null = digitado à mão).
  * @property {string|null} category    Categoria do exercício, quando conhecida.
+ * @property {string[]} pieceIds       Peças do repertório ligadas a este exercício.
+ * @property {string|null} levadaId    Levada do catálogo, quando for uma levada.
  */
 
 /**
@@ -60,6 +84,8 @@ export const APP_VERSION = 1;
  * @property {string} description        Descrição opcional.
  * @property {RoutineItem[]} items       Lista ordenada de exercícios.
  * @property {boolean} archived          Rotina arquivada não aparece na lista principal.
+ * @property {string|null} level         Nível alvo da rotina (opcional).
+ * @property {number|null} targetMinutes Duração planejada em minutos (opcional).
  * @property {string} createdAt          Data de criação em formato ISO.
  * @property {string} updatedAt          Data da última alteração em formato ISO.
  */
@@ -76,7 +102,7 @@ export const APP_VERSION = 1;
  * @property {string} endedAt            Fim em formato ISO.
  * @property {number} minutes            Duração em minutos (mínimo 1).
  * @property {string[]} completedItems   Nomes dos exercícios concluídos (formato antigo).
- * @property {Array<{name: string, seconds: number, completed: boolean}>} items
+ * @property {Array<{name: string, seconds: number, completed: boolean, pieceIds: string[]}>} items
  *           Detalhe por exercício (formato novo; vazio em sessões antigas).
  * @property {{ bpm: number, signature: string, volume: number }|null} metronome
  *           Ajustes usados no metrônomo (null quando ele não foi usado).
@@ -91,17 +117,48 @@ export const APP_VERSION = 1;
  * @property {string} userName   Nome exibido no app.
  * @property {"dark"|"light"|"system"} theme  Tema visual.
  * @property {boolean} onboardingDone  Se o primeiro uso já foi concluído.
+ * @property {string|null} level  Nível escolhido pelo aluno.
  * @property {string} createdAt  Data de criação em formato ISO.
+ */
+
+/**
+ * "Ficha" de uma peça do repertório pessoal.
+ *
+ * `catalogId` aponta para o catálogo de origem (quando veio de lá). O resto é
+ * um snapshot: mudar o catálogo no futuro não altera a peça já salva.
+ *
+ * @typedef {Object} Piece
+ * @property {string} id
+ * @property {string|null} catalogId
+ * @property {string} title
+ * @property {string} composer
+ * @property {string} genre
+ * @property {string|null} level
+ * @property {string} key
+ * @property {number|null} bpm
+ * @property {string} timeSignature
+ * @property {"public-domain"|"link"|"user-file"} source
+ * @property {string} externalUrl
+ * @property {string} externalLabel
+ * @property {string} license
+ * @property {"aprendendo"|"polindo"|"memorizada"} stage
+ * @property {string} notes
+ * @property {string} notation
+ * @property {string} description
+ * @property {{ id: string, name: string, type: string, size: number }|null} attachment
+ * @property {string} createdAt
+ * @property {string} updatedAt
  */
 
 /**
  * Estado completo do app: tudo o que precisa ser salvo.
  *
  * @typedef {Object} AppState
- * @property {number} version             Versão do formato (hoje: 1).
+ * @property {number} version             Versão do formato (hoje: 2).
  * @property {Settings} settings          Configurações.
  * @property {Routine[]} routines         Todas as rotinas.
  * @property {PracticeSession[]} sessions Todas as sessões concluídas.
+ * @property {Piece[]} pieces             Repertório pessoal de peças.
  * @property {string} updatedAt           Última gravação em formato ISO.
  */
 
@@ -141,6 +198,104 @@ export function toDateKey(date = new Date()) {
 }
 
 /**
+ * Devolve o nível válido ou `null`.
+ *
+ * Campo opcional: peças e rotinas antigas não têm nível e continuam válidas.
+ *
+ * @param {unknown} value
+ * @returns {string|null}
+ */
+export function normalizeLevel(value) {
+  const id = String(value ?? "").trim();
+  return LEVELS.some((level) => level.id === id) ? id : null;
+}
+
+/**
+ * Normaliza os metadados de um anexo.
+ *
+ * O arquivo em si fica no IndexedDB; aqui guardamos só o suficiente para
+ * localizá-lo e mostrar nome/tamanho na tela.
+ *
+ * @param {unknown} input
+ * @returns {{ id: string, name: string, type: string, size: number }|null}
+ */
+function normalizeAttachment(input) {
+  if (!input || typeof input !== "object") return null;
+
+  const id = String(input.id ?? "").trim();
+  if (!id) return null;
+
+  const size = Number(input.size);
+
+  return {
+    id,
+    name: String(input.name ?? "Arquivo").trim() || "Arquivo",
+    type: String(input.type ?? ""),
+    size: Number.isFinite(size) && size > 0 ? Math.round(size) : 0,
+  };
+}
+
+/**
+ * Cria uma peça do repertório com valores seguros.
+ *
+ * @param {Partial<Piece>} [input]
+ * @returns {Piece}
+ */
+export function createPiece(input = {}) {
+  const now = new Date().toISOString();
+  const bpm = Number(input.bpm);
+  const timeSignature = TIME_SIGNATURES.some(
+    (entry) => entry.id === input.timeSignature,
+  )
+    ? input.timeSignature
+    : DEFAULT_TIME_SIGNATURE;
+
+  return {
+    id: input.id || createId("pec"),
+    catalogId: input.catalogId ? String(input.catalogId) : null,
+    title: String(input.title ?? "").trim() || "Nova peça",
+    composer: String(input.composer ?? "").trim(),
+    genre: String(input.genre ?? "").trim(),
+    level: normalizeLevel(input.level),
+    key: String(input.key ?? "").trim(),
+    bpm: Number.isFinite(bpm) && bpm > 0 ? Math.round(bpm) : null,
+    timeSignature,
+    source: PIECE_SOURCES.some((entry) => entry.id === input.source)
+      ? input.source
+      : "user-file",
+    externalUrl: String(input.externalUrl ?? "").trim(),
+    externalLabel: String(input.externalLabel ?? "").trim(),
+    license: String(input.license ?? "").trim(),
+    stage: PIECE_STAGES.some((entry) => entry.id === input.stage)
+      ? input.stage
+      : "aprendendo",
+    notes: String(input.notes ?? "").trim(),
+    notation: String(input.notation ?? "").trim(),
+    description: String(input.description ?? "").trim(),
+    attachment: normalizeAttachment(input.attachment),
+    createdAt: input.createdAt || now,
+    updatedAt: input.updatedAt || now,
+  };
+}
+
+/**
+ * Atualiza uma peça sem perder identidade nem data de criação.
+ *
+ * @param {Piece} piece
+ * @param {Partial<Piece>} changes
+ * @returns {Piece}
+ */
+export function updatePiece(piece, changes = {}) {
+  return createPiece({
+    ...piece,
+    ...changes,
+    id: piece.id,
+    createdAt: piece.createdAt,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+/**
  * Cria um exercício com valores seguros.
  *
  * `exerciseId` e `category` são opcionais de propósito: exercícios digitados
@@ -159,6 +314,10 @@ export function createRoutineItem(input = {}) {
     notes: String(input.notes ?? "").trim(),
     exerciseId: input.exerciseId ? String(input.exerciseId) : null,
     category: input.category ? String(input.category) : null,
+    pieceIds: Array.isArray(input.pieceIds)
+      ? input.pieceIds.map((id) => String(id)).filter(Boolean)
+      : [],
+    levadaId: input.levadaId ? String(input.levadaId) : null,
   };
 }
 
@@ -171,6 +330,7 @@ export function createRoutineItem(input = {}) {
 export function createRoutine(input = {}) {
   const now = new Date().toISOString();
   const items = Array.isArray(input.items) ? input.items : [];
+  const targetMinutes = Number(input.targetMinutes);
 
   return {
     id: input.id || createId("rot"),
@@ -178,6 +338,11 @@ export function createRoutine(input = {}) {
     description: String(input.description ?? "").trim(),
     items: items.map((item) => createRoutineItem(item)),
     archived: Boolean(input.archived),
+    level: normalizeLevel(input.level),
+    targetMinutes:
+      Number.isFinite(targetMinutes) && targetMinutes > 0
+        ? Math.round(targetMinutes)
+        : null,
     createdAt: input.createdAt || now,
     updatedAt: input.updatedAt || now,
   };
@@ -225,8 +390,12 @@ export function duplicateRoutine(routine) {
       notes: item.notes,
       exerciseId: item.exerciseId,
       category: item.category,
+      pieceIds: item.pieceIds,
+      levadaId: item.levadaId,
     })),
     archived: false,
+    level: routine.level,
+    targetMinutes: routine.targetMinutes,
     createdAt: now,
     updatedAt: now,
   });
@@ -270,7 +439,7 @@ export function validateRoutineDraft(draft = {}) {
  * lista quando o aluno avança de fato.
  *
  * @param {unknown} input
- * @returns {{ name: string, seconds: number, completed: boolean }|null}
+ * @returns {{ name: string, seconds: number, completed: boolean, pieceIds: string[] }|null}
  */
 function normalizeSessionItem(input) {
   if (!input || typeof input !== "object") return null;
@@ -284,6 +453,9 @@ function normalizeSessionItem(input) {
     name,
     seconds: Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds) : 0,
     completed: input.completed !== false,
+    pieceIds: Array.isArray(input.pieceIds)
+      ? input.pieceIds.map((id) => String(id)).filter(Boolean)
+      : [],
   };
 }
 
@@ -361,7 +533,7 @@ export function createPracticeSession(input = {}) {
  * `seconds: null` para a tela poder dizer "tempo não registrado".
  *
  * @param {PracticeSession|null|undefined} session
- * @returns {Array<{ name: string, seconds: number|null, completed: boolean }>}
+ * @returns {Array<{ name: string, seconds: number|null, completed: boolean, pieceIds: string[] }>}
  */
 export function getSessionItems(session) {
   if (Array.isArray(session?.items) && session.items.length > 0) {
@@ -369,6 +541,9 @@ export function getSessionItems(session) {
       name: String(item.name ?? ""),
       seconds: Number.isFinite(Number(item.seconds)) ? Number(item.seconds) : null,
       completed: item.completed !== false,
+      pieceIds: Array.isArray(item.pieceIds)
+        ? item.pieceIds.map((id) => String(id)).filter(Boolean)
+        : [],
     }));
   }
 
@@ -377,6 +552,7 @@ export function getSessionItems(session) {
     name: String(name),
     seconds: null,
     completed: true,
+    pieceIds: [],
   }));
 }
 
@@ -429,6 +605,7 @@ export function createSettings(input = {}) {
     userName: String(input.userName ?? "").trim(),
     theme,
     onboardingDone: Boolean(input.onboardingDone),
+    level: normalizeLevel(input.level),
     createdAt: input.createdAt || new Date().toISOString(),
   };
 }
@@ -444,6 +621,7 @@ export function createEmptyState() {
     settings: createSettings(),
     routines: [],
     sessions: [],
+    pieces: [],
     updatedAt: new Date().toISOString(),
   };
 }
@@ -476,6 +654,21 @@ export function isValidState(value) {
   if (!Number.isInteger(value.version) || value.version < 1) return false;
   if (!value.settings || typeof value.settings !== "object") return false;
   if (!Array.isArray(value.routines) || !Array.isArray(value.sessions)) return false;
+
+  // `pieces` é opcional: dados da versão 1 não têm esse campo e continuam válidos.
+  if (value.pieces !== undefined) {
+    if (!Array.isArray(value.pieces)) return false;
+
+    const piecesOk = value.pieces.every(
+      (piece) =>
+        piece &&
+        typeof piece === "object" &&
+        typeof piece.id === "string" &&
+        typeof piece.title === "string",
+    );
+
+    if (!piecesOk) return false;
+  }
 
   const routinesOk = value.routines.every((routine) => {
     if (!routine || typeof routine !== "object") return false;
@@ -521,6 +714,7 @@ export function normalizeState(state) {
     settings: createSettings(state.settings ?? {}),
     routines: (state.routines ?? []).map((routine) => createRoutine(routine)),
     sessions: (state.sessions ?? []).map((session) => createPracticeSession(session)),
+    pieces: (state.pieces ?? []).map((piece) => createPiece(piece)),
     updatedAt: state.updatedAt || new Date().toISOString(),
   };
 }

@@ -49,7 +49,7 @@ test("createBackupPayload inclui rotinas, sessões e configurações", () => {
   assert.equal(payload.data.routines.length, 1);
   assert.equal(payload.data.sessions.length, 1);
   assert.deepEqual(payload.data.sessions[0].items, [
-    { name: "Escala", seconds: 600, completed: true },
+    { name: "Escala", seconds: 600, completed: true, pieceIds: [] },
   ]);
 });
 

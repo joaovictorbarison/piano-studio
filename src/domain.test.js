@@ -5,6 +5,7 @@ import {
   APP_VERSION,
   calculateRoutineMinutes,
   createEmptyState,
+  createPiece,
   createPracticeSession,
   createRoutine,
   createRoutineItem,
@@ -12,12 +13,14 @@ import {
   getLastSessionMetronome,
   getSessionItems,
   isValidState,
+  normalizeState,
   toDateKey,
+  updatePiece,
   updateRoutine,
   validateRoutineDraft,
 } from "./domain.js";
 
-test("createEmptyState começa na versão 1 e sem dados", () => {
+test("createEmptyState começa na versão 2 e sem dados", () => {
   const state = createEmptyState();
 
   assert.equal(state.version, APP_VERSION);
@@ -76,6 +79,7 @@ test("createPracticeSession guarda o tempo por exercício", () => {
     name: "Escala",
     seconds: 240,
     completed: true,
+    pieceIds: [],
   });
   assert.equal(session.items[1].completed, false);
   // Item sem nome é descartado; item sem tempo vira 0, nunca negativo.
@@ -167,7 +171,7 @@ test("getSessionItems lê o formato novo", () => {
   });
 
   assert.deepEqual(getSessionItems(session), [
-    { name: "Escala", seconds: 120, completed: true },
+    { name: "Escala", seconds: 120, completed: true, pieceIds: [] },
   ]);
 });
 
@@ -179,8 +183,8 @@ test("getSessionItems usa completedItems quando a sessão é antiga", () => {
   };
 
   assert.deepEqual(getSessionItems(session), [
-    { name: "Improviso", seconds: null, completed: true },
-    { name: "Intervalos", seconds: null, completed: true },
+    { name: "Improviso", seconds: null, completed: true, pieceIds: [] },
+    { name: "Intervalos", seconds: null, completed: true, pieceIds: [] },
   ]);
 });
 
@@ -325,4 +329,136 @@ test("validateRoutineDraft recusa exercício sem nome e total zero", () => {
 
   assert.ok(noName.some((message) => message.includes("nome")));
   assert.ok(zeroTotal.some((message) => message.includes("duração")));
+});
+
+test("createPiece normaliza campos e usa padrões seguros", () => {
+  const piece = createPiece({
+    title: "  Ode à Alegria ",
+    composer: "Beethoven",
+    source: "public-domain",
+    level: "iniciante",
+    stage: "polindo",
+    bpm: "100",
+    timeSignature: "4/4",
+  });
+
+  assert.equal(piece.title, "Ode à Alegria");
+  assert.equal(piece.level, "iniciante");
+  assert.equal(piece.stage, "polindo");
+  assert.equal(piece.bpm, 100);
+  assert.equal(piece.source, "public-domain");
+  assert.equal(piece.attachment, null);
+  assert.ok(piece.id.startsWith("pec_"));
+});
+
+test("createPiece recusa fonte, nível e estágio desconhecidos", () => {
+  const piece = createPiece({
+    title: "Peça",
+    source: "internet",
+    level: "expert",
+    stage: "terminada",
+    bpm: -10,
+  });
+
+  assert.equal(piece.source, "user-file");
+  assert.equal(piece.level, null);
+  assert.equal(piece.stage, "aprendendo");
+  assert.equal(piece.bpm, null);
+});
+
+test("updatePiece mantém id e data de criação", () => {
+  const piece = createPiece({
+    title: "Peça",
+    createdAt: "2026-01-01T00:00:00.000Z",
+  });
+  const updated = updatePiece(piece, { stage: "memorizada", notes: "ok" });
+
+  assert.equal(updated.id, piece.id);
+  assert.equal(updated.createdAt, piece.createdAt);
+  assert.equal(updated.stage, "memorizada");
+  assert.equal(updated.notes, "ok");
+});
+
+test("rotina guarda nível, meta, peça e levada", () => {
+  const item = createRoutineItem({
+    name: "Ode à Alegria",
+    pieceIds: ["pec_1"],
+    levadaId: "levada-01",
+  });
+  const routine = createRoutine({
+    title: "Repertório",
+    level: "basico",
+    targetMinutes: 30,
+    items: [item],
+  });
+
+  assert.deepEqual(item.pieceIds, ["pec_1"]);
+  assert.equal(item.levadaId, "levada-01");
+  assert.equal(routine.level, "basico");
+  assert.equal(routine.targetMinutes, 30);
+});
+
+test("duplicateRoutine copia vínculos e configuração", () => {
+  const original = createRoutine({
+    title: "Original",
+    level: "iniciante",
+    targetMinutes: 20,
+    items: [{ name: "Peça", pieceIds: ["pec_1"], levadaId: "levada-02" }],
+  });
+  const copy = duplicateRoutine(original);
+
+  assert.deepEqual(copy.items[0].pieceIds, ["pec_1"]);
+  assert.equal(copy.items[0].levadaId, "levada-02");
+  assert.equal(copy.level, "iniciante");
+  assert.equal(copy.targetMinutes, 20);
+});
+
+test("sessão guarda pieceIds por exercício", () => {
+  const session = createPracticeSession({
+    minutes: 5,
+    items: [
+      {
+        name: "Ode à Alegria",
+        seconds: 120,
+        completed: true,
+        pieceIds: ["pec_1"],
+      },
+    ],
+  });
+
+  assert.deepEqual(session.items[0].pieceIds, ["pec_1"]);
+  assert.deepEqual(getSessionItems(session)[0].pieceIds, ["pec_1"]);
+});
+
+test("estado vazio começa com pieces e nível nulo", () => {
+  const state = createEmptyState();
+
+  assert.deepEqual(state.pieces, []);
+  assert.equal(state.settings.level, null);
+});
+
+test("estado antigo sem pieces continua válido e normaliza para a versão 2", () => {
+  const old = {
+    version: 1,
+    settings: { userName: "João" },
+    routines: [],
+    sessions: [],
+  };
+
+  assert.equal(isValidState(old), true);
+  const normalized = normalizeState(old);
+  assert.equal(normalized.version, 2);
+  assert.deepEqual(normalized.pieces, []);
+});
+
+test("isValidState recusa peças malformadas", () => {
+  const state = {
+    version: 2,
+    settings: {},
+    routines: [],
+    sessions: [],
+    pieces: [{ title: "Sem id" }],
+  };
+
+  assert.equal(isValidState(state), false);
 });

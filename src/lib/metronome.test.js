@@ -32,8 +32,10 @@ test("clampVolume mantém o volume entre 0 e 1", () => {
 test("getNextVolume silencia e restaura o último volume audível", () => {
   assert.equal(getNextVolume(0.8, 0.8), 0);
   assert.equal(getNextVolume(0, 0.6), 0.6);
+  assert.equal(getNextVolume(0), 0.8);
   assert.equal(getNextVolume(0, 0), 0.8);
   assert.equal(getNextVolume(0, -1), 0.8);
+  assert.equal(getNextVolume(0, 1.5), 1);
 });
 
 test("getBeatsPerBar lê o compasso escolhido", () => {

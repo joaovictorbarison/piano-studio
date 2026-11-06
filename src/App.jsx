@@ -26,6 +26,7 @@ import {
   createEmptyState,
   createPracticeSession,
   createRoutine,
+  createRoutineItem,
   duplicateRoutine,
   getLastSessionMetronome,
   updateRoutine,
@@ -34,6 +35,8 @@ import { clearState, loadState, saveState } from "./lib/storage.js";
 import { downloadBackup, parseBackupFile } from "./lib/backup.js";
 import { AboutScreen } from "./screens/AboutScreen.jsx";
 import { HomeScreen } from "./screens/HomeScreen.jsx";
+import { LevadasScreen } from "./screens/LevadasScreen.jsx";
+import { LevadaPracticeScreen } from "./screens/LevadaPracticeScreen.jsx";
 import { LibraryScreen } from "./screens/LibraryScreen.jsx";
 import { MoreScreen } from "./screens/MoreScreen.jsx";
 import { OnboardingScreen } from "./screens/OnboardingScreen.jsx";
@@ -66,6 +69,8 @@ const SCREEN_TO_TAB = {
   "sessao-detalhe": "progresso",
   biblioteca: "biblioteca",
   repertorio: "biblioteca",
+  levadas: "biblioteca",
+  levada: "biblioteca",
   backing: "biblioteca",
   teoria: "biblioteca",
   aulas: "biblioteca",
@@ -122,6 +127,7 @@ export default function App() {
   const [editingRoutine, setEditingRoutine] = useState(null);
   const [viewingRoutine, setViewingRoutine] = useState(null);
   const [viewingSession, setViewingSession] = useState(null);
+  const [viewingLevada, setViewingLevada] = useState(null);
   const [toast, setToast] = useState(null);
   const [saveError, setSaveError] = useState("");
   const [confirmRequest, setConfirmRequest] = useState(null);
@@ -173,6 +179,7 @@ export default function App() {
     if (nextScreen !== "editor") setEditingRoutine(null);
     if (nextScreen !== "rotina") setViewingRoutine(null);
     if (nextScreen !== "sessao-detalhe") setViewingSession(null);
+    if (nextScreen !== "levada") setViewingLevada(null);
     setScreen(nextScreen);
     window.scrollTo(0, 0);
   };
@@ -327,6 +334,53 @@ export default function App() {
   const startFreePractice = () => {
     setSessionRoutine({ id: null, title: "Prática livre", items: [] });
     setSessionMetronome(getLastSessionMetronome(state.sessions, null));
+    setViewingRoutine(null);
+    setViewingSession(null);
+    setScreen("sessao");
+    window.scrollTo(0, 0);
+  };
+
+  const openLevada = (levada) => {
+    setViewingLevada(levada);
+    setScreen("levada");
+    window.scrollTo(0, 0);
+  };
+
+  const closeLevada = () => {
+    setViewingLevada(null);
+    setScreen("levadas");
+    window.scrollTo(0, 0);
+  };
+
+  /**
+   * Abre a sessão de prática já com a levada como exercício.
+   *
+   * O BPM vem do metrônomo ajustado na tela de detalhe (ou do mínimo sugerido)
+   * e fica salvo na sessão, para o histórico saber o andamento usado.
+   */
+  const startLevadaPractice = (levada, options = {}) => {
+    const repetitions = Number(options.repetitions) || 4;
+    const bpm = Number(options.bpm) || levada.bpmMin;
+
+    setSessionRoutine({
+      id: null,
+      title: `Levada · ${levada.name}`,
+      items: [
+        createRoutineItem({
+          name: levada.name,
+          minutes: levada.suggestedMinutes,
+          notes: `${levada.description} Toque ${repetitions}x seguidas.`,
+          category: "tecnica",
+          levadaId: levada.id,
+        }),
+      ],
+    });
+    setSessionMetronome({
+      bpm,
+      signature: options.signature || levada.timeSignature,
+      volume: Number(options.volume) || 0.6,
+    });
+    setViewingLevada(null);
     setViewingRoutine(null);
     setViewingSession(null);
     setScreen("sessao");
@@ -677,6 +731,24 @@ export default function App() {
 
       case "biblioteca":
         return <LibraryScreen onNavigate={navigate} />;
+
+      case "levadas":
+        return (
+          <LevadasScreen
+            onOpenLevada={openLevada}
+            onBack={() => navigate("biblioteca")}
+          />
+        );
+
+      case "levada":
+        return viewingLevada ? (
+          <LevadaPracticeScreen
+            key={viewingLevada.id}
+            levada={viewingLevada}
+            onBack={closeLevada}
+            onStartPractice={startLevadaPractice}
+          />
+        ) : null;
 
       case "mais":
         return (

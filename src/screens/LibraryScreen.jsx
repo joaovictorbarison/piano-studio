@@ -1,6 +1,6 @@
 /**
- * Tela "Biblioteca": porta de entrada para repertório, backing tracks,
- * teoria e aulas. Nesta fase, todas as áreas explicam o que virá.
+ * Tela "Biblioteca": porta de entrada para catálogo de peças, repertório,
+ * levadas, backing tracks, teoria e aulas.
  */
 
 import {
@@ -8,6 +8,7 @@ import {
   ChevronRight,
   Disc3,
   FileText,
+  ListMusic,
   Video,
 } from "lucide-react";
 
@@ -22,11 +23,18 @@ const LIBRARY_ITEMS = [
     phase: "Fase 2",
   },
   {
+    id: "levadas",
+    title: "Levadas",
+    description: "Padrões rítmicos de pop, blues, bossa e jazz para praticar.",
+    icon: ListMusic,
+    phase: "Fase 2",
+  },
+  {
     id: "backing",
     title: "Backing tracks",
     description: "Bases, loops de bateria e click tracks com BPM.",
     icon: Disc3,
-    phase: "Fase 2",
+    phase: "Fase 3",
   },
   {
     id: "teoria",
@@ -84,11 +92,11 @@ export function LibraryScreen({ onNavigate }) {
 
       <Card className="mt-4 border-dashed">
         <p className="text-sm font-semibold text-slate-300">
-          Por que tudo está “em breve”?
+          Cada área entra em uma fase
         </p>
         <p className="mt-1 text-xs leading-relaxed text-slate-500">
-          O núcleo pessoal (rotinas, sessões e progresso) vem primeiro. Cada
-          área entra em uma fase, com licenças e privacidade resolvidas antes.
+          Repertório e levadas estão chegando agora. Backing tracks, teoria e
+          aulas vêm depois, com licenças e privacidade resolvidas antes.
         </p>
       </Card>
     </div>

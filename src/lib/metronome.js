@@ -63,6 +63,24 @@ export function clampVolume(value) {
 }
 
 /**
+ * Decide o próximo volume ao tocar no botão de mudo.
+ *
+ * Se houver som, silencia (0). Se estiver mudo, volta ao último volume
+ * audível — ou 80% quando não existe memória válida.
+ *
+ * @param {number} currentVolume
+ * @param {number} [lastAudibleVolume=0.8]
+ * @returns {number}
+ */
+export function getNextVolume(currentVolume, lastAudibleVolume = 0.8) {
+  const current = clampVolume(currentVolume);
+  if (current > 0) return 0;
+
+  const restored = clampVolume(lastAudibleVolume);
+  return restored > 0 ? restored : 0.8;
+}
+
+/**
  * Quantos tempos tem o compasso escolhido.
  *
  * @param {string} signatureId

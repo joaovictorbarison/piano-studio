@@ -9,6 +9,7 @@ import {
   clampBpm,
   clampVolume,
   getBeatsPerBar,
+  getNextVolume,
   secondsPerBeat,
 } from "./metronome.js";
 
@@ -26,6 +27,13 @@ test("clampVolume mantém o volume entre 0 e 1", () => {
   assert.equal(clampVolume(-1), 0);
   assert.equal(clampVolume(2), 1);
   assert.equal(clampVolume("0.25"), 0.25);
+});
+
+test("getNextVolume silencia e restaura o último volume audível", () => {
+  assert.equal(getNextVolume(0.8, 0.8), 0);
+  assert.equal(getNextVolume(0, 0.6), 0.6);
+  assert.equal(getNextVolume(0, 0), 0.8);
+  assert.equal(getNextVolume(0, -1), 0.8);
 });
 
 test("getBeatsPerBar lê o compasso escolhido", () => {

@@ -146,15 +146,22 @@ export function clearState(storage = getDefaultStorage()) {
 /**
  * Converte dados de versões antigas para o formato atual.
  *
- * Hoje só existe a versão 1, então a função apenas completa campos que
- * faltarem. Quando a versão 2 existir, a conversão entra aqui — e os dados
- * antigos do usuário continuam funcionando.
+ * Versão 1 → 2:
+ * - cria a lista `pieces` (repertório), que antes não existia;
+ * - cada item de rotina ganha `pieceIds` e `levadaId`;
+ * - as configurações ganham `level`.
+ *
+ * `normalizeState` preenche os campos que faltarem sem apagar o que já existe.
+ * Por isso os dados antigos do usuário continuam funcionando.
  *
  * @param {import("../domain.js").AppState} state
  * @returns {import("../domain.js").AppState}
  */
 export function migrateState(state) {
-  return normalizeState(state);
+  return normalizeState({
+    ...state,
+    pieces: state.pieces ?? [],
+  });
 }
 
 /**

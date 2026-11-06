@@ -81,6 +81,47 @@ test("saveState e loadState preservam os dados", () => {
   assert.equal(loaded.sessions[0].note, "Bom treino");
 });
 
+test("loadState migra dados da versão 1 para a versão 2", () => {
+  const oldState = {
+    version: 1,
+    settings: { userName: "João", theme: "dark", onboardingDone: true },
+    routines: [
+      {
+        id: "rot_1",
+        title: "Rotina antiga",
+        description: "",
+        items: [
+          {
+            id: "item_1",
+            name: "Escala",
+            minutes: 5,
+            notes: "",
+            exerciseId: null,
+            category: null,
+          },
+        ],
+        archived: false,
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+      },
+    ],
+    sessions: [],
+    updatedAt: "2026-01-01T00:00:00.000Z",
+  };
+  const storage = createMemoryStorage({
+    [STORAGE_KEY]: JSON.stringify(oldState),
+  });
+
+  const state = loadState(storage);
+
+  assert.equal(state.version, 2);
+  assert.deepEqual(state.pieces, []);
+  assert.equal(state.routines[0].title, "Rotina antiga");
+  assert.deepEqual(state.routines[0].items[0].pieceIds, []);
+  assert.equal(state.routines[0].items[0].levadaId, null);
+  assert.equal(state.settings.level, null);
+});
+
 test("JSON corrompido não quebra o app e fica guardado como cópia", () => {
   const raw = "{isto não é json";
   const storage = createMemoryStorage({ [STORAGE_KEY]: raw });

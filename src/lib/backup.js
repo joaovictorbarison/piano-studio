@@ -13,11 +13,14 @@
  *   "type": "backup",
  *   "appVersion": 1,
  *   "exportedAt": "2026-11-04T...",
- *   "data": { "version", "settings", "routines", "sessions", "updatedAt" }
+ *   "data": { "version", "settings", "routines", "sessions", "pieces", "updatedAt" }
  * }
  *
  * O campo `data` é o estado completo. A "capa" (app/type/exportedAt) serve
  * para reconhecer o arquivo e mostrar informações sem abrir o conteúdo.
+ *
+ * Importante: o backup guarda só os metadados dos anexos. O arquivo em si
+ * (PDF/imagem) fica no IndexedDB e **não** entra no JSON.
  */
 
 import { APP_VERSION, isValidState, normalizeState } from "../domain.js";
@@ -53,6 +56,7 @@ export function createBackupPayload(state, exportedAt = new Date()) {
       settings: state.settings,
       routines: state.routines,
       sessions: state.sessions,
+      pieces: state.pieces ?? [],
       updatedAt: state.updatedAt,
     },
   };
@@ -70,7 +74,7 @@ export function createBackupPayload(state, exportedAt = new Date()) {
  *
  * @param {string} text
  * @returns
- *   | { ok: true, state: import("../domain.js").AppState, routines: number, sessions: number, exportedAt: string|null }
+ *   | { ok: true, state: import("../domain.js").AppState, routines: number, sessions: number, pieces: number, exportedAt: string|null }
  *   | { ok: false, error: string }
  */
 export function parseBackupFile(text) {
@@ -111,6 +115,7 @@ export function parseBackupFile(text) {
     state,
     routines: state.routines.length,
     sessions: state.sessions.length,
+    pieces: state.pieces.length,
     exportedAt: typeof parsed?.exportedAt === "string" ? parsed.exportedAt : null,
   };
 }

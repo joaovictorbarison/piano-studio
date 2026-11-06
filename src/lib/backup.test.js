@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   APP_VERSION,
   createEmptyState,
+  createPiece,
   createPracticeSession,
   createRoutine,
 } from "../domain.js";
@@ -107,4 +108,49 @@ test("buildBackupFileName usa dia e hora locais", () => {
   const name = buildBackupFileName(new Date(2026, 10, 4, 9, 5));
 
   assert.equal(name, "12-notas-backup-2026-11-04-0905.json");
+});
+
+test("createBackupPayload inclui peças e não inclui blobs", () => {
+  const state = sampleState();
+  state.pieces.push(
+    createPiece({
+      title: "Ode à Alegria",
+      source: "public-domain",
+      attachment: {
+        id: "att_1",
+        name: "ode.pdf",
+        type: "application/pdf",
+        size: 1000,
+      },
+    }),
+  );
+
+  const payload = createBackupPayload(state);
+
+  assert.equal(payload.data.pieces.length, 1);
+  assert.equal(payload.data.pieces[0].title, "Ode à Alegria");
+  assert.equal(payload.data.pieces[0].attachment.id, "att_1");
+  assert.equal("blob" in payload.data.pieces[0].attachment, false);
+});
+
+test("parseBackupFile conta peças e aceita backup antigo sem pieces", () => {
+  const state = sampleState();
+  const current = parseBackupFile(JSON.stringify(createBackupPayload(state)));
+  assert.equal(current.pieces, 0);
+
+  state.pieces.push(createPiece({ title: "Peça" }));
+  const withPiece = parseBackupFile(JSON.stringify(createBackupPayload(state)));
+  assert.equal(withPiece.pieces, 1);
+  assert.equal(withPiece.state.pieces[0].title, "Peça");
+
+  const old = {
+    version: 1,
+    settings: state.settings,
+    routines: state.routines,
+    sessions: state.sessions,
+    updatedAt: state.updatedAt,
+  };
+  const legacy = parseBackupFile(JSON.stringify(old));
+  assert.equal(legacy.ok, true);
+  assert.equal(legacy.pieces, 0);
 });

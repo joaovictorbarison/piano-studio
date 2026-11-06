@@ -1,0 +1,65 @@
+/**
+ * Ajudas do repertório pessoal (F2-03).
+ *
+ * O repertório é a lista `state.pieces`. Estas funções só leem e filtram —
+ * nada é salvo aqui.
+ */
+
+import { normalizePieceSearch } from "../data/pieceCatalog.js";
+
+/**
+ * Filtra as peças do repertório por busca e estágio.
+ *
+ * A busca olha título e compositor, sem diferenciar acento ou maiúscula.
+ *
+ * @param {import("../domain.js").Piece[]} pieces
+ * @param {{ query?: string, stage?: string }} [filters]
+ * @returns {import("../domain.js").Piece[]}
+ */
+export function filterRepertoire(pieces, filters = {}) {
+  const list = Array.isArray(pieces) ? pieces : [];
+  const query = normalizePieceSearch(filters.query);
+  const stage = String(filters.stage ?? "").trim();
+
+  return list.filter((piece) => {
+    if (stage && piece.stage !== stage) return false;
+    if (!query) return true;
+
+    const haystack = normalizePieceSearch(
+      `${piece.title} ${piece.composer}`,
+    );
+
+    return haystack.includes(query);
+  });
+}
+
+/**
+ * Busca uma peça pelo id.
+ *
+ * @param {import("../domain.js").Piece[]} pieces
+ * @param {string} id
+ * @returns {import("../domain.js").Piece|null}
+ */
+export function getPieceById(pieces, id) {
+  const list = Array.isArray(pieces) ? pieces : [];
+  return list.find((piece) => piece.id === id) ?? null;
+}
+
+/**
+ * Devolve o título da peça.
+ *
+ * Quando a peça foi excluída, usa o nome que ficou gravado no item da rotina
+ * ou da sessão. Sem esse nome, devolve um aviso legível.
+ *
+ * @param {import("../domain.js").Piece[]} pieces
+ * @param {string} id
+ * @param {string} [fallback]
+ * @returns {string}
+ */
+export function getPieceTitle(pieces, id, fallback = "Peça removida") {
+  const piece = getPieceById(pieces, id);
+  if (piece) return piece.title;
+
+  const name = String(fallback ?? "").trim();
+  return name || "Peça removida";
+}

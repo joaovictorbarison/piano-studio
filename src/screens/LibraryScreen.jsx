@@ -9,6 +9,7 @@ import {
   Disc3,
   FileText,
   ListMusic,
+  Music,
   Video,
 } from "lucide-react";
 
@@ -16,10 +17,17 @@ import { Badge, Card, PageHeader } from "../components/ui.jsx";
 
 const LIBRARY_ITEMS = [
   {
-    id: "repertorio",
-    title: "Repertório",
-    description: "Músicas em estudo, partituras e estágio de aprendizado.",
+    id: "catalogo",
+    title: "Catálogo de peças",
+    description: "Peças de domínio público e links para fontes legais.",
     icon: FileText,
+    phase: "Fase 2",
+  },
+  {
+    id: "repertorio",
+    title: "Meu repertório",
+    description: "Músicas em estudo, estágio e anotações.",
+    icon: Music,
     phase: "Fase 2",
   },
   {

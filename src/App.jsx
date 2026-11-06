@@ -29,8 +29,10 @@ import {
   createRoutineItem,
   duplicateRoutine,
   getLastSessionMetronome,
+  updatePiece as updatePieceModel,
   updateRoutine,
 } from "./domain.js";
+import { createPieceFromCatalog } from "./data/pieceCatalog.js";
 import { clearState, loadState, saveState } from "./lib/storage.js";
 import { downloadBackup, parseBackupFile } from "./lib/backup.js";
 import { AboutScreen } from "./screens/AboutScreen.jsx";
@@ -40,8 +42,11 @@ import { LevadaPracticeScreen } from "./screens/LevadaPracticeScreen.jsx";
 import { LibraryScreen } from "./screens/LibraryScreen.jsx";
 import { MoreScreen } from "./screens/MoreScreen.jsx";
 import { OnboardingScreen } from "./screens/OnboardingScreen.jsx";
+import { PieceCatalogScreen } from "./screens/PieceCatalogScreen.jsx";
+import { PieceDetailScreen } from "./screens/PieceDetailScreen.jsx";
 import { PracticeScreen } from "./screens/PracticeScreen.jsx";
 import { ProgressScreen } from "./screens/ProgressScreen.jsx";
+import { RepertoireScreen } from "./screens/RepertoireScreen.jsx";
 import { RoutineDetailScreen } from "./screens/RoutineDetailScreen.jsx";
 import { RoutineEditorScreen } from "./screens/RoutineEditorScreen.jsx";
 import { SessionDetailScreen } from "./screens/SessionDetailScreen.jsx";
@@ -68,7 +73,9 @@ const SCREEN_TO_TAB = {
   progresso: "progresso",
   "sessao-detalhe": "progresso",
   biblioteca: "biblioteca",
+  catalogo: "biblioteca",
   repertorio: "biblioteca",
+  peca: "biblioteca",
   levadas: "biblioteca",
   levada: "biblioteca",
   backing: "biblioteca",
@@ -128,6 +135,7 @@ export default function App() {
   const [viewingRoutine, setViewingRoutine] = useState(null);
   const [viewingSession, setViewingSession] = useState(null);
   const [viewingLevada, setViewingLevada] = useState(null);
+  const [viewingPiece, setViewingPiece] = useState(null);
   const [toast, setToast] = useState(null);
   const [saveError, setSaveError] = useState("");
   const [confirmRequest, setConfirmRequest] = useState(null);
@@ -180,6 +188,7 @@ export default function App() {
     if (nextScreen !== "rotina") setViewingRoutine(null);
     if (nextScreen !== "sessao-detalhe") setViewingSession(null);
     if (nextScreen !== "levada") setViewingLevada(null);
+    if (nextScreen !== "peca") setViewingPiece(null);
     setScreen(nextScreen);
     window.scrollTo(0, 0);
   };
@@ -384,6 +393,99 @@ export default function App() {
     setViewingRoutine(null);
     setViewingSession(null);
     setScreen("sessao");
+    window.scrollTo(0, 0);
+  };
+
+  const openCatalog = () => {
+    setScreen("catalogo");
+    window.scrollTo(0, 0);
+  };
+
+  const openRepertoire = () => {
+    setViewingPiece(null);
+    setScreen("repertorio");
+    window.scrollTo(0, 0);
+  };
+
+  const openPiece = (piece) => {
+    setViewingPiece(piece);
+    setScreen("peca");
+    window.scrollTo(0, 0);
+  };
+
+  const closePiece = () => {
+    setViewingPiece(null);
+    setScreen("repertorio");
+    window.scrollTo(0, 0);
+  };
+
+  /**
+   * Adiciona uma peça do catálogo ao repertório pessoal.
+   *
+   * Evita duplicata pelo `catalogId`: a mesma peça do catálogo só entra uma vez.
+   */
+  const addPiece = (catalogPiece) => {
+    const alreadyAdded = state.pieces.some(
+      (piece) => piece.catalogId === catalogPiece.id,
+    );
+
+    if (alreadyAdded) {
+      setToast({
+        type: "info",
+        title: "Peça já adicionada",
+        message: `"${catalogPiece.title}" já está no seu repertório.`,
+      });
+      return;
+    }
+
+    const piece = createPieceFromCatalog(catalogPiece);
+
+    setState((previous) => ({
+      ...previous,
+      pieces: [...previous.pieces, piece],
+    }));
+    setToast({
+      type: "success",
+      title: "Peça adicionada",
+      message: `"${piece.title}" entrou no seu repertório.`,
+    });
+  };
+
+  const updatePieceDetails = (id, changes) => {
+    const current =
+      state.pieces.find((piece) => piece.id === id) ?? viewingPiece;
+    if (!current) return;
+
+    const updated = updatePieceModel(current, changes);
+
+    setState((previous) => ({
+      ...previous,
+      pieces: previous.pieces.map((piece) =>
+        piece.id === id ? updated : piece,
+      ),
+    }));
+    setViewingPiece((previous) =>
+      previous?.id === id ? updated : previous,
+    );
+    setToast({
+      type: "success",
+      title: "Peça atualizada",
+      message: "O estágio e as anotações foram salvos.",
+    });
+  };
+
+  const deletePiece = (piece) => {
+    setState((previous) => ({
+      ...previous,
+      pieces: previous.pieces.filter((item) => item.id !== piece.id),
+    }));
+    setViewingPiece(null);
+    setScreen("repertorio");
+    setToast({
+      type: "success",
+      title: "Peça excluída",
+      message: "As rotinas e sessões antigas continuam no histórico.",
+    });
     window.scrollTo(0, 0);
   };
 
@@ -731,6 +833,37 @@ export default function App() {
 
       case "biblioteca":
         return <LibraryScreen onNavigate={navigate} />;
+
+      case "catalogo":
+        return (
+          <PieceCatalogScreen
+            pieces={state.pieces}
+            onAddPiece={addPiece}
+            onBack={openRepertoire}
+          />
+        );
+
+      case "repertorio":
+        return (
+          <RepertoireScreen
+            pieces={state.pieces}
+            onOpenPiece={openPiece}
+            onOpenCatalog={openCatalog}
+            onBack={() => navigate("biblioteca")}
+          />
+        );
+
+      case "peca":
+        return viewingPiece ? (
+          <PieceDetailScreen
+            key={viewingPiece.id}
+            piece={viewingPiece}
+            requestConfirm={requestConfirm}
+            onBack={closePiece}
+            onUpdate={updatePieceDetails}
+            onDelete={deletePiece}
+          />
+        ) : null;
 
       case "levadas":
         return (

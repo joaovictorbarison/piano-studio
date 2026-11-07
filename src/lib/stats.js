@@ -192,6 +192,46 @@ export function getLastSession(sessions) {
 }
 
 /**
+ * Soma o tempo de prática por peça.
+ *
+ * Um exercício pode estar ligado a mais de uma peça (ex.: um trecho que
+ * junta duas músicas). Nesse caso o tempo conta para cada peça ligada — é o
+ * que o aluno espera ao ver "tempo nesta peça".
+ *
+ * Sessões antigas não têm `items` com `pieceIds` e são ignoradas sem erro.
+ *
+ * @param {import("../domain.js").PracticeSession[]} sessions
+ * @returns {Map<string, number>} segundos por id de peça
+ */
+export function getSecondsByPiece(sessions) {
+  const totals = new Map();
+
+  (Array.isArray(sessions) ? sessions : []).forEach((session) => {
+    (Array.isArray(session.items) ? session.items : []).forEach((item) => {
+      const seconds = Number(item.seconds);
+      if (!Number.isFinite(seconds) || seconds <= 0) return;
+
+      (Array.isArray(item.pieceIds) ? item.pieceIds : []).forEach((pieceId) => {
+        totals.set(pieceId, (totals.get(pieceId) ?? 0) + seconds);
+      });
+    });
+  });
+
+  return totals;
+}
+
+/**
+ * Devolve o tempo total de uma peça em segundos.
+ *
+ * @param {import("../domain.js").PracticeSession[]} sessions
+ * @param {string} pieceId
+ * @returns {number}
+ */
+export function getPieceSeconds(sessions, pieceId) {
+  return getSecondsByPiece(sessions).get(pieceId) ?? 0;
+}
+
+/**
  * Formata minutos de um jeito amigável.
  *
  * @param {number} minutes

@@ -843,6 +843,7 @@ export default function App() {
         return (
           <ProgressScreen
             sessions={state.sessions}
+            pieces={state.pieces}
             onNavigate={navigate}
             onOpenSession={openSessionDetail}
           />
@@ -885,6 +886,7 @@ export default function App() {
           <PieceDetailScreen
             key={viewingPiece.id}
             piece={viewingPiece}
+            sessions={state.sessions}
             requestConfirm={requestConfirm}
             onBack={closePiece}
             onUpdate={updatePieceDetails}

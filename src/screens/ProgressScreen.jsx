@@ -30,6 +30,8 @@ import {
   calculateBestStreak,
   calculateStreak,
   formatMinutes,
+  formatSeconds,
+  getSecondsByPiece,
   getTotalMinutes,
   getWeekData,
 } from "../lib/stats.js";
@@ -70,7 +72,7 @@ function countItems(session) {
   return Array.isArray(session.completedItems) ? session.completedItems.length : 0;
 }
 
-export function ProgressScreen({ sessions, onNavigate, onOpenSession }) {
+export function ProgressScreen({ sessions, pieces = [], onNavigate, onOpenSession }) {
   const [period, setPeriod] = useState("all");
 
   const sortedSessions = [...sessions].sort((a, b) => {
@@ -88,6 +90,23 @@ export function ProgressScreen({ sessions, onNavigate, onOpenSession }) {
   const totalMinutes = getTotalMinutes(sessions);
   const streak = calculateStreak(sessions);
   const bestStreak = calculateBestStreak(sessions);
+
+  /**
+   * Cruza o tempo somado por peça com o repertório atual.
+   *
+   * Peças excluídas não aparecem aqui: o histórico delas continua legível na
+   * sessão, mas não faz sentido listar uma peça que já saiu do repertório.
+   */
+  const pieceTotals = [...getSecondsByPiece(sessions).entries()]
+    .map(([pieceId, seconds]) => {
+      const piece = pieces.find((entry) => entry.id === pieceId);
+      return piece ? { id: pieceId, title: piece.title, seconds } : null;
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.seconds - a.seconds)
+    .slice(0, 5);
+
+  const maxPieceSeconds = pieceTotals[0]?.seconds ?? 0;
 
   return (
     <div>
@@ -136,6 +155,57 @@ export function ProgressScreen({ sessions, onNavigate, onOpenSession }) {
         </div>
         <WeeklyChart data={weekData} />
       </Card>
+
+      {pieceTotals.length > 0 && (
+        <Card className="mt-4">
+          <div className="mb-3 flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-bold text-slate-100">
+                Tempo por peça
+              </h2>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Onde o seu estudo do repertório foi investido
+              </p>
+            </div>
+            <Badge tone="slate">
+              {pieceTotals.length === 1
+                ? "1 peça"
+                : `${pieceTotals.length} peças`}
+            </Badge>
+          </div>
+
+          <ul className="space-y-3">
+            {pieceTotals.map((piece) => (
+              <li key={piece.id} className="flex items-center gap-3">
+                <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-300">
+                  <Music className="h-3.5 w-3.5" />
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-slate-200">
+                    {piece.title}
+                  </p>
+                  <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-800">
+                    <div
+                      className="h-full rounded-full bg-amber-400"
+                      style={{
+                        width: `${Math.max(
+                          6,
+                          Math.round((piece.seconds / maxPieceSeconds) * 100),
+                        )}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <span className="shrink-0 text-xs font-semibold text-slate-300">
+                  {formatSeconds(piece.seconds)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <div className="mt-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">

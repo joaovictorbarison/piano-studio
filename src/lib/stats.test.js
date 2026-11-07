@@ -8,6 +8,8 @@ import {
   formatMinutes,
   formatSeconds,
   getLastSession,
+  getPieceSeconds,
+  getSecondsByPiece,
   getWeekData,
   getWeekMinutes,
 } from "./stats.js";
@@ -100,4 +102,29 @@ test("formatMinutes troca para horas a partir de 60 minutos", () => {
   assert.equal(formatMinutes(59), "59 min");
   assert.equal(formatMinutes(60), "1,0 h");
   assert.equal(formatMinutes(90), "1,5 h");
+});
+
+test("getSecondsByPiece soma o tempo por peça e ignora sessões antigas", () => {
+  const sessions = [
+    {
+      items: [
+        { name: "Ode", seconds: 120, pieceIds: ["pec_1"] },
+        { name: "Ode + Elise", seconds: 60, pieceIds: ["pec_1", "pec_2"] },
+      ],
+    },
+    {
+      items: [
+        { name: "Elise", seconds: 90, pieceIds: ["pec_2"] },
+        { name: "Escala", seconds: 300 },
+      ],
+    },
+    { completedItems: ["Ode"] },
+  ];
+
+  const totals = getSecondsByPiece(sessions);
+
+  assert.equal(totals.get("pec_1"), 180);
+  assert.equal(totals.get("pec_2"), 150);
+  assert.equal(getPieceSeconds(sessions, "pec_1"), 180);
+  assert.equal(getPieceSeconds(sessions, "pec_x"), 0);
 });

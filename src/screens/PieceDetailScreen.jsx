@@ -32,6 +32,7 @@ import {
   loadAttachment,
   saveAttachment,
 } from "../lib/attachments.js";
+import { formatSeconds, getPieceSeconds } from "../lib/stats.js";
 
 const LEVEL_LABELS = Object.fromEntries(
   LEVELS.map((level) => [level.id, level.label]),
@@ -70,6 +71,7 @@ function attachmentTypeLabel(type) {
 
 export function PieceDetailScreen({
   piece,
+  sessions = [],
   requestConfirm,
   onBack,
   onUpdate,
@@ -77,6 +79,8 @@ export function PieceDetailScreen({
 }) {
   const [stage, setStage] = useState(piece.stage);
   const [notes, setNotes] = useState(piece.notes);
+
+  const practiceSeconds = getPieceSeconds(sessions, piece.id);
 
   const fileInputRef = useRef(null);
   const attachmentUrlRef = useRef("");
@@ -235,6 +239,11 @@ export function PieceDetailScreen({
         {piece.key ? <Badge>{piece.key}</Badge> : null}
         {piece.timeSignature ? <Badge>{piece.timeSignature}</Badge> : null}
         {piece.bpm ? <Badge>{piece.bpm} BPM</Badge> : null}
+        {practiceSeconds > 0 ? (
+          <Badge tone="green">
+            Tempo nesta peça: {formatSeconds(practiceSeconds)}
+          </Badge>
+        ) : null}
         <Badge tone={SOURCE_TONES[piece.source] ?? "slate"}>
           {SOURCE_LABELS[piece.source] ?? piece.source}
         </Badge>

@@ -1427,12 +1427,12 @@ Dependências:
 
 ## Critérios de aceite da Fase 2
 
-- [ ] Consigo adicionar “Ode à Alegria” e “Yesterday” ao meu repertório.
-- [ ] Consigo anexar meu PDF de “Yesterday” e abrir dentro do app.
-- [ ] Consigo vincular uma peça a um bloco de rotina.
-- [ ] Ao concluir a sessão, o tempo por peça aparece no histórico.
-- [ ] Consigo praticar as 3 levadas com o metrônomo no BPM sugerido.
-- [ ] Dados antigos continuam abrindo sem erro.
-- [ ] O backup avisa que arquivos não estão incluídos.
-- [ ] Nenhuma rolagem horizontal em 390 px.
-- [ ] Todos os alvos de toque têm pelo menos 44 px.
+- [x] Consigo adicionar “Ode à Alegria” e “Yesterday” ao meu repertório.
+- [x] Consigo anexar meu PDF de “Yesterday” e abrir dentro do app.
+- [x] Consigo vincular uma peça a um bloco de rotina.
+- [x] Ao concluir a sessão, o tempo por peça aparece no histórico.
+- [x] Consigo praticar as 3 levadas com o metrônomo no BPM sugerido.
+- [x] Dados antigos continuam abrindo sem erro.
+- [x] O backup avisa que arquivos não estão incluídos.
+- [x] Nenhuma rolagem horizontal em 390 px.
+- [x] Todos os alvos de toque têm pelo menos 44 px.

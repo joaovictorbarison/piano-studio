@@ -282,6 +282,88 @@ funciona e o que incomoda, e só então planejar a Fase 2.
 
 ---
 
+## Sprint 6 — Repertório, levadas e anexos locais
+
+**O que construí:** catálogo de 10 peças, meu repertório, anexo local de
+PDF/imagem, catálogo de 30 levadas, prática de levada com metrônomo, vínculo
+entre peça, rotina e sessão, e tempo por peça no Progresso.
+
+### O que funcionou
+
+- Separar o catálogo (somente leitura) da peça pessoal. Ao adicionar, o app cria
+  uma cópia com id novo; mudanças futuras no catálogo não alteram o histórico.
+- Tratar direitos autorais como regra de produto: domínio público pode ter
+  notação em texto; obra protegida entra só como metadados, link legal e arquivo
+  pessoal.
+- Migrar a versão 1 para a versão 2 com teste de backup antigo, em vez de
+  confiar que “provavelmente vai funcionar”.
+- Guardar anexos no IndexedDB e deixar o backup JSON só com os metadados.
+
+### O que travou
+
+- O `runTransaction` do IndexedDB devolvia o pedido (`IDBRequest`) em vez do
+  registro lido. O `URL.createObjectURL` recebia um objeto errado e o arquivo
+  não abria. A correção foi desembrulhar `request.result`.
+- A peça excluída e adicionada de novo ganha outro id. Sessões antigas apontam
+  para o id antigo e não aparecem em “Tempo por peça” — comportamento correto,
+  mas que confundiu no teste manual.
+- A árvore de acessibilidade do navegador de teste não expõe o conteúdo de
+  `main`; foi preciso ler `document.body.innerText` e clicar por texto.
+
+### O que aprendi
+
+- **IndexedDB:** é o cofre do navegador para arquivos binários. O `localStorage`
+  não serve para um PDF de vários megabytes.
+- **Transação assíncrona:** abrir o banco, executar e fechar leva tempo. Por isso
+  as funções de anexo devolvem `Promise` e a tela precisa de estado de “abrindo”.
+- **`File` e `DataTransfer`:** ajudam a testar upload sem depender do seletor de
+  arquivos do sistema.
+- **Direitos autorais:** a restrição não atrapalha o produto; ela deixa o modelo
+  mais honesto. O app organiza o estudo, e o aluno traz o material que já tem.
+- **Vínculo por id:** guardar o id da peça no item da rotina e no resultado da
+  sessão é o que permite somar o tempo depois, sem duplicar nomes.
+- **Fallback e aviso:** quando o IndexedDB não está disponível, o núcleo do app
+  continua funcionando; só o anexo fica indisponível, com mensagem clara.
+
+### Como isso aparece no app
+
+A Biblioteca ganhou catálogo, repertório e levadas. Uma peça pode ser vinculada
+a um bloco da rotina; ao terminar a sessão, o Progresso mostra “Tempo por peça”
+e o detalhe da peça mostra o tempo acumulado. O backup avisa que arquivos
+anexados não entram no JSON.
+
+**Próximo passo:** Fase 3 — prática e teoria.
+
+---
+
+## Fechamento da Fase 2
+
+**O que ficou pronto:** repertório pessoal com três caminhos de conteúdo,
+anexos locais, catálogo de levadas e tempo por peça no histórico.
+
+**O que aprendi de mais importante:**
+
+1. Modelo de dados claro continua sendo a base de tudo.
+2. Direitos autorais se resolvem no desenho, não no improviso.
+3. Arquivos grandes pedem armazenamento próprio e aviso de backup.
+4. Um vínculo por id vale mais do que repetir nomes em textos.
+5. Testar com dados antigos revela problemas que o estado novo esconde.
+6. O roteiro manual em 390 px, 768 px e desktop pega o que o teste unitário não vê.
+
+**Dúvidas que ainda quero explorar:**
+
+- Como será a partitura renderizada sem perder a leveza do app?
+- Vale a pena importar MIDI ou começar por backing tracks?
+- Como o professor vai acompanhar o repertório sem transformar o app em rede social?
+
+**Ideias guardadas para depois:** partitura renderizada, notas caindo, backing
+tracks, teoria e comunidade continuam em `docs/IDEIAS-FUTURO.md`.
+
+**Próximo passo do projeto:** Fase 3 — prática e teoria, começando por backing
+tracks e exercícios guiados.
+
+---
+
 ## Resumo dos conceitos por sprint
 
 | Sprint | Conceitos principais |
@@ -291,6 +373,7 @@ funciona e o que incomoda, e só então planejar a Fase 2.
 | 3 | `useState`, `useRef`, `useEffect`, `setInterval`, timestamp, persistência |
 | 4 | `reduce`, derivação de estado, datas, ofensiva, agregação, retrocompatibilidade |
 | 5 | Web Audio API, `Blob`, importação validada, responsividade, toast, Git, lint, build |
+| 6 | Migração de dados, catálogo somente leitura, IndexedDB, `Promise`/transação, licenças, vínculo por `id` |
 
 ---
 

@@ -59,12 +59,20 @@ Já existe e está commitado:
 - responsividade, estados vazios, confirmações e testes;
 - 60 testes automatizados passando.
 
+**Fase 2 — Repertório e levadas: concluída em 07/11/2026.**
+
+O app agora tem catálogo de peças, repertório pessoal, anexos locais em
+IndexedDB, catálogo de 30 levadas, prática de levada com metrônomo, vínculo de
+peças com rotina e sessão, e tempo por peça no Progresso. A migração da versão 1
+para a versão 2 é testada, e o backup avisa que arquivos não entram no JSON.
+O detalhamento está em `docs/superpowers/plans/2026-11-06-repertorio-e-levadas.md`.
+
 **Limites atuais que este plano resolve:**
 
 | Limite | Consequência | Fase que resolve |
 |---|---|---|
-| Rotina não aponta para uma música | O tempo de repertório não responde "quanto estudei desta peça?" | 2 |
-| Não há catálogo de peças nem levadas | O aluno continua digitando tudo | 2 |
+| Rotina não aponta para uma música | Resolvido na Fase 2: tempo por peça no histórico | — |
+| Não há catálogo de peças nem levadas | Resolvido na Fase 2: catálogos prontos | — |
 | Não há nível no perfil | O gerador não sabe distribuir o tempo | 4 |
 | Teoria é só uma lista | Falta prática e feedback | 3 |
 | Exercício é só texto | Falta partitura e visualização | 5 |
@@ -117,7 +125,7 @@ PDFs, imagens e áudios do aluno ficam no **IndexedDB** do navegador, não no
 | Fase | Nome | Prioridade | Tamanho | Depende de |
 |---|---|---|---|---|
 | 1 | Núcleo pessoal | P0 | — | concluída |
-| 2 | Repertório e levadas | P1 | M | Fase 1 |
+| 2 | Repertório e levadas | P1 | M | concluída |
 | 3 | Prática e teoria | P1/P2 | M/G | Fase 2 |
 | 4 | Rotinas inteligentes | P1/P2 | M | Fases 2 e 3 |
 | 5 | Visualização musical | P2 | G | Fases 2 e 3 |
@@ -128,6 +136,10 @@ PDFs, imagens e áudios do aluno ficam no **IndexedDB** do navegador, não no
 ---
 
 ## 6. Fase 2 — Repertório e levadas
+
+> **Concluída em 07/11/2026.** As etapas F2-01 a F2-09 estão marcadas no
+> `docs/BACKLOG.md`, e o registro de execução está em
+> `docs/superpowers/plans/2026-11-06-repertorio-e-levadas.md`.
 
 **Objetivo:** trazer música real para dentro da rotina e validar os três caminhos
 de conteúdo com um piloto pequeno.
@@ -272,6 +284,8 @@ Routine
 ---
 
 ## 7. Fase 3 — Prática e teoria
+
+> **Próxima fase.** Começa depois do fecho da Fase 2.
 
 **Objetivo:** melhorar as ferramentas de prática e criar a base de teoria,
 quiz e treino de ouvido.
@@ -626,14 +640,15 @@ lendo o que já está salvo.
 
 ## 19. Próximos passos
 
-1. **Plano aprovado em 06/11/2026.** A Fase 2 pode começar.
-2. Executar o plano de implementação
+1. **Fase 2 concluída em 07/11/2026.** Repertório, levadas, anexos e tempo por
+   peça estão implementados e testados.
+2. O plano executado está em
    `docs/superpowers/plans/2026-11-06-repertorio-e-levadas.md`
    (tarefas F2-01 a F2-09).
-3. Começar por `F2-01` (modelo + migração + testes).
-4. Criar o piloto de conteúdo (`F2-08`) em paralelo à interface.
-5. Testar no Samsung, em 390 px, com o PDF pessoal de "Yesterday".
-6. Registrar o que funcionou e o que travou no `docs/DIARIO.md`.
+3. **Próxima fase:** Fase 3 — prática e teoria, começando por backing tracks e
+   exercícios guiados.
+4. Repetir o roteiro manual no Samsung, em 390 px, antes de publicar.
+5. Registrar o que funcionou e o que travou no `docs/DIARIO.md`.
 
 > **Regra de ouro do plano:** cada fase termina com o app funcionando, testado
 > no celular e com backup íntegro. Se não terminar assim, a fase não acabou.

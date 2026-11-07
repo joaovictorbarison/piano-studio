@@ -277,7 +277,7 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 
 ## 9. Prioridade das telas
 
-| Tela | Fase | Status no app (06/11/2026) |
+| Tela | Fase | Status no app (07/11/2026) |
 |---|---|---|
 | Hoje | P0 | Implementada com dados reais |
 | Praticar | P0 | Lista real com criar, editar, duplicar, arquivar e excluir |
@@ -287,12 +287,12 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 | Progresso | P0 | Métricas, gráfico, histórico com filtro de período |
 | Detalhe da sessão | P0 | Horário, duração, anotação e tempo por exercício |
 | Configurações | P0 | Nome, exportar/importar backup e apagar dados |
-| Biblioteca | P0 | Menu pronto; conteúdo das áreas em breve |
-| Catálogo de peças | P1 (Fase 2) | Planejada — F2-02 |
-| Meu repertório | P1 (Fase 2) | Planejada — F2-03 |
-| Detalhe da peça / anexo | P1 (Fase 2) | Planejada — F2-04 |
-| Levadas | P1 (Fase 2) | Planejada — F2-06 |
-| Prática de levada | P1 (Fase 2) | Planejada — F2-07 |
+| Biblioteca | P0 | Menu com catálogo, repertório, levadas e áreas futuras |
+| Catálogo de peças | P1 (Fase 2) | Implementada — busca, filtros e adicionar ao repertório |
+| Meu repertório | P1 (Fase 2) | Implementada — lista, estágio e anotações |
+| Detalhe da peça / anexo | P1 (Fase 2) | Implementada — link legal, anexo local e tempo da peça |
+| Levadas | P1 (Fase 2) | Implementada — 30 padrões com busca e filtros |
+| Prática de levada | P1 (Fase 2) | Implementada — mãos, padrão, repetições e metrônomo |
 | Backing tracks | P1 (Fase 3) | Tela “em breve” |
 | Teoria | P1 (Fase 3) | Tela “em breve” |
 | Aulas | P1 (Fase 3) | Tela “em breve” |

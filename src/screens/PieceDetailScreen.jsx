@@ -1,18 +1,23 @@
 /**
- * Tela de detalhe de uma peça do repertório (F2-03).
+ * Tela de detalhe de uma peça do repertório (F2-03 e F2-04).
  *
  * Mostra os metadados, a notação em texto (quando existe), o link legal para
- * obras protegidas, o estágio de estudo e as anotações. O anexo local chega
- * na tarefa F2-04.
+ * obras protegidas, o estágio de estudo e as anotações.
+ *
+ * O anexo local (PDF ou foto) fica no IndexedDB deste aparelho. A peça guarda
+ * só os metadados do arquivo: nome, tipo e tamanho. O backup JSON não carrega
+ * o conteúdo do anexo.
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ExternalLink,
+  Eye,
   FileText,
   Save,
   Trash2,
+  Upload,
 } from "lucide-react";
 
 import { Badge, Button, Card, PageHeader } from "../components/ui.jsx";
@@ -21,6 +26,12 @@ import {
   PIECE_SOURCES,
   PIECE_STAGES,
 } from "../domain.js";
+import {
+  deleteAttachment,
+  isAttachmentStorageAvailable,
+  loadAttachment,
+  saveAttachment,
+} from "../lib/attachments.js";
 
 const LEVEL_LABELS = Object.fromEntries(
   LEVELS.map((level) => [level.id, level.label]),
@@ -40,6 +51,23 @@ const SOURCE_TONES = {
   "user-file": "amber",
 };
 
+/** Mostra o tamanho do arquivo de um jeito fácil de ler. */
+function formatFileSize(bytes) {
+  const size = Number(bytes);
+
+  if (!Number.isFinite(size) || size <= 0) return "";
+
+  if (size >= 1024 * 1024) {
+    return `${(size / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
+  }
+
+  return `${Math.max(1, Math.round(size / 1024))} KB`;
+}
+
+function attachmentTypeLabel(type) {
+  return String(type).startsWith("image/") ? "Imagem" : "PDF";
+}
+
 export function PieceDetailScreen({
   piece,
   requestConfirm,
@@ -50,10 +78,123 @@ export function PieceDetailScreen({
   const [stage, setStage] = useState(piece.stage);
   const [notes, setNotes] = useState(piece.notes);
 
+  const fileInputRef = useRef(null);
+  const attachmentUrlRef = useRef("");
+  const [attachmentUrl, setAttachmentUrl] = useState("");
+  const [attachmentBusy, setAttachmentBusy] = useState(false);
+  const [openingAttachment, setOpeningAttachment] = useState(false);
+  const [attachmentError, setAttachmentError] = useState("");
+
+  const storageAvailable = isAttachmentStorageAvailable();
+
   const dirty = stage !== piece.stage || notes !== piece.notes;
+
+  /**
+   * Libera a URL temporária do arquivo.
+   *
+   * `URL.createObjectURL` mantém o arquivo na memória até ser revogado. Sem
+   * isso, abrir vários anexos seguraria todos eles na memória da página.
+   */
+  const clearAttachmentUrl = () => {
+    if (attachmentUrlRef.current) {
+      URL.revokeObjectURL(attachmentUrlRef.current);
+      attachmentUrlRef.current = "";
+    }
+    setAttachmentUrl("");
+  };
+
+  useEffect(() => {
+    // Ao sair da tela, descarta a URL temporária que ainda estiver aberta.
+    return () => {
+      if (attachmentUrlRef.current) {
+        URL.revokeObjectURL(attachmentUrlRef.current);
+        attachmentUrlRef.current = "";
+      }
+    };
+  }, []);
 
   const handleSave = () => {
     onUpdate(piece.id, { stage, notes });
+  };
+
+  const handleChooseAttachment = async (event) => {
+    const input = event.target;
+    const file = input.files?.[0];
+
+    // Limpa o input para permitir escolher o mesmo arquivo de novo depois.
+    input.value = "";
+
+    if (!file) return;
+
+    setAttachmentError("");
+    setAttachmentBusy(true);
+    clearAttachmentUrl();
+
+    // Ao trocar o arquivo, reaproveitamos o id: o registro antigo é
+    // sobrescrito em vez de deixar um arquivo órfão no IndexedDB.
+    const result = await saveAttachment(file, {
+      id: piece.attachment?.id,
+    });
+
+    setAttachmentBusy(false);
+
+    if (!result.ok) {
+      setAttachmentError(result.error);
+      return;
+    }
+
+    onUpdate(piece.id, { attachment: result.attachment });
+  };
+
+  const handleOpenAttachment = async () => {
+    if (!piece.attachment) return;
+
+    setAttachmentError("");
+    setOpeningAttachment(true);
+    clearAttachmentUrl();
+
+    const result = await loadAttachment(piece.attachment.id);
+
+    setOpeningAttachment(false);
+
+    if (!result.ok) {
+      setAttachmentError(result.error);
+      return;
+    }
+
+    const url = URL.createObjectURL(result.blob);
+    attachmentUrlRef.current = url;
+    setAttachmentUrl(url);
+  };
+
+  const handleRemoveAttachment = async () => {
+    if (!piece.attachment) return;
+
+    const confirmed = await requestConfirm({
+      title: "Remover o arquivo anexado?",
+      description:
+        "O arquivo sai deste aparelho. A peça, o estágio e as anotações continuam salvos.",
+      confirmLabel: "Remover arquivo",
+      cancelLabel: "Cancelar",
+      tone: "danger",
+    });
+
+    if (!confirmed) return;
+
+    setAttachmentError("");
+    setAttachmentBusy(true);
+    clearAttachmentUrl();
+
+    const result = await deleteAttachment(piece.attachment.id);
+
+    setAttachmentBusy(false);
+
+    if (!result.ok) {
+      setAttachmentError("Não foi possível remover o arquivo deste navegador.");
+      return;
+    }
+
+    onUpdate(piece.id, { attachment: null });
   };
 
   const handleDelete = async () => {
@@ -186,15 +327,132 @@ export function PieceDetailScreen({
         </Button>
       </Card>
 
-      <Card className="border-dashed">
-        <p className="flex items-center gap-2 text-sm font-semibold text-slate-300">
-          <FileText className="h-4 w-4 text-slate-500" />
-          Partitura ou foto
-        </p>
-        <p className="mt-1 text-xs leading-relaxed text-slate-500">
-          Na próxima atualização você poderá anexar o seu PDF ou uma foto. O
-          arquivo fica neste aparelho e não entra no backup JSON.
-        </p>
+      <Card className="mt-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="flex items-center gap-2 text-sm font-semibold text-slate-300">
+              <FileText className="h-4 w-4 shrink-0 text-slate-500" />
+              Partitura ou foto
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">
+              PDF ou imagem de até 10 MB. O arquivo fica só neste aparelho e
+              não entra no backup JSON.
+            </p>
+          </div>
+
+          {piece.attachment ? (
+            <Badge tone="green">Anexado</Badge>
+          ) : null}
+        </div>
+
+        {!storageAvailable ? (
+          <p className="mt-3 rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-200">
+            Este navegador não permite guardar arquivos. Você ainda pode usar a
+            peça, as anotações e o metrônomo normalmente.
+          </p>
+        ) : piece.attachment ? (
+          <>
+            <div className="mt-3 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2.5">
+              <p className="truncate text-sm font-semibold text-slate-200">
+                {piece.attachment.name}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500">
+                {attachmentTypeLabel(piece.attachment.type)}
+                {formatFileSize(piece.attachment.size)
+                  ? ` · ${formatFileSize(piece.attachment.size)}`
+                  : ""}
+              </p>
+            </div>
+
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <Button
+                variant="secondary"
+                onClick={handleOpenAttachment}
+                disabled={attachmentBusy || openingAttachment}
+              >
+                <Eye className="h-4 w-4" />
+                {openingAttachment
+                  ? "Abrindo…"
+                  : attachmentUrl
+                    ? "Recarregar"
+                    : "Ver arquivo"}
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={attachmentBusy}
+              >
+                <Upload className="h-4 w-4" />
+                {attachmentBusy ? "Guardando…" : "Trocar"}
+              </Button>
+              <Button
+                variant="danger"
+                onClick={handleRemoveAttachment}
+                disabled={attachmentBusy}
+              >
+                <Trash2 className="h-4 w-4" />
+                Remover
+              </Button>
+            </div>
+
+            {attachmentUrl ? (
+              <div className="mt-3">
+                {String(piece.attachment.type).startsWith("image/") ? (
+                  <img
+                    src={attachmentUrl}
+                    alt={`Partitura anexada: ${piece.attachment.name}`}
+                    className="max-h-[70vh] w-full rounded-xl border border-slate-800 bg-slate-950 object-contain"
+                  />
+                ) : (
+                  <>
+                    <iframe
+                      src={attachmentUrl}
+                      title={`Partitura anexada: ${piece.attachment.name}`}
+                      className="h-[70vh] w-full rounded-xl border border-slate-800 bg-white"
+                    />
+                    <a
+                      href={attachmentUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-sky-300 hover:text-sky-200"
+                    >
+                      <ExternalLink className="h-4 w-4" />
+                      Abrir em nova aba
+                    </a>
+                  </>
+                )}
+              </div>
+            ) : null}
+          </>
+        ) : (
+          <Button
+            variant="secondary"
+            className="mt-3 w-full"
+            onClick={() => fileInputRef.current?.click()}
+            disabled={attachmentBusy}
+          >
+            <Upload className="h-4 w-4" />
+            {attachmentBusy ? "Guardando…" : "Escolher arquivo"}
+          </Button>
+        )}
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="application/pdf,image/*"
+          className="sr-only"
+          aria-label="Escolher partitura ou foto"
+          onChange={handleChooseAttachment}
+        />
+
+        {attachmentError ? (
+          <p
+            role="alert"
+            className="mt-3 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs leading-relaxed text-red-200"
+          >
+            {attachmentError}
+          </p>
+        ) : null}
       </Card>
 
       <Button

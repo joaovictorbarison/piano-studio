@@ -26,6 +26,7 @@ import {
 
 export function SettingsScreen({
   settings,
+  attachmentCount = 0,
   onSaveName,
   onResetData,
   onNavigate,
@@ -149,8 +150,9 @@ export function SettingsScreen({
               Armazenamento local
             </h2>
             <p className="mt-0.5 text-xs leading-relaxed text-slate-400">
-              Rotinas e sessões ficam no seu navegador. Se você limpar os dados
-              do navegador, eles se perdem — por isso o backup é importante.
+              Rotinas, sessões e repertório ficam no seu navegador. Se você
+              limpar os dados do navegador, eles se perdem — por isso o backup é
+              importante.
             </p>
 
             <div className="mt-3 grid grid-cols-2 gap-2">
@@ -179,9 +181,19 @@ export function SettingsScreen({
             />
 
             <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
-              O backup é um arquivo <code>.json</code> com suas rotinas, sessões
-              e configurações. Importar substitui os dados deste aparelho.
+              O backup é um arquivo <code>.json</code> com suas rotinas, sessões,
+              repertório e configurações. Importar substitui os dados deste
+              aparelho.
             </p>
+
+            {attachmentCount > 0 && (
+              <p className="mt-2 rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-200">
+                {attachmentCount === 1
+                  ? "1 arquivo anexado não entra no backup JSON."
+                  : `${attachmentCount} arquivos anexados não entram no backup JSON.`}{" "}
+                Baixe cada arquivo na peça para não perdê-lo.
+              </p>
+            )}
 
             {importError && (
               <p
@@ -221,8 +233,8 @@ export function SettingsScreen({
               Apagar dados deste aparelho
             </h2>
             <p className="mt-0.5 text-xs leading-relaxed text-slate-400">
-              Remove rotinas, sessões e seu nome. Essa ação não pode ser
-              desfeita.
+              Remove rotinas, sessões, repertório, arquivos anexados e seu nome.
+              Essa ação não pode ser desfeita.
             </p>
             <Button variant="danger" onClick={onResetData} className="mt-3">
               <Trash2 className="h-4 w-4" />

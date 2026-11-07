@@ -66,7 +66,7 @@ export function LibraryScreen({ onNavigate }) {
       <PageHeader
         eyebrow="Biblioteca"
         title="Tudo do seu estudo"
-        subtitle="Repertório, áudio, teoria e aulas em um só lugar."
+        subtitle="Repertório, levadas, áudio, teoria e aulas em um só lugar."
       />
 
       <div className="space-y-2.5">
@@ -103,7 +103,7 @@ export function LibraryScreen({ onNavigate }) {
           Cada área entra em uma fase
         </p>
         <p className="mt-1 text-xs leading-relaxed text-slate-500">
-          Repertório e levadas estão chegando agora. Backing tracks, teoria e
+          Repertório e levadas já estão disponíveis. Backing tracks, teoria e
           aulas vêm depois, com licenças e privacidade resolvidas antes.
         </p>
       </Card>

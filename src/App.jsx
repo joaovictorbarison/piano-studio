@@ -33,6 +33,7 @@ import {
   updateRoutine,
 } from "./domain.js";
 import { createPieceFromCatalog } from "./data/pieceCatalog.js";
+import { deleteAttachment } from "./lib/attachments.js";
 import { clearState, loadState, saveState } from "./lib/storage.js";
 import { downloadBackup, parseBackupFile } from "./lib/backup.js";
 import { AboutScreen } from "./screens/AboutScreen.jsx";
@@ -467,14 +468,27 @@ export default function App() {
     setViewingPiece((previous) =>
       previous?.id === id ? updated : previous,
     );
+
+    const touchouAnexo = "attachment" in changes;
+
     setToast({
       type: "success",
-      title: "Peça atualizada",
-      message: "O estágio e as anotações foram salvos.",
+      title: touchouAnexo ? "Arquivo atualizado" : "Peça atualizada",
+      message: touchouAnexo
+        ? changes.attachment
+          ? "O arquivo ficou salvo neste aparelho."
+          : "O arquivo foi removido deste aparelho."
+        : "O estágio e as anotações foram salvos.",
     });
   };
 
-  const deletePiece = (piece) => {
+  const deletePiece = async (piece) => {
+    // O arquivo anexado vive fora do estado principal (IndexedDB). Apagamos
+    // junto para não deixar um blob órfão ocupando espaço no aparelho.
+    if (piece.attachment) {
+      await deleteAttachment(piece.attachment.id);
+    }
+
     setState((previous) => ({
       ...previous,
       pieces: previous.pieces.filter((item) => item.id !== piece.id),
@@ -697,12 +711,20 @@ export default function App() {
     const confirmed = await requestConfirm({
       title: "Apagar todos os dados?",
       description:
-        "Rotinas, sessões e seu nome serão removidos deste aparelho. Essa ação não pode ser desfeita.",
+        "Rotinas, sessões, repertório, arquivos anexados e seu nome serão removidos deste aparelho. Essa ação não pode ser desfeita.",
       confirmLabel: "Apagar tudo",
       cancelLabel: "Cancelar",
       tone: "danger",
     });
     if (!confirmed) return;
+
+    // Os anexos vivem no IndexedDB, fora do estado principal. Apagamos junto
+    // para que "Apagar tudo" não deixe arquivos do usuário no aparelho.
+    await Promise.all(
+      state.pieces
+        .filter((piece) => piece.attachment)
+        .map((piece) => deleteAttachment(piece.attachment.id)),
+    );
 
     clearState();
     setState(createEmptyState());
@@ -711,11 +733,12 @@ export default function App() {
     setEditingRoutine(null);
     setViewingRoutine(null);
     setViewingSession(null);
+    setViewingPiece(null);
     setScreen("hoje");
     setToast({
       type: "info",
       title: "Dados apagados",
-      message: "Rotinas, sessões e nome foram removidos deste aparelho.",
+      message: "Rotinas, sessões, repertório e nome foram removidos deste aparelho.",
     });
   };
 
@@ -896,6 +919,9 @@ export default function App() {
           <SettingsScreen
             key={state.settings.userName}
             settings={state.settings}
+            attachmentCount={
+              state.pieces.filter((piece) => piece.attachment).length
+            }
             onSaveName={saveName}
             onResetData={resetData}
             onNavigate={navigate}

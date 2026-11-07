@@ -817,6 +817,8 @@ export default function App() {
           <RoutineDetailScreen
             key={viewingRoutine.id}
             routine={viewingRoutine}
+            pieces={state.pieces}
+            onOpenPiece={openPiece}
             onStart={startRoutine}
             onEdit={openEditRoutine}
             onDuplicate={handleDuplicateRoutine}
@@ -830,6 +832,7 @@ export default function App() {
           <RoutineEditorScreen
             key={editingRoutine?.id ?? "nova"}
             routine={editingRoutine}
+            pieces={state.pieces}
             requestConfirm={requestConfirm}
             onSave={saveRoutine}
             onCancel={cancelEditor}
@@ -850,6 +853,7 @@ export default function App() {
           <SessionDetailScreen
             key={viewingSession.id}
             session={viewingSession}
+            pieces={state.pieces}
             onBack={closeSessionDetail}
           />
         ) : null;

@@ -27,6 +27,7 @@ import {
   PageHeader,
 } from "../components/ui.jsx";
 import { getSessionItems } from "../domain.js";
+import { getPieceTitle } from "../lib/repertoire.js";
 import { formatSeconds } from "../lib/stats.js";
 
 function formatLongDate(dateKey) {
@@ -52,7 +53,7 @@ function formatTime(isoDate) {
   }).format(date);
 }
 
-export function SessionDetailScreen({ session, onBack }) {
+export function SessionDetailScreen({ session, pieces = [], onBack }) {
   const items = getSessionItems(session);
   const startTime = formatTime(session.startedAt);
   const endTime = formatTime(session.endedAt);
@@ -173,6 +174,16 @@ export function SessionDetailScreen({ session, onBack }) {
                         <Clock className="h-3 w-3" />
                         {time ? `Tempo: ${time}` : "Tempo não registrado"}
                       </p>
+
+                      {item.pieceIds?.length > 0 && (
+                        <p className="mt-1 flex flex-wrap items-center gap-1 text-[11px] text-emerald-300/80">
+                          <Music className="h-3 w-3" />
+                          Repertório ·{" "}
+                          {item.pieceIds
+                            .map((id) => getPieceTitle(pieces, id, item.name))
+                            .join(" · ")}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </Card>

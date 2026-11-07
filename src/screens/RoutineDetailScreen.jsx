@@ -15,6 +15,8 @@ import {
   CalendarDays,
   Clock,
   Copy,
+  ListMusic,
+  Music,
   Pencil,
   Play,
   Timer,
@@ -27,7 +29,9 @@ import {
   PageHeader,
 } from "../components/ui.jsx";
 import { EXERCISE_CATEGORIES } from "../data/exerciseCatalog.js";
+import { getLevada } from "../data/levadaCatalog.js";
 import { calculateRoutineMinutes } from "../domain.js";
+import { getPieceById, getPieceTitle } from "../lib/repertoire.js";
 
 function formatDate(isoDate) {
   if (!isoDate) return "";
@@ -48,6 +52,8 @@ function categoryLabel(categoryId) {
 
 export function RoutineDetailScreen({
   routine,
+  pieces = [],
+  onOpenPiece,
   onStart,
   onEdit,
   onDuplicate,
@@ -130,6 +136,9 @@ export function RoutineDetailScreen({
           <ol className="space-y-2">
             {routine.items.map((item, index) => {
               const label = categoryLabel(item.category);
+              const pieceId = item.pieceIds?.[0] ?? null;
+              const linkedPiece = pieceId ? getPieceById(pieces, pieceId) : null;
+              const levada = item.levadaId ? getLevada(item.levadaId) : null;
 
               return (
                 <li key={item.id}>
@@ -154,6 +163,36 @@ export function RoutineDetailScreen({
                           <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
                             {item.notes}
                           </p>
+                        )}
+
+                        {(pieceId || levada) && (
+                          <div className="mt-2 flex flex-wrap gap-1.5">
+                            {pieceId &&
+                              (linkedPiece && onOpenPiece ? (
+                                <button
+                                  type="button"
+                                  onClick={() => onOpenPiece(linkedPiece)}
+                                  className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 text-[11px] font-semibold text-emerald-300 transition hover:bg-emerald-500/20"
+                                >
+                                  <Music className="h-3.5 w-3.5" />
+                                  Repertório ·{" "}
+                                  {getPieceTitle(pieces, pieceId, item.name)}
+                                </button>
+                              ) : (
+                                <span className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 px-3 py-2 text-[11px] text-slate-500">
+                                  <Music className="h-3.5 w-3.5" />
+                                  Repertório ·{" "}
+                                  {getPieceTitle(pieces, pieceId, item.name)}
+                                </span>
+                              ))}
+
+                            {levada && (
+                              <span className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/20 bg-sky-500/10 px-3 py-2 text-[11px] font-semibold text-sky-300">
+                                <ListMusic className="h-3.5 w-3.5" />
+                                Levada · {levada.name}
+                              </span>
+                            )}
+                          </div>
                         )}
 
                         {label && (

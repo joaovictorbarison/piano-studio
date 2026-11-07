@@ -168,6 +168,7 @@ export function SessionScreen({
             name: currentItem.name,
             seconds: Math.round(elapsed.itemMs / 1000),
             completed: true,
+            pieceIds: currentItem.pieceIds ?? [],
           },
         ]
       : results;

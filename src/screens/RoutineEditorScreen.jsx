@@ -18,6 +18,8 @@ import {
   BookOpen,
   Check,
   Clock,
+  ListMusic,
+  Music,
   Plus,
   Search,
   Trash2,
@@ -35,6 +37,7 @@ import {
   getCatalogExercise,
   searchCatalog,
 } from "../data/exerciseCatalog.js";
+import { LEVADA_CATALOG, getLevada } from "../data/levadaCatalog.js";
 import {
   createRoutineItem,
   validateRoutineDraft,
@@ -43,7 +46,13 @@ import { classNames } from "../lib/classNames.js";
 
 const MAX_MINUTES = 180;
 
-export function RoutineEditorScreen({ routine, requestConfirm, onSave, onCancel }) {
+export function RoutineEditorScreen({
+  routine,
+  pieces = [],
+  requestConfirm,
+  onSave,
+  onCancel,
+}) {
   const isEditing = Boolean(routine);
 
   const [title, setTitle] = useState(routine?.title ?? "");
@@ -56,6 +65,8 @@ export function RoutineEditorScreen({ routine, requestConfirm, onSave, onCancel 
   const [category, setCategory] = useState(null);
   const [freeName, setFreeName] = useState("");
   const [freeMinutes, setFreeMinutes] = useState(5);
+  const [selectedPieceId, setSelectedPieceId] = useState("");
+  const [selectedLevadaId, setSelectedLevadaId] = useState("");
 
   /**
    * "Foto" do estado inicial. Serve para saber se há alterações não salvas.
@@ -116,6 +127,54 @@ export function RoutineEditorScreen({ routine, requestConfirm, onSave, onCancel 
     ]);
     setFreeName("");
     setFreeMinutes(5);
+    setErrors([]);
+  };
+
+  const addedPieceIds = useMemo(
+    () => new Set(items.flatMap((item) => item.pieceIds ?? [])),
+    [items],
+  );
+
+  const addedLevadaIds = useMemo(
+    () => new Set(items.map((item) => item.levadaId).filter(Boolean)),
+    [items],
+  );
+
+  const addPiece = () => {
+    const piece = pieces.find((entry) => entry.id === selectedPieceId);
+    if (!piece || addedPieceIds.has(piece.id)) return;
+
+    setItems((previous) => [
+      ...previous,
+      createRoutineItem({
+        name: piece.title,
+        minutes: 10,
+        notes: piece.composer
+          ? `Repertório · ${piece.composer}`
+          : "Repertório",
+        category: "repertorio",
+        pieceIds: [piece.id],
+      }),
+    ]);
+    setSelectedPieceId("");
+    setErrors([]);
+  };
+
+  const addLevada = () => {
+    const levada = getLevada(selectedLevadaId);
+    if (!levada || addedLevadaIds.has(levada.id)) return;
+
+    setItems((previous) => [
+      ...previous,
+      createRoutineItem({
+        name: levada.name,
+        minutes: levada.suggestedMinutes,
+        notes: levada.description,
+        category: "tecnica",
+        levadaId: levada.id,
+      }),
+    ]);
+    setSelectedLevadaId("");
     setErrors([]);
   };
 
@@ -503,6 +562,99 @@ export function RoutineEditorScreen({ routine, requestConfirm, onSave, onCancel 
             </Button>
           </div>
         </form>
+      </Card>
+
+      <Card className="mt-3">
+        <div className="flex items-center gap-2">
+          <Music className="h-4 w-4 text-emerald-300" />
+          <h2 className="text-sm font-bold text-slate-100">
+            Peças do repertório
+          </h2>
+        </div>
+        <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+          A prática desta peça fica ligada ao seu repertório no histórico.
+        </p>
+
+        {pieces.length === 0 ? (
+          <p className="mt-3 rounded-xl border border-dashed border-slate-800 px-3 py-4 text-center text-xs leading-relaxed text-slate-500">
+            Nenhuma peça no repertório ainda. Adicione uma na Biblioteca e ela
+            aparece aqui.
+          </p>
+        ) : (
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <select
+              value={selectedPieceId}
+              onChange={(event) => setSelectedPieceId(event.target.value)}
+              aria-label="Escolher peça do repertório"
+              className="min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-slate-100 outline-none focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10"
+            >
+              <option value="">Escolha uma peça</option>
+              {pieces.map((piece) => {
+                const added = addedPieceIds.has(piece.id);
+
+                return (
+                  <option key={piece.id} value={piece.id} disabled={added}>
+                    {piece.title}
+                    {piece.composer ? ` — ${piece.composer}` : ""}
+                    {added ? " (já na rotina)" : ""}
+                  </option>
+                );
+              })}
+            </select>
+
+            <Button
+              variant="secondary"
+              onClick={addPiece}
+              disabled={!selectedPieceId || addedPieceIds.has(selectedPieceId)}
+              className="shrink-0"
+            >
+              <Plus className="h-4 w-4" />
+              Adicionar peça
+            </Button>
+          </div>
+        )}
+      </Card>
+
+      <Card className="mt-3">
+        <div className="flex items-center gap-2">
+          <ListMusic className="h-4 w-4 text-sky-300" />
+          <h2 className="text-sm font-bold text-slate-100">Levadas</h2>
+        </div>
+        <p className="mt-1 text-[11px] leading-relaxed text-slate-500">
+          Padrões rítmicos do catálogo, com a duração sugerida.
+        </p>
+
+        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+          <select
+            value={selectedLevadaId}
+            onChange={(event) => setSelectedLevadaId(event.target.value)}
+            aria-label="Escolher levada"
+            className="min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 text-sm text-slate-100 outline-none focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10"
+          >
+            <option value="">Escolha uma levada</option>
+            {LEVADA_CATALOG.map((levada) => {
+              const added = addedLevadaIds.has(levada.id);
+
+              return (
+                <option key={levada.id} value={levada.id} disabled={added}>
+                  {levada.name} · {levada.style} · {levada.suggestedMinutes}{" "}
+                  min
+                  {added ? " (já na rotina)" : ""}
+                </option>
+              );
+            })}
+          </select>
+
+          <Button
+            variant="secondary"
+            onClick={addLevada}
+            disabled={!selectedLevadaId || addedLevadaIds.has(selectedLevadaId)}
+            className="shrink-0"
+          >
+            <Plus className="h-4 w-4" />
+            Adicionar levada
+          </Button>
+        </div>
       </Card>
 
       <div className="sticky bottom-20 z-10 mt-4 md:bottom-4">

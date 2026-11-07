@@ -60,6 +60,17 @@ test("filterPieces combina gênero, nível e tom", () => {
   assert.ok(emDo.every((p) => p.key === "Dó maior"));
 });
 
+test("peças com link não embutem notação e têm fonte legal", () => {
+  const protegidas = PIECE_CATALOG.filter((p) => p.source === "link");
+
+  assert.ok(protegidas.length >= 3);
+  for (const piece of protegidas) {
+    assert.equal(piece.notation, "");
+    assert.ok(piece.externalUrl.startsWith("https://"));
+    assert.ok(piece.externalLabel.length > 0);
+  }
+});
+
 test("createPieceFromCatalog vira uma peça pessoal com snapshot", () => {
   const piece = createPieceFromCatalog(getCatalogPiece("ode-a-alegria"));
 

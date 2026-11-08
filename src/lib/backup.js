@@ -57,6 +57,7 @@ export function createBackupPayload(state, exportedAt = new Date()) {
       routines: state.routines,
       sessions: state.sessions,
       pieces: state.pieces ?? [],
+      audioTracks: state.audioTracks ?? [],
       updatedAt: state.updatedAt,
     },
   };
@@ -74,7 +75,7 @@ export function createBackupPayload(state, exportedAt = new Date()) {
  *
  * @param {string} text
  * @returns
- *   | { ok: true, state: import("../domain.js").AppState, routines: number, sessions: number, pieces: number, exportedAt: string|null }
+ *   | { ok: true, state: import("../domain.js").AppState, routines: number, sessions: number, pieces: number, audioTracks: number, exportedAt: string|null }
  *   | { ok: false, error: string }
  */
 export function parseBackupFile(text) {
@@ -116,6 +117,7 @@ export function parseBackupFile(text) {
     routines: state.routines.length,
     sessions: state.sessions.length,
     pieces: state.pieces.length,
+    audioTracks: state.audioTracks.length,
     exportedAt: typeof parsed?.exportedAt === "string" ? parsed.exportedAt : null,
   };
 }

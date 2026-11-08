@@ -151,6 +151,8 @@ export function clearState(storage = getDefaultStorage()) {
  * - cada item de rotina ganha `pieceIds` e `levadaId`;
  * - as configurações ganham `level`.
  *
+ * Versão 2 → 3: cria `audioTracks` e os campos novos do metrônomo.
+ *
  * `normalizeState` preenche os campos que faltarem sem apagar o que já existe.
  * Por isso os dados antigos do usuário continuam funcionando.
  *

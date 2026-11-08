@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  APP_VERSION,
   createEmptyState,
   createPracticeSession,
   createRoutine,
@@ -46,7 +47,7 @@ function createMemoryStorage(initial = {}) {
 test("loadState sem nada salvo devolve estado vazio", () => {
   const state = loadState(createMemoryStorage());
 
-  assert.equal(state.version, 2);
+  assert.equal(state.version, APP_VERSION);
   assert.deepEqual(state.routines, []);
   assert.deepEqual(state.sessions, []);
 });
@@ -81,7 +82,7 @@ test("saveState e loadState preservam os dados", () => {
   assert.equal(loaded.sessions[0].note, "Bom treino");
 });
 
-test("loadState migra dados da versão 1 para a versão 2", () => {
+test("loadState migra dados da versão 1 para a versão atual", () => {
   const oldState = {
     version: 1,
     settings: { userName: "João", theme: "dark", onboardingDone: true },
@@ -114,7 +115,7 @@ test("loadState migra dados da versão 1 para a versão 2", () => {
 
   const state = loadState(storage);
 
-  assert.equal(state.version, 2);
+  assert.equal(state.version, APP_VERSION);
   assert.deepEqual(state.pieces, []);
   assert.equal(state.routines[0].title, "Rotina antiga");
   assert.deepEqual(state.routines[0].items[0].pieceIds, []);
@@ -152,7 +153,7 @@ test("dados de uma versão mais nova são recusados sem sobrescrever o original"
 
   const state = loadState(storage);
 
-  assert.equal(state.version, 2);
+  assert.equal(state.version, APP_VERSION);
   assert.equal(storage.raw(CORRUPT_STORAGE_KEY), raw);
 });
 

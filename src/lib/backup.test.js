@@ -154,3 +154,28 @@ test("parseBackupFile conta peças e aceita backup antigo sem pieces", () => {
   assert.equal(legacy.ok, true);
   assert.equal(legacy.pieces, 0);
 });
+
+test("backup inclui metadados de áudio e informa a contagem", () => {
+  const payload = createBackupPayload({
+    ...createEmptyState(),
+    audioTracks: [
+      {
+        id: "aud_1",
+        name: "Base",
+        originalBpm: 100,
+        timeSignature: "4/4",
+        mode: "follow",
+        durationSec: 120,
+        size: 2048,
+        type: "audio/mpeg",
+        createdAt: new Date().toISOString(),
+      },
+    ],
+  });
+
+  assert.equal(payload.data.audioTracks.length, 1);
+  assert.equal("blob" in payload.data.audioTracks[0], false);
+
+  const parsed = parseBackupFile(JSON.stringify(payload));
+  assert.equal(parsed.audioTracks, 1);
+});

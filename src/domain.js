@@ -37,7 +37,13 @@ import {
  * Por que isso existe? Porque um dia o formato pode mudar. Guardar a versão
  * permite que uma versão nova do app saiba ler dados antigos sem quebrar.
  */
-export const APP_VERSION = 2;
+export const APP_VERSION = 3;
+
+/** Como uma faixa enviada se comporta em relação ao metrônomo. */
+export const AUDIO_MODES = [
+  { id: "original", label: "Tempo original" },
+  { id: "follow", label: "Seguir o metrônomo" },
+];
 
 /** Níveis de experiência escolhidos pelo aluno (nunca inferidos). */
 export const LEVELS = [
@@ -208,6 +214,84 @@ export function toDateKey(date = new Date()) {
 export function normalizeLevel(value) {
   const id = String(value ?? "").trim();
   return LEVELS.some((level) => level.id === id) ? id : null;
+}
+
+/**
+ * Metadados de uma faixa de áudio enviada pelo aluno.
+ *
+ * O som em si fica no IndexedDB. Aqui guardamos só o que a interface precisa
+ * para listar e localizar a faixa — e o backup leva exatamente isto, nunca o
+ * arquivo.
+ *
+ * @typedef {Object} AudioTrack
+ * @property {string} id
+ * @property {string} name
+ * @property {number} originalBpm
+ * @property {"2/4"|"3/4"|"4/4"} timeSignature
+ * @property {"original"|"follow"} mode
+ * @property {number} durationSec
+ * @property {number} size
+ * @property {string} type
+ * @property {string} createdAt
+ */
+
+/**
+ * Normaliza os metadados de uma faixa de áudio.
+ *
+ * Devolve `null` quando falta identidade ou nome, ou quando o BPM original não
+ * é um número — nesses casos a faixa não tem como ser tocada com sentido.
+ *
+ * @param {unknown} input
+ * @returns {AudioTrack|null}
+ */
+export function normalizeAudioTrack(input) {
+  if (!input || typeof input !== "object") return null;
+
+  const id = String(input.id ?? "").trim();
+  if (!id) return null;
+
+  const name = String(input.name ?? "").trim();
+  if (!name) return null;
+
+  const originalBpm = Number(input.originalBpm);
+  if (!Number.isFinite(originalBpm)) return null;
+
+  const duration = Number(input.durationSec);
+  const size = Number(input.size);
+
+  return {
+    id,
+    name: name.slice(0, 80),
+    originalBpm: Math.min(220, Math.max(40, Math.round(originalBpm))),
+    timeSignature: TIME_SIGNATURES.some(
+      (entry) => entry.id === input.timeSignature,
+    )
+      ? input.timeSignature
+      : "4/4",
+    mode: input.mode === "follow" ? "follow" : "original",
+    durationSec:
+      Number.isFinite(duration) && duration > 0 ? Math.round(duration) : 0,
+    size: Number.isFinite(size) && size > 0 ? Math.round(size) : 0,
+    type: String(input.type ?? ""),
+    createdAt: input.createdAt || new Date().toISOString(),
+  };
+}
+
+/**
+ * Cria uma faixa de áudio com identidade nova.
+ *
+ * @param {Partial<AudioTrack>} [input]
+ * @returns {AudioTrack}
+ */
+export function createAudioTrack(input = {}) {
+  const track = normalizeAudioTrack({
+    ...input,
+    id: input.id || createId("aud"),
+    name: input.name ?? "Faixa sem nome",
+    originalBpm: input.originalBpm ?? 80,
+  });
+
+  return track;
 }
 
 /**
@@ -480,7 +564,12 @@ function normalizeSessionItem(input) {
  * para um objeto vazio. Assim a tela sabe quando não há memória para usar.
  *
  * @param {unknown} input
- * @returns {{ bpm: number, signature: string, volume: number }|null}
+ * @returns {{
+ *   bpm: number, signature: string, volume: number,
+ *   grooveId: string|null, audioTrackId: string|null,
+ *   audioTrackName: string, audioTrackMode: "original"|"follow",
+ *   drumVolume: number, countInBars: 0|1
+ * }|null}
  */
 function normalizeMetronome(input) {
   if (!input || typeof input !== "object") return null;
@@ -488,7 +577,9 @@ function normalizeMetronome(input) {
   const hasValue =
     input.bpm !== undefined ||
     input.signature !== undefined ||
-    input.volume !== undefined;
+    input.volume !== undefined ||
+    input.grooveId !== undefined ||
+    input.audioTrackId !== undefined;
 
   if (!hasValue) return null;
 
@@ -496,10 +587,19 @@ function normalizeMetronome(input) {
     ? input.signature
     : DEFAULT_TIME_SIGNATURE;
 
+  const grooveId = String(input.grooveId ?? "").trim() || null;
+
   return {
     bpm: clampBpm(input.bpm),
     signature,
     volume: clampVolume(input.volume),
+    grooveId,
+    audioTrackId: String(input.audioTrackId ?? "").trim() || null,
+    audioTrackName: String(input.audioTrackName ?? "").trim(),
+    audioTrackMode: input.audioTrackMode === "follow" ? "follow" : "original",
+    drumVolume:
+      input.drumVolume === undefined ? 0.7 : clampVolume(input.drumVolume),
+    countInBars: grooveId && Number(input.countInBars) !== 0 ? 1 : 0,
   };
 }
 
@@ -634,6 +734,7 @@ export function createEmptyState() {
     routines: [],
     sessions: [],
     pieces: [],
+    audioTracks: [],
     updatedAt: new Date().toISOString(),
   };
 }
@@ -682,6 +783,21 @@ export function isValidState(value) {
     if (!piecesOk) return false;
   }
 
+  // `audioTracks` é opcional: v1 e v2 não têm faixas de áudio.
+  if (value.audioTracks !== undefined) {
+    if (!Array.isArray(value.audioTracks)) return false;
+
+    const tracksOk = value.audioTracks.every(
+      (track) =>
+        track &&
+        typeof track === "object" &&
+        typeof track.id === "string" &&
+        typeof track.name === "string",
+    );
+
+    if (!tracksOk) return false;
+  }
+
   const routinesOk = value.routines.every((routine) => {
     if (!routine || typeof routine !== "object") return false;
     if (typeof routine.id !== "string" || typeof routine.title !== "string") return false;
@@ -727,6 +843,9 @@ export function normalizeState(state) {
     routines: (state.routines ?? []).map((routine) => createRoutine(routine)),
     sessions: (state.sessions ?? []).map((session) => createPracticeSession(session)),
     pieces: (state.pieces ?? []).map((piece) => createPiece(piece)),
+    audioTracks: (state.audioTracks ?? [])
+      .map(normalizeAudioTrack)
+      .filter(Boolean),
     updatedAt: state.updatedAt || new Date().toISOString(),
   };
 }

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   APP_VERSION,
   calculateRoutineMinutes,
+  createAudioTrack,
   createEmptyState,
   createPiece,
   createPracticeSession,
@@ -20,7 +21,7 @@ import {
   validateRoutineDraft,
 } from "./domain.js";
 
-test("createEmptyState começa na versão 2 e sem dados", () => {
+test("createEmptyState começa na versão atual e sem dados", () => {
   const state = createEmptyState();
 
   assert.equal(state.version, APP_VERSION);
@@ -98,6 +99,12 @@ test("createPracticeSession guarda e normaliza os ajustes do metrônomo", () => 
     bpm: 220,
     signature: "4/4",
     volume: 1,
+    grooveId: null,
+    audioTrackId: null,
+    audioTrackName: "",
+    audioTrackMode: "original",
+    drumVolume: 0.7,
+    countInBars: 0,
   });
 });
 
@@ -135,6 +142,12 @@ test("getLastSessionMetronome usa a sessão mais recente da rotina", () => {
     bpm: 60,
     signature: "4/4",
     volume: 0.8,
+    grooveId: null,
+    audioTrackId: null,
+    audioTrackName: "",
+    audioTrackMode: "original",
+    drumVolume: 0.7,
+    countInBars: 0,
   });
   assert.equal(getLastSessionMetronome(sessions, "rot_b").bpm, 100);
   assert.equal(getLastSessionMetronome(sessions, "rot_c"), null);
@@ -160,6 +173,12 @@ test("getLastSessionMetronome separa prática livre das rotinas", () => {
     bpm: 72,
     signature: "3/4",
     volume: 0.6,
+    grooveId: null,
+    audioTrackId: null,
+    audioTrackName: "",
+    audioTrackMode: "original",
+    drumVolume: 0.7,
+    countInBars: 0,
   });
   assert.equal(getLastSessionMetronome(sessions, "rot_a").bpm, 90);
 });
@@ -461,7 +480,7 @@ test("estado vazio começa com pieces e nível nulo", () => {
   assert.equal(state.settings.level, null);
 });
 
-test("estado antigo sem pieces continua válido e normaliza para a versão 2", () => {
+test("estado antigo sem pieces continua válido e normaliza para a versão atual", () => {
   const old = {
     version: 1,
     settings: { userName: "João" },
@@ -471,7 +490,7 @@ test("estado antigo sem pieces continua válido e normaliza para a versão 2", (
 
   assert.equal(isValidState(old), true);
   const normalized = normalizeState(old);
-  assert.equal(normalized.version, 2);
+  assert.equal(normalized.version, APP_VERSION);
   assert.deepEqual(normalized.pieces, []);
 });
 
@@ -485,4 +504,77 @@ test("isValidState recusa peças malformadas", () => {
   };
 
   assert.equal(isValidState(state), false);
+});
+
+test("estado v3 cria e normaliza metadados de faixa de áudio", () => {
+  assert.equal(APP_VERSION, 3);
+
+  const track = createAudioTrack({
+    name: "  Playback do ensaio  ",
+    originalBpm: 96,
+    durationSec: 214,
+    size: 4821000,
+    type: "audio/mpeg",
+  });
+
+  assert.match(track.id, /^aud_/);
+  assert.equal(track.name, "Playback do ensaio");
+  assert.equal(track.originalBpm, 96);
+  assert.equal(track.timeSignature, "4/4");
+  assert.equal(track.mode, "original");
+
+  const state = createEmptyState();
+  assert.deepEqual(state.audioTracks, []);
+  assert.equal(state.version, 3);
+});
+
+test("normalizeState migra v2 sem audioTracks e preserva a faixa", () => {
+  const migrated = normalizeState({
+    version: 2,
+    settings: {},
+    routines: [],
+    sessions: [],
+    pieces: [],
+  });
+  assert.deepEqual(migrated.audioTracks, []);
+  assert.equal(migrated.version, 3);
+
+  const withTrack = normalizeState({
+    version: 2,
+    settings: {},
+    routines: [],
+    sessions: [],
+    audioTracks: [
+      { id: "aud_1", name: "Base", originalBpm: 100, size: 10 },
+      { id: "", name: "inválida", originalBpm: 100 },
+    ],
+  });
+  assert.equal(withTrack.audioTracks.length, 1);
+  assert.equal(withTrack.audioTracks[0].name, "Base");
+});
+
+test("normalizeMetronome guarda o acompanhamento e a contagem", () => {
+  const session = createPracticeSession({
+    minutes: 5,
+    metronome: {
+      bpm: 92,
+      signature: "4/4",
+      volume: 0.6,
+      grooveId: "jazz-swing",
+      drumVolume: 0.7,
+      countInBars: 1,
+    },
+  });
+
+  assert.equal(session.metronome.grooveId, "jazz-swing");
+  assert.equal(session.metronome.drumVolume, 0.7);
+  assert.equal(session.metronome.countInBars, 1);
+  assert.equal(session.metronome.audioTrackMode, "original");
+
+  const legacy = createPracticeSession({
+    minutes: 5,
+    metronome: { bpm: 80, signature: "4/4", volume: 0.8 },
+  });
+  assert.equal(legacy.metronome.grooveId, null);
+  assert.equal(legacy.metronome.countInBars, 0);
 });

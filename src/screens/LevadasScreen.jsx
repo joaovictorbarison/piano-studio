@@ -16,6 +16,11 @@ const LEVEL_LABELS = Object.fromEntries(
   LEVELS.map((level) => [level.id, level.label]),
 );
 
+/** Só mostra níveis que existem de fato no catálogo de levadas. */
+const LEVADA_LEVELS = LEVELS.filter((level) =>
+  LEVADA_CATALOG.some((levada) => levada.level === level.id),
+);
+
 function styleLabel(style) {
   return LEVADA_STYLES.includes(style) ? style : "Outro";
 }
@@ -89,7 +94,7 @@ export function LevadasScreen({ onOpenLevada, onBack }) {
               className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100 outline-none"
             >
               <option value="">Todos</option>
-              {LEVELS.map((entry) => (
+              {LEVADA_LEVELS.map((entry) => (
                 <option key={entry.id} value={entry.id}>
                   {entry.label}
                 </option>
@@ -145,6 +150,7 @@ export function LevadasScreen({ onOpenLevada, onBack }) {
                       {LEVEL_LABELS[levada.level] ?? levada.level}
                     </Badge>
                     <Badge>{levada.key}</Badge>
+                    <Badge>{levada.timeSignature}</Badge>
                     <Badge>
                       {levada.bpmMin}–{levada.bpmMax} BPM
                     </Badge>

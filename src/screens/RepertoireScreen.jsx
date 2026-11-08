@@ -37,14 +37,57 @@ const SOURCE_TONES = {
   "user-file": "amber",
 };
 
-export function RepertoireScreen({ pieces, onOpenPiece, onOpenCatalog, onBack }) {
+export function RepertoireScreen({
+  pieces,
+  onOpenPiece,
+  onOpenCatalog,
+  onCreatePiece,
+  onBack,
+}) {
   const [query, setQuery] = useState("");
   const [stage, setStage] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [newTitle, setNewTitle] = useState("");
+  const [newComposer, setNewComposer] = useState("");
+  const [newLevel, setNewLevel] = useState("");
+  const [newKey, setNewKey] = useState("");
+  const [formError, setFormError] = useState("");
 
   const visiblePieces = useMemo(
     () => filterRepertoire(pieces, { query, stage }),
     [pieces, query, stage],
   );
+
+  const resetForm = () => {
+    setNewTitle("");
+    setNewComposer("");
+    setNewLevel("");
+    setNewKey("");
+    setFormError("");
+  };
+
+  const cancelCreate = () => {
+    setCreating(false);
+    resetForm();
+  };
+
+  const submitNewPiece = () => {
+    const title = newTitle.trim();
+
+    if (!title) {
+      setFormError("Dê um nome à peça para continuar.");
+      return;
+    }
+
+    onCreatePiece({
+      title,
+      composer: newComposer.trim(),
+      level: newLevel || null,
+      key: newKey.trim(),
+    });
+    setCreating(false);
+    resetForm();
+  };
 
   return (
     <div>
@@ -58,12 +101,103 @@ export function RepertoireScreen({ pieces, onOpenPiece, onOpenCatalog, onBack })
         title="Meu repertório"
         subtitle="As músicas que você está estudando, com estágio e anotações."
         action={
-          <Button onClick={onOpenCatalog}>
-            <Plus className="h-4 w-4" />
-            Adicionar
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={() => setCreating(true)}>
+              <Music className="h-4 w-4" />
+              Criar peça
+            </Button>
+            <Button onClick={onOpenCatalog}>
+              <Plus className="h-4 w-4" />
+              Catálogo
+            </Button>
+          </div>
         }
       />
+
+      {creating ? (
+        <Card className="mb-4">
+          <h2 className="text-sm font-bold text-slate-100">
+            Criar peça própria
+          </h2>
+          <p className="mt-1 text-xs leading-relaxed text-slate-500">
+            A partitura ou foto pode ser anexada depois, no detalhe da peça.
+          </p>
+
+          <div className="mt-3 space-y-3">
+            <label className="block">
+              <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                Título
+              </span>
+              <input
+                value={newTitle}
+                onChange={(event) => setNewTitle(event.target.value)}
+                placeholder="Ex.: Minha música"
+                className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10"
+              />
+            </label>
+
+            <label className="block">
+              <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                Compositor (opcional)
+              </span>
+              <input
+                value={newComposer}
+                onChange={(event) => setNewComposer(event.target.value)}
+                placeholder="Ex.: Autor da letra"
+                className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10"
+              />
+            </label>
+
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="block">
+                <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                  Nível (opcional)
+                </span>
+                <select
+                  value={newLevel}
+                  onChange={(event) => setNewLevel(event.target.value)}
+                  className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100 outline-none"
+                >
+                  <option value="">Não informado</option>
+                  {LEVELS.map((entry) => (
+                    <option key={entry.id} value={entry.id}>
+                      {entry.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="block">
+                <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                  Tom (opcional)
+                </span>
+                <input
+                  value={newKey}
+                  onChange={(event) => setNewKey(event.target.value)}
+                  placeholder="Ex.: Dó maior"
+                  className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-amber-500 focus:ring-4 focus:ring-amber-500/10"
+                />
+              </label>
+            </div>
+          </div>
+
+          {formError ? (
+            <p
+              role="alert"
+              className="mt-3 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs text-red-200"
+            >
+              {formError}
+            </p>
+          ) : null}
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button onClick={submitNewPiece}>Criar peça</Button>
+            <Button variant="ghost" onClick={cancelCreate}>
+              Cancelar
+            </Button>
+          </div>
+        </Card>
+      ) : null}
 
       {pieces.length === 0 ? (
         <EmptyState
@@ -71,7 +205,12 @@ export function RepertoireScreen({ pieces, onOpenPiece, onOpenCatalog, onBack })
           title="Seu repertório está vazio"
           description="Escolha uma peça do catálogo ou traga a sua própria partitura. O tempo de prática fica ligado a ela."
           action={
-            <Button onClick={onOpenCatalog}>Explorar catálogo</Button>
+            <div className="flex flex-wrap justify-center gap-2">
+              <Button onClick={onOpenCatalog}>Explorar catálogo</Button>
+              <Button variant="secondary" onClick={() => setCreating(true)}>
+                Criar peça própria
+              </Button>
+            </div>
           }
         />
       ) : (

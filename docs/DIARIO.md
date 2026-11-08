@@ -350,6 +350,18 @@ anexos locais, catálogo de levadas e tempo por peça no histórico.
 5. Testar com dados antigos revela problemas que o estado novo esconde.
 6. O roteiro manual em 390 px, 768 px e desktop pega o que o teste unitário não vê.
 
+**Correções depois da revisão de código:**
+
+- O repertório ganhou “Criar peça própria”, para partituras que não estão no
+  catálogo, e o detalhe da peça ganhou “Baixar arquivo”, já que o backup JSON
+  não carrega o conteúdo do anexo.
+- Importar um backup ou usar “Apagar tudo” agora limpa o cofre inteiro de
+  anexos, inclusive arquivos órfãos de operações anteriores.
+- Vínculos com peças passam por uma normalização: `null` e `undefined` não viram
+  mais as strings `"null"` e `"undefined"`, que criariam vínculos fantasmas.
+- O filtro de nível das levadas mostra apenas níveis que existem no catálogo, e
+  cada card exibe o compasso.
+
 **Dúvidas que ainda quero explorar:**
 
 - Como será a partitura renderizada sem perder a leveza do app?

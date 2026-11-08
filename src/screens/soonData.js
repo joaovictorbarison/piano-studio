@@ -8,7 +8,6 @@
 import {
   BookOpen,
   Disc3,
-  FileText,
   GraduationCap,
   Keyboard,
   Users,
@@ -16,22 +15,9 @@ import {
 } from "lucide-react";
 
 export const SOON_SCREENS = {
-  repertorio: {
-    title: "Repertório",
-    phase: "Fase 2",
-    parent: "biblioteca",
-    icon: FileText,
-    description:
-      "Suas músicas em estudo, com partitura, estágio e histórico de prática.",
-    bullets: [
-      "Partituras em PDF ou imagem",
-      "Estágios: aprendendo, polindo e memorizada",
-      "Última prática e anotações por música",
-    ],
-  },
   backing: {
     title: "Backing tracks",
-    phase: "Fase 2",
+    phase: "Fase 3",
     parent: "biblioteca",
     icon: Disc3,
     description:

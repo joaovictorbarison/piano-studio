@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
+  Download,
   ExternalLink,
   Eye,
   FileText,
@@ -171,6 +172,37 @@ export function PieceDetailScreen({
     setAttachmentUrl(url);
   };
 
+  /**
+   * Baixa o arquivo para o aparelho.
+   *
+   * Como o backup JSON não inclui o conteúdo, o download é o caminho para o
+   * aluno guardar a partitura fora do navegador. Funciona para PDF e imagem.
+   */
+  const handleDownloadAttachment = async () => {
+    if (!piece.attachment) return;
+
+    setAttachmentError("");
+    setOpeningAttachment(true);
+
+    const result = await loadAttachment(piece.attachment.id);
+
+    setOpeningAttachment(false);
+
+    if (!result.ok) {
+      setAttachmentError(result.error);
+      return;
+    }
+
+    const url = URL.createObjectURL(result.blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = piece.attachment.name || "partitura";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  };
+
   const handleRemoveAttachment = async () => {
     if (!piece.attachment) return;
 
@@ -189,7 +221,9 @@ export function PieceDetailScreen({
     setAttachmentBusy(true);
     clearAttachmentUrl();
 
-    const result = await deleteAttachment(piece.attachment.id);
+    const result = storageAvailable
+      ? await deleteAttachment(piece.attachment.id)
+      : { ok: true };
 
     setAttachmentBusy(false);
 
@@ -355,10 +389,24 @@ export function PieceDetailScreen({
         </div>
 
         {!storageAvailable ? (
-          <p className="mt-3 rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-200">
-            Este navegador não permite guardar arquivos. Você ainda pode usar a
-            peça, as anotações e o metrônomo normalmente.
-          </p>
+          <>
+            <p className="mt-3 rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-amber-200">
+              Este navegador não permite guardar arquivos. Você ainda pode usar a
+              peça, as anotações e o metrônomo normalmente.
+            </p>
+
+            {piece.attachment ? (
+              <Button
+                variant="danger"
+                className="mt-3"
+                onClick={handleRemoveAttachment}
+                disabled={attachmentBusy}
+              >
+                <Trash2 className="h-4 w-4" />
+                Remover referência
+              </Button>
+            ) : null}
+          </>
         ) : piece.attachment ? (
           <>
             <div className="mt-3 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2.5">
@@ -373,7 +421,7 @@ export function PieceDetailScreen({
               </p>
             </div>
 
-            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
               <Button
                 variant="secondary"
                 onClick={handleOpenAttachment}
@@ -385,6 +433,14 @@ export function PieceDetailScreen({
                   : attachmentUrl
                     ? "Recarregar"
                     : "Ver arquivo"}
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={handleDownloadAttachment}
+                disabled={attachmentBusy || openingAttachment}
+              >
+                <Download className="h-4 w-4" />
+                Baixar arquivo
               </Button>
               <Button
                 variant="secondary"

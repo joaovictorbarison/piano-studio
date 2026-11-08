@@ -217,7 +217,8 @@ Routine
 
 ### F2-05 — Vínculo com a rotina e a sessão
 
-- Ao criar um bloco de repertório, escolher uma ou mais peças.
+- Ao criar um bloco de repertório, escolher uma peça. Várias peças no mesmo
+  bloco ficam para a Fase 4, quando o gerador de rotinas entrar.
 - A rotina mostra o nome da peça e um atalho para abrir.
 - Durante a sessão, a peça aparece no exercício atual.
 - Ao concluir, o tempo por peça é somado no histórico.

@@ -413,6 +413,30 @@ test("duplicateRoutine copia vínculos e configuração", () => {
   assert.equal(copy.targetMinutes, 20);
 });
 
+test("vínculos com peças ignoram ids nulos ou vazios", () => {
+  const item = createRoutineItem({
+    name: "Peça",
+    pieceIds: ["pec_1", null, undefined, "  ", "pec_2"],
+  });
+  const session = createPracticeSession({
+    minutes: 5,
+    items: [{ name: "Peça", pieceIds: ["pec_1", null, "  "] }],
+  });
+  const legacySession = getSessionItems({
+    items: [{ name: "Peça", pieceIds: [null, "pec_2"] }],
+  });
+
+  assert.deepEqual(item.pieceIds, ["pec_1", "pec_2"]);
+  assert.deepEqual(session.items[0].pieceIds, ["pec_1"]);
+  assert.deepEqual(legacySession[0].pieceIds, ["pec_2"]);
+});
+
+test("pieceIds que não é lista vira lista vazia", () => {
+  const item = createRoutineItem({ name: "Peça", pieceIds: "pec_1" });
+
+  assert.deepEqual(item.pieceIds, []);
+});
+
 test("sessão guarda pieceIds por exercício", () => {
   const session = createPracticeSession({
     minutes: 5,

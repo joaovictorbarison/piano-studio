@@ -236,6 +236,24 @@ function normalizeAttachment(input) {
 }
 
 /**
+ * Normaliza uma lista de ids vinda de dados antigos ou importados.
+ *
+ * `null` e `undefined` não podem virar as strings "null"/"undefined": isso
+ * criaria vínculos fantasmas com peças que não existem.
+ *
+ * @param {unknown} value
+ * @returns {string[]}
+ */
+function normalizeIdList(value) {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .filter((id) => id !== null && id !== undefined)
+    .map((id) => String(id).trim())
+    .filter(Boolean);
+}
+
+/**
  * Cria uma peça do repertório com valores seguros.
  *
  * @param {Partial<Piece>} [input]
@@ -314,9 +332,7 @@ export function createRoutineItem(input = {}) {
     notes: String(input.notes ?? "").trim(),
     exerciseId: input.exerciseId ? String(input.exerciseId) : null,
     category: input.category ? String(input.category) : null,
-    pieceIds: Array.isArray(input.pieceIds)
-      ? input.pieceIds.map((id) => String(id)).filter(Boolean)
-      : [],
+    pieceIds: normalizeIdList(input.pieceIds),
     levadaId: input.levadaId ? String(input.levadaId) : null,
   };
 }
@@ -453,9 +469,7 @@ function normalizeSessionItem(input) {
     name,
     seconds: Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds) : 0,
     completed: input.completed !== false,
-    pieceIds: Array.isArray(input.pieceIds)
-      ? input.pieceIds.map((id) => String(id)).filter(Boolean)
-      : [],
+    pieceIds: normalizeIdList(input.pieceIds),
   };
 }
 
@@ -541,9 +555,7 @@ export function getSessionItems(session) {
       name: String(item.name ?? ""),
       seconds: Number.isFinite(Number(item.seconds)) ? Number(item.seconds) : null,
       completed: item.completed !== false,
-      pieceIds: Array.isArray(item.pieceIds)
-        ? item.pieceIds.map((id) => String(id)).filter(Boolean)
-        : [],
+      pieceIds: normalizeIdList(item.pieceIds),
     }));
   }
 

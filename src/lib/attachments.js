@@ -185,6 +185,28 @@ export async function loadAttachment(id) {
 }
 
 /**
+ * Remove todos os arquivos guardados neste navegador.
+ *
+ * Usado por "Apagar tudo" e pela importação de backup: os anexos antigos não
+ * pertencem mais ao estado novo e não podem ficar ocupando espaço em silêncio.
+ *
+ * @returns {Promise<{ ok: boolean }>}
+ */
+export async function clearAttachments() {
+  try {
+    const db = await openDatabase();
+
+    await runTransaction(db, "readwrite", (store) => store.clear());
+
+    db.close();
+
+    return { ok: true };
+  } catch {
+    return { ok: false };
+  }
+}
+
+/**
  * Remove o arquivo do aparelho.
  *
  * @param {string} id

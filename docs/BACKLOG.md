@@ -347,6 +347,9 @@ comunidade continuam guardadas em `docs/IDEIAS-FUTURO.md` para depois.
 > está em `docs/superpowers/plans/2026-11-06-repertorio-e-levadas.md`.
 > Cada tarefa só foi marcada depois de `npm test`, `npm run lint` e
 > `npm run build` passarem e do roteiro manual em 390 px, 768 px e desktop.
+> Uma revisão de código posterior acrescentou “Criar peça própria”, download do
+> anexo, limpeza de anexos órfãos na importação/“Apagar tudo” e normalização dos
+> vínculos com peças.
 
 ## 7. Definição de pronto da Fase 2
 

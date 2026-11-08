@@ -24,6 +24,7 @@ import { ConfirmDialog, SaveErrorBanner, Toast } from "./components/ui.jsx";
 import { classNames } from "./lib/classNames.js";
 import {
   createEmptyState,
+  createPiece,
   createPracticeSession,
   createRoutine,
   createRoutineItem,
@@ -33,7 +34,7 @@ import {
   updateRoutine,
 } from "./domain.js";
 import { createPieceFromCatalog } from "./data/pieceCatalog.js";
-import { deleteAttachment } from "./lib/attachments.js";
+import { clearAttachments, deleteAttachment } from "./lib/attachments.js";
 import { clearState, loadState, saveState } from "./lib/storage.js";
 import { downloadBackup, parseBackupFile } from "./lib/backup.js";
 import { AboutScreen } from "./screens/AboutScreen.jsx";
@@ -452,21 +453,42 @@ export default function App() {
     });
   };
 
-  const updatePieceDetails = (id, changes) => {
-    const current =
-      state.pieces.find((piece) => piece.id === id) ?? viewingPiece;
-    if (!current) return;
-
-    const updated = updatePieceModel(current, changes);
+  /**
+   * Cria uma peça própria (sem catálogo), para partituras do aluno.
+   *
+   * O `source` fica "user-file": a obra não é do catálogo nem tem link legal
+   * embutido. O arquivo em si é anexado depois, no detalhe da peça.
+   */
+  const createOwnPiece = (draft) => {
+    const piece = createPiece({ ...draft, source: "user-file" });
 
     setState((previous) => ({
       ...previous,
-      pieces: previous.pieces.map((piece) =>
-        piece.id === id ? updated : piece,
-      ),
+      pieces: [...previous.pieces, piece],
     }));
+    setToast({
+      type: "success",
+      title: "Peça criada",
+      message: `"${piece.title}" entrou no seu repertório.`,
+    });
+  };
+
+  const updatePieceDetails = (id, changes) => {
+    setState((previous) => {
+      const current = previous.pieces.find((piece) => piece.id === id);
+      if (!current) return previous;
+
+      const updated = updatePieceModel(current, changes);
+
+      return {
+        ...previous,
+        pieces: previous.pieces.map((piece) =>
+          piece.id === id ? updated : piece,
+        ),
+      };
+    });
     setViewingPiece((previous) =>
-      previous?.id === id ? updated : previous,
+      previous?.id === id ? updatePieceModel(previous, changes) : previous,
     );
 
     const touchouAnexo = "attachment" in changes;
@@ -584,6 +606,8 @@ export default function App() {
       result.routines === 1 ? "1 rotina" : `${result.routines} rotinas`;
     const sessionLabel =
       result.sessions === 1 ? "1 sessão" : `${result.sessions} sessões`;
+    const pieceLabel =
+      result.pieces === 1 ? "1 peça" : `${result.pieces} peças`;
 
     let exportedLabel = "";
     if (result.exportedAt) {
@@ -604,8 +628,9 @@ export default function App() {
         <div className="space-y-1">
           {exportedLabel && <p>{exportedLabel}</p>}
           <p>
-            O arquivo contém <strong className="text-slate-200">{routineLabel}</strong>{" "}
-            e <strong className="text-slate-200">{sessionLabel}</strong>.
+            O arquivo contém <strong className="text-slate-200">{routineLabel}</strong>,{" "}
+            <strong className="text-slate-200">{sessionLabel}</strong> e{" "}
+            <strong className="text-slate-200">{pieceLabel}</strong>.
           </p>
         </div>
       ),
@@ -614,6 +639,10 @@ export default function App() {
       tone: "danger",
     });
     if (!confirmed) return { ok: true, cancelled: true };
+
+    // Os anexos antigos pertencem ao estado que vai ser substituído. O backup
+    // não carrega os arquivos, então limpamos o cofre local antes de trocar.
+    await clearAttachments();
 
     setState(result.state);
     setSessionRoutine(null);
@@ -624,7 +653,7 @@ export default function App() {
     setToast({
       type: "success",
       title: "Backup importado",
-      message: `${routineLabel} e ${sessionLabel} foram restauradas neste aparelho.`,
+      message: `${routineLabel}, ${sessionLabel} e ${pieceLabel} foram restauradas neste aparelho.`,
     });
     window.scrollTo(0, 0);
 
@@ -718,13 +747,10 @@ export default function App() {
     });
     if (!confirmed) return;
 
-    // Os anexos vivem no IndexedDB, fora do estado principal. Apagamos junto
-    // para que "Apagar tudo" não deixe arquivos do usuário no aparelho.
-    await Promise.all(
-      state.pieces
-        .filter((piece) => piece.attachment)
-        .map((piece) => deleteAttachment(piece.attachment.id)),
-    );
+    // Os anexos vivem no IndexedDB, fora do estado principal. Limpamos o cofre
+    // inteiro para que "Apagar tudo" não deixe arquivos do usuário no aparelho,
+    // inclusive blobs órfãos de trocas ou importações anteriores.
+    await clearAttachments();
 
     clearState();
     setState(createEmptyState());
@@ -877,6 +903,7 @@ export default function App() {
             pieces={state.pieces}
             onOpenPiece={openPiece}
             onOpenCatalog={openCatalog}
+            onCreatePiece={createOwnPiece}
             onBack={() => navigate("biblioteca")}
           />
         );

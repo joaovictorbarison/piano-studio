@@ -11,7 +11,7 @@
  * {
  *   "app": "12-notas",
  *   "type": "backup",
- *   "appVersion": 1,
+ *   "appVersion": 2,
  *   "exportedAt": "2026-11-04T...",
  *   "data": { "version", "settings", "routines", "sessions", "pieces", "updatedAt" }
  * }

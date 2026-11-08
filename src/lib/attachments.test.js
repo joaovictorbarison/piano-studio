@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   ATTACHMENT_MAX_BYTES,
+  clearAttachments,
   isAttachmentStorageAvailable,
   validateAttachmentFile,
 } from "./attachments.js";
@@ -65,4 +66,8 @@ test("validateAttachmentFile explica o motivo em português", () => {
 
 test("isAttachmentStorageAvailable devolve false no Node", () => {
   assert.equal(isAttachmentStorageAvailable(), false);
+});
+
+test("clearAttachments avisa que não há armazenamento no Node", async () => {
+  assert.deepEqual(await clearAttachments(), { ok: false });
 });

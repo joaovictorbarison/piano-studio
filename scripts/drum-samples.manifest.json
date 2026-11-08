@@ -1,0 +1,32 @@
+{
+  "maxTotalBytes": 5242880,
+  "brush": {
+    "baseUrl": "https://raw.githubusercontent.com/sfzinstruments/karoryfer.swirly-drums/main/Samples",
+    "instruments": {
+      "kick": { "folder": "cajon_kick", "pattern": "cajon_kick_vl{layer}_rr{rr}_front.wav", "layers": [3, 6, 9], "rrs": [1, 2] },
+      "snare": { "folder": "snare_main", "pattern": "snare_hit_vl{layer}_rr{rr}_top.wav", "layers": [3, 6, 9], "rrs": [1, 2] },
+      "ride": { "folder": "ride", "pattern": "ride_vl{layer}_rr{rr}.wav", "layers": [3, 6, 9], "rrs": [1, 2] },
+      "hatClosed": { "folder": "hat_closed", "pattern": "hh_closed_vl{layer}_rr{rr}.wav", "layers": [3, 6, 9], "rrs": [1, 2] },
+      "hatFoot": { "folder": "hat_foot", "pattern": "hh_foot_vl{layer}_rr{rr}.wav", "layers": [3, 6, 9], "rrs": [1, 2] },
+      "crash": { "folder": "crash", "pattern": "crash_vl{layer}_rr{rr}.wav", "layers": [3, 6, 9], "rrs": [1] }
+    }
+  },
+  "stick": {
+    "baseUrl": "https://raw.githubusercontent.com/sfzinstruments/virtuosity_drums/master/Samples/lofi",
+    "instruments": {
+      "kick": { "folder": "kick", "pattern": "lofi_kick_snoff_vl{layer}_rr{rr}.flac", "layers": [2, 3, 4], "rrs": [1, 2] },
+      "snare": { "folder": "snare", "pattern": "lofi_snare_center_vl{layer}.flac", "layers": [2, 8, 14], "rrs": [1] },
+      "hatClosed": { "folder": "hh", "pattern": "lofi_hh_closed_vl{layer}_rr{rr}.flac", "layers": [2, 3, 4], "rrs": [1, 2] },
+      "hatOpen": { "folder": "hh", "pattern": "lofi_hh_open_vl{layer}_rr{rr}.flac", "layers": [2, 3, 4], "rrs": [1] },
+      "hatFoot": { "folder": "hh", "pattern": "lofi_hh_pedal_vl{layer}_rr{rr}.flac", "layers": [1, 2, 3], "rrs": [1] },
+      "ride": { "folder": "ride", "pattern": "lofi_ride_ride_vl{layer}_rr{rr}.flac", "layers": [1, 2, 3], "rrs": [1, 2] },
+      "crash": { "folder": "crash", "pattern": "lofi_crash_crash_vl{layer}_rr{rr}.flac", "layers": [1, 2, 3], "rrs": [1] }
+    }
+  },
+  "shared": {
+    "baseUrl": "https://raw.githubusercontent.com/sfzinstruments/virtuosity_drums/master/Samples/lofi",
+    "instruments": {
+      "crossstick": { "folder": "snare", "pattern": "lofi_snare_crossstick_vl{layer}.flac", "layers": [2, 9, 16], "rrs": [1] }
+    }
+  }
+}

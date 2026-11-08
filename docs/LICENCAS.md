@@ -16,6 +16,17 @@ apenas no aparelho dele.
 | 30 levadas | Padrões rítmicos descritos | Descrição original do projeto | Autoral | 06/11/2026 |
 | 5 exercícios do piloto | Catálogo interno | Catálogo do 12 Notas | Autoral | 06/11/2026 |
 
+## Amostras de bateria da Fase 3
+
+| Conteúdo | Tipo | Fonte | Licença | Data |
+|---|---|---|---|---|
+| Swirly Drums | Amostras de bateria (one-shots) | github.com/sfzinstruments/karoryfer.swirly-drums | CC0 1.0 | 08/11/2026 |
+| Virtuosity Drums | Amostras de bateria (one-shots) | github.com/sfzinstruments/virtuosity_drums | CC0 1.0 | 08/11/2026 |
+
+O crossstick da bossa vem do Virtuosity Drums e é compartilhado entre os dois
+kits. Nenhum loop ou trecho musical é usado: o app sequencia amostras isoladas
+ao vivo, no andamento do metrônomo.
+
 ### Itens do catálogo de peças
 
 | Peça | Fonte | Licença |

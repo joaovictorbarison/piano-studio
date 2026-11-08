@@ -11,13 +11,16 @@
  */
 
 import { createId } from "../domain.js";
+import {
+  ATTACHMENTS_STORE,
+  openMediaDatabase,
+  runStoreTransaction,
+} from "./mediaDb.js";
 
 /** Limite por arquivo: 10 MB. */
 export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
 
-const DB_NAME = "12notas";
-const DB_VERSION = 1;
-const STORE_NAME = "attachments";
+export { isMediaStorageAvailable as isAttachmentStorageAvailable } from "./mediaDb.js";
 
 /**
  * Confere o tipo e o tamanho antes de guardar.
@@ -50,64 +53,6 @@ export function validateAttachmentFile(file) {
 }
 
 /**
- * Diz se este navegador oferece IndexedDB.
- *
- * @returns {boolean}
- */
-export function isAttachmentStorageAvailable() {
-  return typeof indexedDB !== "undefined";
-}
-
-function openDatabase() {
-  return new Promise((resolve, reject) => {
-    if (!isAttachmentStorageAvailable()) {
-      reject(new Error("IndexedDB indisponível."));
-      return;
-    }
-
-    const request = indexedDB.open(DB_NAME, DB_VERSION);
-
-    request.onupgradeneeded = () => {
-      const db = request.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME, { keyPath: "id" });
-      }
-    };
-
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-
-function runTransaction(db, mode, action) {
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(STORE_NAME, mode);
-    const store = transaction.objectStore(STORE_NAME);
-
-    let result;
-
-    try {
-      result = action(store);
-    } catch (error) {
-      reject(error);
-      return;
-    }
-
-    transaction.oncomplete = () => {
-      // `store.get()` devolve um pedido (IDBRequest), não o registro. Sem
-      // desembrulhar `.result`, o valor lido chegaria como pedido e não como
-      // Blob — e `URL.createObjectURL` falharia na tela.
-      const isRequest =
-        typeof IDBRequest !== "undefined" && result instanceof IDBRequest;
-
-      resolve(isRequest ? result.result : result);
-    };
-    transaction.onerror = () => reject(transaction.error);
-    transaction.onabort = () => reject(transaction.error);
-  });
-}
-
-/**
  * Guarda o arquivo e devolve só os metadados.
  *
  * @param {File|Blob & { name?: string }} file
@@ -125,9 +70,9 @@ export async function saveAttachment(file, options = {}) {
   const name = String(file.name ?? "").trim() || "Arquivo";
 
   try {
-    const db = await openDatabase();
+    const db = await openMediaDatabase();
 
-    await runTransaction(db, "readwrite", (store) =>
+    await runStoreTransaction(db, ATTACHMENTS_STORE, "readwrite", (store) =>
       store.put({
         id,
         name,
@@ -160,10 +105,13 @@ export async function saveAttachment(file, options = {}) {
  */
 export async function loadAttachment(id) {
   try {
-    const db = await openDatabase();
+    const db = await openMediaDatabase();
 
-    const record = await runTransaction(db, "readonly", (store) =>
-      store.get(id),
+    const record = await runStoreTransaction(
+      db,
+      ATTACHMENTS_STORE,
+      "readonly",
+      (store) => store.get(id),
     );
 
     db.close();
@@ -194,9 +142,11 @@ export async function loadAttachment(id) {
  */
 export async function clearAttachments() {
   try {
-    const db = await openDatabase();
+    const db = await openMediaDatabase();
 
-    await runTransaction(db, "readwrite", (store) => store.clear());
+    await runStoreTransaction(db, ATTACHMENTS_STORE, "readwrite", (store) =>
+      store.clear(),
+    );
 
     db.close();
 
@@ -214,9 +164,11 @@ export async function clearAttachments() {
  */
 export async function deleteAttachment(id) {
   try {
-    const db = await openDatabase();
+    const db = await openMediaDatabase();
 
-    await runTransaction(db, "readwrite", (store) => store.delete(id));
+    await runStoreTransaction(db, ATTACHMENTS_STORE, "readwrite", (store) =>
+      store.delete(id),
+    );
 
     db.close();
 

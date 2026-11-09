@@ -9,7 +9,9 @@ import {
   clampBpm,
   clampVolume,
   getBeatsPerBar,
+  getDrumBarIndex,
   getNextVolume,
+  normalizeCountInBars,
   secondsPerBeat,
 } from "./metronome.js";
 
@@ -59,4 +61,19 @@ test("secondsPerBeat converte BPM em segundos", () => {
   assert.equal(secondsPerBeat(80), 0.75);
   // BPM inválido cai no mínimo (40 BPM).
   assert.equal(secondsPerBeat(0), 60 / MIN_BPM);
+});
+
+test("normalizeCountInBars liga a contagem só com bateria", () => {
+  assert.equal(normalizeCountInBars(undefined, true), 1);
+  assert.equal(normalizeCountInBars(0, true), 0);
+  assert.equal(normalizeCountInBars(1, true), 1);
+  assert.equal(normalizeCountInBars(1, false), 0);
+});
+
+test("getDrumBarIndex esconde a bateria durante a contagem", () => {
+  assert.equal(getDrumBarIndex(0, 1), null);
+  assert.equal(getDrumBarIndex(1, 1), 0);
+  assert.equal(getDrumBarIndex(2, 1), 1);
+  assert.equal(getDrumBarIndex(0, 0), 0);
+  assert.equal(getDrumBarIndex(3, 0), 3);
 });

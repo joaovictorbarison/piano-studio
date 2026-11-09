@@ -105,15 +105,46 @@ export function secondsPerBeat(bpm) {
 }
 
 /**
+ * Decide se a contagem de entrada está ligada.
+ *
+ * A contagem de 1 compasso só faz sentido com bateria. Ausente + groove = 1;
+ * um `0` explícito desliga.
+ *
+ * @param {unknown} value
+ * @param {boolean} hasGroove
+ * @returns {0|1}
+ */
+export function normalizeCountInBars(value, hasGroove) {
+  return hasGroove && Number(value) !== 0 ? 1 : 0;
+}
+
+/**
+ * Converte o compasso absoluto no compasso da bateria, escondendo a contagem.
+ *
+ * @param {number} barIndex
+ * @param {number} countInBars
+ * @returns {number|null}
+ */
+export function getDrumBarIndex(barIndex, countInBars) {
+  return barIndex < countInBars ? null : barIndex - countInBars;
+}
+
+/**
  * Motor de áudio do metrônomo.
  *
  * Separado da tela para que a interface cuide só de botões e estados, e o
  * áudio cuide de tempo e som.
  */
 export class MetronomeEngine {
-  constructor({ onBeat = null } = {}) {
-    /** @type {((beat: number, isAccent: boolean) => void)|null} */
+  constructor({ onBeat = null, onScheduleBeat = null, onStop = null, onError = null } = {}) {
+    /** @type {((beat: number, isAccent: boolean, meta: { countIn: boolean }) => void)|null} */
     this.onBeat = onBeat;
+    /** @type {((time: number, beatIndex: number, secondsPerBeat: number, drumBarIndex: number|null) => void)|null} */
+    this.onScheduleBeat = onScheduleBeat;
+    /** @type {(() => void)|null} */
+    this.onStop = onStop;
+    /** @type {((error: unknown) => void)|null} */
+    this.onError = onError;
     /** @type {AudioContext|null} */
     this.context = null;
     /** @type {ReturnType<typeof setInterval>|null} */
@@ -124,9 +155,13 @@ export class MetronomeEngine {
     this.sources = new Set();
     this.nextNoteTime = 0;
     this.beat = 0;
+    this.barIndex = 0;
     this.bpm = DEFAULT_BPM;
     this.beatsPerBar = 4;
     this.volume = 0.8;
+    this.drumVolume = 0.7;
+    this.grooveId = null;
+    this.countInBars = 0;
     this.running = false;
   }
 
@@ -135,28 +170,19 @@ export class MetronomeEngine {
   }
 
   /**
-   * Inicia o metrônomo.
+   * Prepara (ou reaproveita) o contexto de áudio.
    *
-   * Precisa ser chamado a partir de um clique/toque: navegadores móveis só
-   * liberam áudio depois de uma interação do usuário.
+   * Devolve `null` quando o navegador não oferece Web Audio. Pode ser chamado
+   * antes de `start` — o painel usa isso para carregar a bateria.
    *
-   * @param {{ bpm?: number, beatsPerBar?: number, volume?: number }} [options]
-   * @returns {Promise<boolean>} `false` se o navegador não tiver áudio.
+   * @returns {Promise<AudioContext|null>}
    */
-  async start({
-    bpm = this.bpm,
-    beatsPerBar = this.beatsPerBar,
-    volume = this.volume,
-  } = {}) {
-    this.bpm = clampBpm(bpm);
-    this.beatsPerBar = Math.max(1, Math.round(beatsPerBar) || 4);
-    this.volume = clampVolume(volume);
-
+  async ensureContext() {
     if (!this.context) {
       const AudioContextClass =
         globalThis.AudioContext ?? globalThis.webkitAudioContext;
 
-      if (!AudioContextClass) return false;
+      if (!AudioContextClass) return null;
 
       this.context = new AudioContextClass();
     }
@@ -167,6 +193,46 @@ export class MetronomeEngine {
       // Se o navegador recusar, ainda tentamos agendar; o som pode não sair.
     }
 
+    return this.context;
+  }
+
+  /**
+   * Inicia o metrônomo.
+   *
+   * Precisa ser chamado a partir de um clique/toque: navegadores móveis só
+   * liberam áudio depois de uma interação do usuário.
+   *
+   * @param {{
+   *   bpm?: number,
+   *   beatsPerBar?: number,
+   *   volume?: number,
+   *   drumVolume?: number,
+   *   grooveId?: string|null,
+   *   countInBars?: 0|1
+   * }} [options]
+   * @returns {Promise<boolean>} `false` se o navegador não tiver áudio.
+   */
+  async start({
+    bpm = this.bpm,
+    beatsPerBar = this.beatsPerBar,
+    volume = this.volume,
+    drumVolume = this.drumVolume,
+    grooveId = this.grooveId,
+    countInBars = this.countInBars,
+  } = {}) {
+    this.bpm = clampBpm(bpm);
+    this.beatsPerBar = Math.max(1, Math.round(beatsPerBar) || 4);
+    this.volume = clampVolume(volume);
+    this.drumVolume = clampVolume(drumVolume);
+    this.grooveId = grooveId ? String(grooveId) : null;
+    this.countInBars = normalizeCountInBars(
+      countInBars,
+      Boolean(this.grooveId),
+    );
+
+    const context = await this.ensureContext();
+    if (!context) return false;
+
     // O contexto pode ter sido fechado enquanto o `resume` acontecia
     // (ex.: usuário fechou o painel). Nesse caso, não há o que tocar.
     if (!this.context) return false;
@@ -174,7 +240,8 @@ export class MetronomeEngine {
 
     this.running = true;
     this.beat = 0;
-    this.nextNoteTime = this.context.currentTime + 0.06;
+    this.barIndex = 0;
+    this.nextNoteTime = context.currentTime + 0.06;
     this.tick();
     this.interval = setInterval(() => this.tick(), LOOKAHEAD_MS);
 
@@ -182,13 +249,30 @@ export class MetronomeEngine {
   }
 
   /**
-   * Atualiza o andamento, o compasso ou o volume sem reiniciar o som.
+   * Atualiza o andamento, o compasso, o volume ou o acompanhamento sem
+   * reiniciar o som.
    *
-   * @param {{ bpm?: number, beatsPerBar?: number, volume?: number }} [options]
+   * @param {{
+   *   bpm?: number,
+   *   beatsPerBar?: number,
+   *   volume?: number,
+   *   drumVolume?: number,
+   *   grooveId?: string|null,
+   *   countInBars?: 0|1
+   * }} [options]
    */
-  update({ bpm, beatsPerBar, volume } = {}) {
+  update({ bpm, beatsPerBar, volume, drumVolume, grooveId, countInBars } = {}) {
     if (bpm !== undefined) this.bpm = clampBpm(bpm);
     if (volume !== undefined) this.volume = clampVolume(volume);
+    if (drumVolume !== undefined) this.drumVolume = clampVolume(drumVolume);
+    if (grooveId !== undefined) this.grooveId = grooveId ? String(grooveId) : null;
+
+    if (countInBars !== undefined || grooveId !== undefined) {
+      this.countInBars = normalizeCountInBars(
+        countInBars ?? this.countInBars,
+        Boolean(this.grooveId),
+      );
+    }
 
     if (beatsPerBar !== undefined) {
       const next = Math.max(1, Math.round(beatsPerBar) || 4);
@@ -222,6 +306,8 @@ export class MetronomeEngine {
       }
     }
     this.sources.clear();
+
+    this.onStop?.();
   }
 
   /**
@@ -257,12 +343,27 @@ export class MetronomeEngine {
     ) {
       const beat = this.beat;
       const isAccent = beat === 0;
+      const seconds = secondsPerBeat(this.bpm);
+      const isCountIn = this.barIndex < this.countInBars;
 
       this.scheduleClick(this.nextNoteTime, isAccent);
-      this.queueVisualBeat(beat, isAccent, this.nextNoteTime);
+      this.queueVisualBeat(beat, isAccent, this.nextNoteTime, isCountIn);
 
-      this.nextNoteTime += secondsPerBeat(this.bpm);
+      if (!isCountIn && this.grooveId) {
+        this.onScheduleBeat?.(
+          this.nextNoteTime,
+          beat,
+          seconds,
+          getDrumBarIndex(this.barIndex, this.countInBars),
+        );
+      }
+
+      this.nextNoteTime += seconds;
       this.beat = (this.beat + 1) % this.beatsPerBar;
+
+      if (this.beat === 0) {
+        this.barIndex += 1;
+      }
     }
   }
 
@@ -311,15 +412,16 @@ export class MetronomeEngine {
    * @param {number} beat
    * @param {boolean} isAccent
    * @param {number} time
+   * @param {boolean} [countIn]
    */
-  queueVisualBeat(beat, isAccent, time) {
+  queueVisualBeat(beat, isAccent, time, countIn = false) {
     const onBeat = this.onBeat;
     if (!onBeat || !this.context) return;
 
     const delay = Math.max(0, (time - this.context.currentTime) * 1000);
     const timeout = setTimeout(() => {
       this.pendingBeats.delete(timeout);
-      if (this.running) onBeat(beat, isAccent);
+      if (this.running) onBeat(beat, isAccent, { countIn });
     }, delay);
 
     this.pendingBeats.add(timeout);

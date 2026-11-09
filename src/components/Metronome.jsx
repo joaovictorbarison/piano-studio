@@ -19,7 +19,14 @@ import {
 } from "lucide-react";
 
 import { Badge, Button, Card } from "./ui.jsx";
+import { BackingSelector } from "./BackingSelector.jsx";
 import { classNames } from "../lib/classNames.js";
+import { getGroove } from "../data/grooveCatalog.js";
+import { DrumPlayer } from "../lib/drumPlayer.js";
+import {
+  describeAccompaniment,
+  normalizeAccompaniment,
+} from "../lib/backing.js";
 import {
   DEFAULT_BPM,
   DEFAULT_TIME_SIGNATURE,
@@ -31,6 +38,7 @@ import {
   clampVolume,
   getBeatsPerBar,
   getNextVolume,
+  normalizeCountInBars,
 } from "../lib/metronome.js";
 
 const BPM_PRESETS = [60, 80, 100, 120];
@@ -40,7 +48,13 @@ const BPM_PRESETS = [60, 80, 100, 120];
  * `onChange` avisa a tela sempre que um ajuste muda, para a sessão salvar
  * esses valores ao concluir.
  */
-export function Metronome({ initial = null, onChange = null, className = "" }) {
+export function Metronome({
+  initial = null,
+  onChange = null,
+  className = "",
+  audioTracks = [],
+}) {
+  const initialAccompaniment = normalizeAccompaniment(initial ?? {});
   const [bpm, setBpm] = useState(() => clampBpm(initial?.bpm ?? DEFAULT_BPM));
   const [signature, setSignature] = useState(() =>
     TIME_SIGNATURES.some((entry) => entry.id === initial?.signature)
@@ -50,14 +64,42 @@ export function Metronome({ initial = null, onChange = null, className = "" }) {
   const [volume, setVolume] = useState(() =>
     clampVolume(initial?.volume ?? 0.8),
   );
+  const [grooveId, setGrooveId] = useState(() =>
+    initialAccompaniment.kind === "drum" ? initialAccompaniment.id : null,
+  );
+  const [audioTrackId, setAudioTrackId] = useState(() =>
+    initialAccompaniment.kind === "track" ? initialAccompaniment.id : null,
+  );
+  const [drumVolume, setDrumVolume] = useState(() =>
+    clampVolume(initial?.drumVolume ?? 0.7),
+  );
+  const [countInBars, setCountInBars] = useState(() =>
+    normalizeCountInBars(initial?.countInBars, Boolean(initial?.grooveId)),
+  );
   const [running, setRunning] = useState(false);
   const [busy, setBusy] = useState(false);
   const [beat, setBeat] = useState(-1);
+  const [countInPlaying, setCountInPlaying] = useState(false);
   const [error, setError] = useState("");
 
   const engineRef = useRef(null);
+  const drumPlayerRef = useRef(null);
   const lastAudibleVolumeRef = useRef(volume > 0 ? volume : 0.8);
   const beatsPerBar = getBeatsPerBar(signature);
+
+  const selectedTrack =
+    audioTracks.find((track) => track.id === audioTrackId) ?? null;
+  const audioTrackName = selectedTrack?.name ?? "";
+  const audioTrackMode = selectedTrack?.mode ?? "original";
+  const accompaniment = normalizeAccompaniment({ grooveId, audioTrackId });
+  const accompanimentLabel = describeAccompaniment({
+    grooveId,
+    audioTrackId,
+    audioTrackName,
+    audioTrackMode,
+    bpm,
+    signature,
+  });
 
   /**
    * Cria o motor de áudio uma vez por montagem.
@@ -68,12 +110,29 @@ export function Metronome({ initial = null, onChange = null, className = "" }) {
    */
   useEffect(() => {
     const engine = new MetronomeEngine({
-      onBeat: (index) => setBeat(index),
+      onBeat: (index, _isAccent, meta) => {
+        setBeat(index);
+        setCountInPlaying(Boolean(meta?.countIn));
+      },
+      onScheduleBeat: (time, beatIndex, seconds, drumBarIndex) => {
+        drumPlayerRef.current?.scheduleBeat(
+          time,
+          beatIndex,
+          seconds,
+          drumBarIndex,
+        );
+      },
+      onStop: () => {
+        drumPlayerRef.current?.stop();
+        setCountInPlaying(false);
+      },
     });
     engineRef.current = engine;
 
     return () => {
       engine.dispose();
+      drumPlayerRef.current?.dispose();
+      drumPlayerRef.current = null;
       engineRef.current = null;
     };
   }, []);
@@ -85,8 +144,15 @@ export function Metronome({ initial = null, onChange = null, className = "" }) {
    * apenas passa a agendar os próximos cliques com os novos valores.
    */
   useEffect(() => {
-    engineRef.current?.update({ bpm, beatsPerBar, volume });
-  }, [bpm, beatsPerBar, volume]);
+    engineRef.current?.update({
+      bpm,
+      beatsPerBar,
+      volume,
+      drumVolume,
+      grooveId,
+      countInBars,
+    });
+  }, [bpm, beatsPerBar, volume, drumVolume, grooveId, countInBars]);
 
   /**
    * Informa a tela sobre os ajustes atuais.
@@ -101,8 +167,25 @@ export function Metronome({ initial = null, onChange = null, className = "" }) {
       // Silenciar é temporário: a sessão guarda o último volume audível,
       // não o 0 do mudo.
       volume: volume > 0 ? volume : lastAudibleVolumeRef.current,
+      grooveId,
+      audioTrackId,
+      audioTrackName,
+      audioTrackMode,
+      drumVolume,
+      countInBars,
     });
-  }, [bpm, signature, volume, onChange]);
+  }, [
+    bpm,
+    signature,
+    volume,
+    grooveId,
+    audioTrackId,
+    audioTrackName,
+    audioTrackMode,
+    drumVolume,
+    countInBars,
+    onChange,
+  ]);
 
   const handleToggle = async () => {
     const engine = engineRef.current;
@@ -110,6 +193,7 @@ export function Metronome({ initial = null, onChange = null, className = "" }) {
 
     if (running) {
       engine.stop();
+      drumPlayerRef.current?.stop();
       setRunning(false);
       setBeat(-1);
       return;
@@ -119,7 +203,45 @@ export function Metronome({ initial = null, onChange = null, className = "" }) {
     setBusy(true);
 
     try {
-      const started = await engine.start({ bpm, beatsPerBar, volume });
+      let player = null;
+
+      if (grooveId) {
+        const context = await engine.ensureContext();
+
+        if (!context) {
+          setError("Este navegador não conseguiu iniciar o áudio.");
+          return;
+        }
+
+        const groove = getGroove(grooveId);
+        player = new DrumPlayer({
+          context,
+          kit: groove?.kit ?? "brush",
+          grooveId,
+          volume: drumVolume,
+        });
+
+        const loaded = await player.load();
+
+        if (!loaded.ok) {
+          setError(
+            "Não foi possível carregar a bateria. O metrônomo continua disponível.",
+          );
+          player = null;
+        }
+      }
+
+      drumPlayerRef.current?.dispose();
+      drumPlayerRef.current = player;
+
+      const started = await engine.start({
+        bpm,
+        beatsPerBar,
+        volume,
+        drumVolume,
+        grooveId: player ? grooveId : null,
+        countInBars: player ? countInBars : 0,
+      });
 
       if (!started) {
         setError("Este navegador não conseguiu iniciar o áudio.");
@@ -132,6 +254,35 @@ export function Metronome({ initial = null, onChange = null, className = "" }) {
     } finally {
       setBusy(false);
     }
+  };
+
+  /**
+   * Troca o acompanhamento e mantém os controles coerentes:
+   * - bateria exige 4/4 e liga a contagem por padrão;
+   * - faixa usa o compasso dela (a reprodução chega na próxima tarefa);
+   * - "sem" limpa os dois.
+   */
+  const handleAccompanimentChange = ({ kind, id }) => {
+    if (kind === "drum") {
+      setGrooveId(id);
+      setAudioTrackId(null);
+      setSignature("4/4");
+      setCountInBars(1);
+      return;
+    }
+
+    if (kind === "track") {
+      const track = audioTracks.find((entry) => entry.id === id);
+      setAudioTrackId(id);
+      setGrooveId(null);
+      setCountInBars(0);
+      if (track?.timeSignature) setSignature(track.timeSignature);
+      return;
+    }
+
+    setGrooveId(null);
+    setAudioTrackId(null);
+    setCountInBars(0);
   };
 
   const changeSignature = (nextSignature) => {
@@ -173,9 +324,20 @@ export function Metronome({ initial = null, onChange = null, className = "" }) {
         </div>
 
         <Badge tone={running ? "green" : "slate"}>
-          {running ? "tocando" : "parado"}
+          {running ? (countInPlaying ? "Contagem" : "tocando") : "parado"}
         </Badge>
       </div>
+
+      <BackingSelector
+        audioTracks={audioTracks}
+        value={accompaniment}
+        onChange={handleAccompanimentChange}
+        disabled={running || busy}
+      />
+
+      {accompanimentLabel && (
+        <p className="mt-2 text-[11px] text-slate-500">{accompanimentLabel}</p>
+      )}
 
       <div className="mt-4 flex items-end justify-between gap-3">
         <div>
@@ -256,8 +418,9 @@ export function Metronome({ initial = null, onChange = null, className = "" }) {
                 type="button"
                 onClick={() => changeSignature(entry.id)}
                 aria-pressed={signature === entry.id}
+                disabled={Boolean(audioTrackId)}
                 className={classNames(
-                  "min-h-11 min-w-11 rounded-lg border text-xs font-bold transition",
+                  "min-h-11 min-w-11 rounded-lg border text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40",
                   signature === entry.id
                     ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
                     : "border-slate-800 text-slate-400 hover:bg-slate-800/60 hover:text-slate-200",
@@ -267,6 +430,11 @@ export function Metronome({ initial = null, onChange = null, className = "" }) {
               </button>
             ))}
           </div>
+          {audioTrackId && (
+            <p className="mt-1 text-[10px] text-slate-500">
+              O compasso vem da faixa enviada.
+            </p>
+          )}
         </div>
 
         <div>
@@ -307,6 +475,53 @@ export function Metronome({ initial = null, onChange = null, className = "" }) {
           />
         </div>
       </div>
+
+      {grooveId && (
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                Volume da bateria
+              </p>
+              <span className="font-mono text-[11px] font-semibold text-slate-400">
+                {Math.round(drumVolume * 100)}%
+              </span>
+            </div>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={Math.round(drumVolume * 100)}
+              onChange={(event) =>
+                setDrumVolume(clampVolume(Number(event.target.value) / 100))
+              }
+              aria-label="Volume da bateria"
+              aria-valuetext={`${Math.round(drumVolume * 100)}%`}
+              className="mt-1.5 h-11 w-full cursor-pointer touch-pan-y touch-pinch-zoom accent-amber-500"
+            />
+          </div>
+
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              Entrada
+            </p>
+            <button
+              type="button"
+              onClick={() => setCountInBars((previous) => (previous ? 0 : 1))}
+              aria-pressed={countInBars === 1}
+              className={classNames(
+                "mt-1.5 min-h-11 w-full rounded-lg border px-3 text-xs font-bold transition",
+                countInBars === 1
+                  ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                  : "border-slate-800 text-slate-400 hover:bg-slate-800/60 hover:text-slate-200",
+              )}
+            >
+              Contagem de 1 compasso
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/50 px-3 py-4">
         <div

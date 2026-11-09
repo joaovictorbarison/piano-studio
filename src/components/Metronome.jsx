@@ -20,6 +20,7 @@ import {
 
 import { Badge, Button, Card } from "./ui.jsx";
 import { BackingSelector } from "./BackingSelector.jsx";
+import { TrackPlayer } from "./TrackPlayer.jsx";
 import { classNames } from "../lib/classNames.js";
 import { getGroove } from "../data/grooveCatalog.js";
 import { DrumPlayer } from "../lib/drumPlayer.js";
@@ -84,6 +85,7 @@ export function Metronome({
 
   const engineRef = useRef(null);
   const drumPlayerRef = useRef(null);
+  const trackPlayerRef = useRef(null);
   const lastAudibleVolumeRef = useRef(volume > 0 ? volume : 0.8);
   const beatsPerBar = getBeatsPerBar(signature);
 
@@ -155,6 +157,16 @@ export function Metronome({
   }, [bpm, beatsPerBar, volume, drumVolume, grooveId, countInBars]);
 
   /**
+   * Mantém a faixa no mesmo andamento do clique.
+   *
+   * O plano de reprodução recalcula a taxa (com o tom preservado quando o
+   * navegador permite) sem pausar o áudio.
+   */
+  useEffect(() => {
+    trackPlayerRef.current?.setBpm(bpm);
+  }, [bpm]);
+
+  /**
    * Informa a tela sobre os ajustes atuais.
    *
    * A sessão guarda esses valores ao concluir, e a próxima sessão da mesma
@@ -194,6 +206,7 @@ export function Metronome({
     if (running) {
       engine.stop();
       drumPlayerRef.current?.stop();
+      trackPlayerRef.current?.pause();
       setRunning(false);
       setBeat(-1);
       return;
@@ -204,6 +217,15 @@ export function Metronome({
 
     try {
       let player = null;
+
+      if (audioTrackId) {
+        const played = await trackPlayerRef.current?.play(bpm);
+
+        if (played === false) {
+          setError("Arquivo não está neste aparelho.");
+          return;
+        }
+      }
 
       if (grooveId) {
         const context = await engine.ensureContext();
@@ -244,12 +266,14 @@ export function Metronome({
       });
 
       if (!started) {
+        trackPlayerRef.current?.pause();
         setError("Este navegador não conseguiu iniciar o áudio.");
         return;
       }
 
       setRunning(true);
     } catch {
+      trackPlayerRef.current?.pause();
       setError("Não foi possível iniciar o metrônomo.");
     } finally {
       setBusy(false);
@@ -475,6 +499,16 @@ export function Metronome({
           />
         </div>
       </div>
+
+      {audioTrackId && selectedTrack && (
+        <TrackPlayer
+          ref={trackPlayerRef}
+          track={selectedTrack}
+          bpm={bpm}
+          running={running}
+          onError={setError}
+        />
+      )}
 
       {grooveId && (
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">

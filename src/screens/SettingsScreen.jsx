@@ -27,6 +27,7 @@ import {
 export function SettingsScreen({
   settings,
   attachmentCount = 0,
+  audioTrackCount = 0,
   onSaveName,
   onResetData,
   onNavigate,
@@ -192,6 +193,16 @@ export function SettingsScreen({
                   ? "1 arquivo anexado não entra no backup JSON."
                   : `${attachmentCount} arquivos anexados não entram no backup JSON.`}{" "}
                 Baixe cada arquivo na peça para não perdê-lo.
+              </p>
+            )}
+
+            {audioTrackCount > 0 && (
+              <p className="mt-2 rounded-lg border border-slate-700 bg-slate-800/50 px-3 py-2 text-[11px] leading-relaxed text-slate-300">
+                {audioTrackCount === 1
+                  ? "Faixas de áudio: 1."
+                  : `Faixas de áudio: ${audioTrackCount}.`}{" "}
+                O áudio das faixas não entra no backup JSON; ele fica só neste
+                aparelho.
               </p>
             )}
 

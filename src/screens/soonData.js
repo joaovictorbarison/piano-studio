@@ -7,7 +7,6 @@
 
 import {
   BookOpen,
-  Disc3,
   GraduationCap,
   Keyboard,
   Users,
@@ -15,19 +14,6 @@ import {
 } from "lucide-react";
 
 export const SOON_SCREENS = {
-  backing: {
-    title: "Backing tracks",
-    phase: "Fase 3",
-    parent: "biblioteca",
-    icon: Disc3,
-    description:
-      "Bases, loops de bateria e click tracks para praticar com tempo e harmonia.",
-    bullets: [
-      "Player com BPM, loop e volume",
-      "Biblioteca inicial com licenças verificadas",
-      "Upload das suas próprias faixas",
-    ],
-  },
   teoria: {
     title: "Teoria",
     phase: "Fase 3",

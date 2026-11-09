@@ -23,6 +23,7 @@ import {
 import { ConfirmDialog, SaveErrorBanner, Toast } from "./components/ui.jsx";
 import { classNames } from "./lib/classNames.js";
 import {
+  createAudioTrack,
   createEmptyState,
   createPiece,
   createPracticeSession,
@@ -35,10 +36,17 @@ import {
 } from "./domain.js";
 import { createPieceFromCatalog } from "./data/pieceCatalog.js";
 import { clearAttachments, deleteAttachment } from "./lib/attachments.js";
+import {
+  clearAudioTracks,
+  deleteAudioTrack,
+  saveAudioTrack,
+  validateAudioMetadata,
+} from "./lib/audioTracks.js";
 import { suggestGrooveForLevada } from "./lib/groove.js";
 import { clearState, loadState, saveState } from "./lib/storage.js";
 import { downloadBackup, parseBackupFile } from "./lib/backup.js";
 import { AboutScreen } from "./screens/AboutScreen.jsx";
+import { BackingTracksScreen } from "./screens/BackingTracksScreen.jsx";
 import { HomeScreen } from "./screens/HomeScreen.jsx";
 import { LevadasScreen } from "./screens/LevadasScreen.jsx";
 import { LevadaPracticeScreen } from "./screens/LevadaPracticeScreen.jsx";
@@ -535,6 +543,114 @@ export default function App() {
     window.scrollTo(0, 0);
   };
 
+  /**
+   * Envia uma faixa de áudio.
+   *
+   * O Blob vai para o IndexedDB e o estado guarda só os metadados. Se o estado
+   * não conseguir ser salvo, o Blob é apagado para não deixar lixo no aparelho.
+   */
+  const addAudioTrack = async ({
+    file,
+    name,
+    originalBpm,
+    timeSignature,
+    mode,
+    durationSec,
+  }) => {
+    const metadata = validateAudioMetadata({ name, originalBpm });
+    if (!metadata.ok) return metadata;
+
+    const saved = await saveAudioTrack(file);
+    if (!saved.ok) return saved;
+
+    const track = createAudioTrack({
+      id: saved.track.id,
+      name,
+      originalBpm,
+      timeSignature,
+      mode,
+      durationSec,
+      size: saved.track.size,
+      type: saved.track.type,
+    });
+
+    const nextState = {
+      ...state,
+      audioTracks: [...state.audioTracks, track],
+    };
+    const persisted = saveState(nextState);
+
+    if (!persisted.ok) {
+      await deleteAudioTrack(track.id);
+      return { ok: false, error: persisted.error };
+    }
+
+    setState(nextState);
+    setToast({
+      type: "success",
+      title: "Faixa salva",
+      message: `"${track.name}" já pode tocar com o metrônomo.`,
+    });
+
+    return { ok: true, track };
+  };
+
+  const removeAudioTrack = async (track) => {
+    const confirmed = await requestConfirm({
+      title: `Remover a faixa "${track.name}"?`,
+      description:
+        "O áudio será apagado deste aparelho. As sessões antigas mantêm o nome da faixa no histórico.",
+      confirmLabel: "Remover faixa",
+      cancelLabel: "Cancelar",
+      tone: "danger",
+    });
+
+    if (!confirmed) return { ok: false, cancelled: true };
+
+    await deleteAudioTrack(track.id);
+
+    setState((previous) => ({
+      ...previous,
+      audioTracks: previous.audioTracks.filter((item) => item.id !== track.id),
+    }));
+    setToast({
+      type: "success",
+      title: "Faixa removida",
+      message: "O áudio foi apagado deste aparelho.",
+    });
+
+    return { ok: true };
+  };
+
+  const resendAudioTrack = async (id, file) => {
+    const saved = await saveAudioTrack(file, { id });
+
+    if (!saved.ok) {
+      setToast({
+        type: "error",
+        title: "Não foi possível reenviar",
+        message: saved.error,
+      });
+      return saved;
+    }
+
+    setState((previous) => ({
+      ...previous,
+      audioTracks: previous.audioTracks.map((item) =>
+        item.id === id
+          ? { ...item, size: saved.track.size, type: saved.track.type }
+          : item,
+      ),
+    }));
+    setToast({
+      type: "success",
+      title: "Áudio reenviado",
+      message: "A faixa voltou a ficar disponível neste aparelho.",
+    });
+
+    return { ok: true };
+  };
+
   const finishSession = (payload) => {
     const session = createPracticeSession(payload);
 
@@ -618,6 +734,10 @@ export default function App() {
       result.sessions === 1 ? "1 sessão" : `${result.sessions} sessões`;
     const pieceLabel =
       result.pieces === 1 ? "1 peça" : `${result.pieces} peças`;
+    const audioLabel =
+      result.audioTracks === 1
+        ? "1 faixa de áudio"
+        : `${result.audioTracks} faixas de áudio`;
 
     let exportedLabel = "";
     if (result.exportedAt) {
@@ -639,8 +759,9 @@ export default function App() {
           {exportedLabel && <p>{exportedLabel}</p>}
           <p>
             O arquivo contém <strong className="text-slate-200">{routineLabel}</strong>,{" "}
-            <strong className="text-slate-200">{sessionLabel}</strong> e{" "}
-            <strong className="text-slate-200">{pieceLabel}</strong>.
+            <strong className="text-slate-200">{sessionLabel}</strong>,{" "}
+            <strong className="text-slate-200">{pieceLabel}</strong> e{" "}
+            <strong className="text-slate-200">{audioLabel}</strong>.
           </p>
         </div>
       ),
@@ -650,9 +771,11 @@ export default function App() {
     });
     if (!confirmed) return { ok: true, cancelled: true };
 
-    // Os anexos antigos pertencem ao estado que vai ser substituído. O backup
-    // não carrega os arquivos, então limpamos o cofre local antes de trocar.
+    // Os anexos e as faixas antigas pertencem ao estado que vai ser
+    // substituído. O backup não carrega os arquivos, então limpamos o cofre
+    // local antes de trocar.
     await clearAttachments();
+    await clearAudioTracks();
 
     setState(result.state);
     setSessionRoutine(null);
@@ -663,7 +786,7 @@ export default function App() {
     setToast({
       type: "success",
       title: "Backup importado",
-      message: `${routineLabel}, ${sessionLabel} e ${pieceLabel} foram restauradas neste aparelho.`,
+      message: `${routineLabel}, ${sessionLabel}, ${pieceLabel} e ${audioLabel} foram restauradas neste aparelho.`,
     });
     window.scrollTo(0, 0);
 
@@ -750,7 +873,7 @@ export default function App() {
     const confirmed = await requestConfirm({
       title: "Apagar todos os dados?",
       description:
-        "Rotinas, sessões, repertório, arquivos anexados e seu nome serão removidos deste aparelho. Essa ação não pode ser desfeita.",
+        "Rotinas, sessões, repertório, arquivos anexados, faixas de áudio e seu nome serão removidos deste aparelho. Essa ação não pode ser desfeita.",
       confirmLabel: "Apagar tudo",
       cancelLabel: "Cancelar",
       tone: "danger",
@@ -761,6 +884,7 @@ export default function App() {
     // inteiro para que "Apagar tudo" não deixe arquivos do usuário no aparelho,
     // inclusive blobs órfãos de trocas ou importações anteriores.
     await clearAttachments();
+    await clearAudioTracks();
 
     clearState();
     setState(createEmptyState());
@@ -774,7 +898,7 @@ export default function App() {
     setToast({
       type: "info",
       title: "Dados apagados",
-      message: "Rotinas, sessões, repertório e nome foram removidos deste aparelho.",
+      message: "Rotinas, sessões, repertório, arquivos e faixas foram removidos deste aparelho.",
     });
   };
 
@@ -899,6 +1023,17 @@ export default function App() {
       case "biblioteca":
         return <LibraryScreen onNavigate={navigate} />;
 
+      case "backing":
+        return (
+          <BackingTracksScreen
+            audioTracks={state.audioTracks}
+            onAddTrack={addAudioTrack}
+            onRemoveTrack={removeAudioTrack}
+            onResendTrack={resendAudioTrack}
+            onBack={() => navigate("biblioteca")}
+          />
+        );
+
       case "catalogo":
         return (
           <PieceCatalogScreen
@@ -967,6 +1102,7 @@ export default function App() {
             attachmentCount={
               state.pieces.filter((piece) => piece.attachment).length
             }
+            audioTrackCount={state.audioTracks.length}
             onSaveName={saveName}
             onResetData={resetData}
             onNavigate={navigate}

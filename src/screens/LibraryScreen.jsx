@@ -40,7 +40,7 @@ const LIBRARY_ITEMS = [
   {
     id: "backing",
     title: "Backing tracks",
-    description: "Bases, loops de bateria e click tracks com BPM.",
+    description: "Baterias prontas e suas faixas com BPM.",
     icon: Disc3,
     phase: "Fase 3",
   },
@@ -103,7 +103,7 @@ export function LibraryScreen({ onNavigate }) {
           Cada área entra em uma fase
         </p>
         <p className="mt-1 text-xs leading-relaxed text-slate-500">
-          Repertório e levadas já estão disponíveis. Backing tracks, teoria e
+          Repertório, levadas e backing tracks já estão disponíveis. Teoria e
           aulas vêm depois, com licenças e privacidade resolvidas antes.
         </p>
       </Card>

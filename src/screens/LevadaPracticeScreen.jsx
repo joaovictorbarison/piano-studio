@@ -12,6 +12,7 @@ import { ArrowLeft, Minus, Plus } from "lucide-react";
 import { Metronome } from "../components/Metronome.jsx";
 import { Badge, Button, Card, PageHeader } from "../components/ui.jsx";
 import { LEVELS } from "../domain.js";
+import { suggestGrooveForLevada } from "../lib/groove.js";
 
 const LEVEL_LABELS = Object.fromEntries(
   LEVELS.map((level) => [level.id, level.label]),
@@ -20,8 +21,14 @@ const LEVEL_LABELS = Object.fromEntries(
 const MIN_REPETITIONS = 1;
 const MAX_REPETITIONS = 8;
 
-export function LevadaPracticeScreen({ levada, onBack, onStartPractice }) {
+export function LevadaPracticeScreen({
+  levada,
+  audioTracks = [],
+  onBack,
+  onStartPractice,
+}) {
   const [repetitions, setRepetitions] = useState(4);
+  const suggestedGrooveId = suggestGrooveForLevada(levada);
 
   /**
    * O metrônomo avisa a cada ajuste. Guardamos o valor em uma `ref` porque
@@ -31,6 +38,9 @@ export function LevadaPracticeScreen({ levada, onBack, onStartPractice }) {
     bpm: levada.bpmMin,
     signature: levada.timeSignature,
     volume: 0.6,
+    grooveId: suggestedGrooveId,
+    drumVolume: 0.7,
+    countInBars: suggestedGrooveId ? 1 : 0,
   });
 
   const handleMetronomeChange = useCallback((settings) => {
@@ -137,10 +147,14 @@ export function LevadaPracticeScreen({ levada, onBack, onStartPractice }) {
 
       <div className="mt-4">
         <Metronome
+          audioTracks={audioTracks}
           initial={{
             bpm: levada.bpmMin,
             signature: levada.timeSignature,
             volume: 0.6,
+            grooveId: suggestedGrooveId,
+            drumVolume: 0.7,
+            countInBars: suggestedGrooveId ? 1 : 0,
           }}
           onChange={handleMetronomeChange}
         />

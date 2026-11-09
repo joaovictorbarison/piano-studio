@@ -35,6 +35,7 @@ import {
 } from "./domain.js";
 import { createPieceFromCatalog } from "./data/pieceCatalog.js";
 import { clearAttachments, deleteAttachment } from "./lib/attachments.js";
+import { suggestGrooveForLevada } from "./lib/groove.js";
 import { clearState, loadState, saveState } from "./lib/storage.js";
 import { downloadBackup, parseBackupFile } from "./lib/backup.js";
 import { AboutScreen } from "./screens/AboutScreen.jsx";
@@ -372,6 +373,8 @@ export default function App() {
   const startLevadaPractice = (levada, options = {}) => {
     const repetitions = Number(options.repetitions) || 4;
     const bpm = Number(options.bpm) || levada.bpmMin;
+    const grooveId = options.grooveId ?? suggestGrooveForLevada(levada);
+    const audioTrackId = options.audioTrackId ?? null;
 
     setSessionRoutine({
       id: null,
@@ -390,6 +393,13 @@ export default function App() {
       bpm,
       signature: options.signature || levada.timeSignature,
       volume: Number(options.volume) || 0.6,
+      grooveId: audioTrackId ? null : grooveId,
+      drumVolume: Number(options.drumVolume) || 0.7,
+      countInBars:
+        options.countInBars ?? (audioTrackId ? 0 : grooveId ? 1 : 0),
+      audioTrackId,
+      audioTrackName: options.audioTrackName ?? "",
+      audioTrackMode: options.audioTrackMode ?? "original",
     });
     setViewingLevada(null);
     setViewingRoutine(null);
@@ -790,6 +800,7 @@ export default function App() {
         <SessionScreen
           routine={sessionRoutine}
           initialMetronome={sessionMetronome}
+          audioTracks={state.audioTracks}
           requestConfirm={requestConfirm}
           onFinish={finishSession}
           onCancel={cancelSession}
@@ -934,6 +945,7 @@ export default function App() {
           <LevadaPracticeScreen
             key={viewingLevada.id}
             levada={viewingLevada}
+            audioTracks={state.audioTracks}
             onBack={closeLevada}
             onStartPractice={startLevadaPractice}
           />

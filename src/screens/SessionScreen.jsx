@@ -37,6 +37,7 @@ function formatClock(milliseconds) {
 export function SessionScreen({
   routine,
   initialMetronome = null,
+  audioTracks = [],
   requestConfirm,
   onFinish,
   onCancel,
@@ -402,6 +403,7 @@ export function SessionScreen({
           <div id="session-metronome">
             <Metronome
               initial={initialMetronome}
+              audioTracks={audioTracks}
               onChange={handleMetronomeChange}
               className="mt-3"
             />

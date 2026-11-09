@@ -27,6 +27,7 @@ import {
   PageHeader,
 } from "../components/ui.jsx";
 import { getSessionItems } from "../domain.js";
+import { describeAccompaniment } from "../lib/backing.js";
 import { getPieceTitle } from "../lib/repertoire.js";
 import { formatSeconds } from "../lib/stats.js";
 
@@ -126,10 +127,28 @@ export function SessionDetailScreen({ session, pieces = [], onBack }) {
           <div className="flex flex-wrap gap-1.5">
             {hasTimedItems && <Badge tone="slate">tempo por exercício</Badge>}
             {session.metronome && (
-              <Badge tone="slate">
-                <Timer className="h-3 w-3" />
-                {session.metronome.bpm} BPM · {session.metronome.signature}
-              </Badge>
+              <>
+                {session.metronome.audioTrackId ? (
+                  <Badge tone="slate">
+                    <Music className="h-3 w-3" />
+                    {describeAccompaniment(session.metronome)}
+                  </Badge>
+                ) : (
+                  <>
+                    <Badge tone="slate">
+                      <Timer className="h-3 w-3" />
+                      {session.metronome.bpm} BPM ·{" "}
+                      {session.metronome.signature}
+                    </Badge>
+                    {session.metronome.grooveId && (
+                      <Badge tone="amber">
+                        <Music className="h-3 w-3" />
+                        {describeAccompaniment(session.metronome)}
+                      </Badge>
+                    )}
+                  </>
+                )}
+              </>
             )}
           </div>
         </div>

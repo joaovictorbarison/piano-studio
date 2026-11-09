@@ -66,6 +66,7 @@ import { SessionScreen } from "./screens/SessionScreen.jsx";
 import { SettingsScreen } from "./screens/SettingsScreen.jsx";
 import { SoonScreen } from "./screens/SoonScreen.jsx";
 import { SOON_SCREENS } from "./screens/soonData.js";
+import { TheoryScreen } from "./screens/TheoryScreen.jsx";
 
 const MAIN_NAV = [
   { id: "hoje", label: "Hoje", icon: Home },
@@ -1023,6 +1024,14 @@ export default function App() {
 
       case "biblioteca":
         return <LibraryScreen onNavigate={navigate} />;
+
+      case "teoria":
+        return (
+          <TheoryScreen
+            level={state.settings.level ?? "iniciante"}
+            onBack={() => navigate("biblioteca")}
+          />
+        );
 
       case "backing":
         return (

@@ -6,7 +6,6 @@
  */
 
 import {
-  BookOpen,
   GraduationCap,
   Keyboard,
   Users,
@@ -14,19 +13,6 @@ import {
 } from "lucide-react";
 
 export const SOON_SCREENS = {
-  teoria: {
-    title: "Teoria",
-    phase: "Fase 3",
-    parent: "biblioteca",
-    icon: BookOpen,
-    description:
-      "Ciclo das quintas, campos harmônicos, escalas e acordes no teclado.",
-    bullets: [
-      "Ciclo das quintas interativo",
-      "Campo harmônico maior e menor",
-      "Quiz para fixar o conteúdo",
-    ],
-  },
   aulas: {
     title: "Aulas",
     phase: "Fase 3",

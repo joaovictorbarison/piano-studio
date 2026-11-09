@@ -47,7 +47,7 @@ const LIBRARY_ITEMS = [
   {
     id: "teoria",
     title: "Teoria",
-    description: "Ciclo das quintas, campos harmônicos e escalas.",
+    description: "Ciclo das quintas, campos harmônicos e quiz.",
     icon: BookOpen,
     phase: "Fase 3",
   },
@@ -103,8 +103,9 @@ export function LibraryScreen({ onNavigate }) {
           Cada área entra em uma fase
         </p>
         <p className="mt-1 text-xs leading-relaxed text-slate-500">
-          Repertório, levadas e backing tracks já estão disponíveis. Teoria e
-          aulas vêm depois, com licenças e privacidade resolvidas antes.
+          Repertório, levadas e backing tracks já estão disponíveis. Teoria
+          chega com o ciclo das quintas e os campos harmônicos; aulas vêm
+          depois, com licenças e privacidade resolvidas antes.
         </p>
       </Card>
     </div>

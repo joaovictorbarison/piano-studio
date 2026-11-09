@@ -144,7 +144,7 @@ export function TrackPlayer({ track, bpm, running = false, onError, ref }) {
     <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-3">
       <audio
         ref={audioRef}
-        src={src}
+        src={src || undefined}
         preload="metadata"
         className="hidden"
         onLoadedMetadata={(event) => {

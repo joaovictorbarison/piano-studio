@@ -91,12 +91,19 @@ export function Metronome({
 
   const selectedTrack =
     audioTracks.find((track) => track.id === audioTrackId) ?? null;
+  // Se a faixa escolhida sumiu da biblioteca, o transporte volta a "sem
+  // acompanhamento" sem precisar de um efeito que reescreva o estado.
+  const activeAudioTrackId = selectedTrack ? audioTrackId : null;
+  const activeGrooveId = activeAudioTrackId ? null : grooveId;
   const audioTrackName = selectedTrack?.name ?? "";
   const audioTrackMode = selectedTrack?.mode ?? "original";
-  const accompaniment = normalizeAccompaniment({ grooveId, audioTrackId });
+  const accompaniment = normalizeAccompaniment({
+    grooveId: activeGrooveId,
+    audioTrackId: activeAudioTrackId,
+  });
   const accompanimentLabel = describeAccompaniment({
-    grooveId,
-    audioTrackId,
+    grooveId: activeGrooveId,
+    audioTrackId: activeAudioTrackId,
     audioTrackName,
     audioTrackMode,
     bpm,
@@ -151,10 +158,17 @@ export function Metronome({
       beatsPerBar,
       volume,
       drumVolume,
-      grooveId,
-      countInBars,
+      grooveId: activeGrooveId,
+      countInBars: activeGrooveId ? countInBars : 0,
     });
-  }, [bpm, beatsPerBar, volume, drumVolume, grooveId, countInBars]);
+  }, [
+    bpm,
+    beatsPerBar,
+    volume,
+    drumVolume,
+    activeGrooveId,
+    countInBars,
+  ]);
 
   /**
    * Mantém a faixa no mesmo andamento do clique.
@@ -179,19 +193,19 @@ export function Metronome({
       // Silenciar é temporário: a sessão guarda o último volume audível,
       // não o 0 do mudo.
       volume: volume > 0 ? volume : lastAudibleVolumeRef.current,
-      grooveId,
-      audioTrackId,
+      grooveId: activeGrooveId,
+      audioTrackId: activeAudioTrackId,
       audioTrackName,
       audioTrackMode,
       drumVolume,
-      countInBars,
+      countInBars: activeGrooveId ? countInBars : 0,
     });
   }, [
     bpm,
     signature,
     volume,
-    grooveId,
-    audioTrackId,
+    activeGrooveId,
+    activeAudioTrackId,
     audioTrackName,
     audioTrackMode,
     drumVolume,
@@ -218,7 +232,7 @@ export function Metronome({
     try {
       let player = null;
 
-      if (audioTrackId) {
+      if (activeAudioTrackId) {
         const played = await trackPlayerRef.current?.play(bpm);
 
         if (played === false) {
@@ -227,7 +241,7 @@ export function Metronome({
         }
       }
 
-      if (grooveId) {
+      if (activeGrooveId) {
         const context = await engine.ensureContext();
 
         if (!context) {
@@ -235,11 +249,11 @@ export function Metronome({
           return;
         }
 
-        const groove = getGroove(grooveId);
+        const groove = getGroove(activeGrooveId);
         player = new DrumPlayer({
           context,
           kit: groove?.kit ?? "brush",
-          grooveId,
+          grooveId: activeGrooveId,
           volume: drumVolume,
         });
 
@@ -261,7 +275,7 @@ export function Metronome({
         beatsPerBar,
         volume,
         drumVolume,
-        grooveId: player ? grooveId : null,
+        grooveId: player ? activeGrooveId : null,
         countInBars: player ? countInBars : 0,
       });
 
@@ -442,7 +456,7 @@ export function Metronome({
                 type="button"
                 onClick={() => changeSignature(entry.id)}
                 aria-pressed={signature === entry.id}
-                disabled={Boolean(audioTrackId)}
+                disabled={Boolean(activeAudioTrackId)}
                 className={classNames(
                   "min-h-11 min-w-11 rounded-lg border text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-40",
                   signature === entry.id
@@ -454,7 +468,7 @@ export function Metronome({
               </button>
             ))}
           </div>
-          {audioTrackId && (
+          {activeAudioTrackId && (
             <p className="mt-1 text-[10px] text-slate-500">
               O compasso vem da faixa enviada.
             </p>
@@ -500,7 +514,7 @@ export function Metronome({
         </div>
       </div>
 
-      {audioTrackId && selectedTrack && (
+      {activeAudioTrackId && selectedTrack && (
         <TrackPlayer
           ref={trackPlayerRef}
           track={selectedTrack}
@@ -510,7 +524,7 @@ export function Metronome({
         />
       )}
 
-      {grooveId && (
+      {activeGrooveId && (
         <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <div className="flex items-center justify-between gap-2">

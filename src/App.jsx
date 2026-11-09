@@ -31,6 +31,7 @@ import {
   createRoutineItem,
   duplicateRoutine,
   getLastSessionMetronome,
+  touchAudioTrack,
   updatePiece as updatePieceModel,
   updateRoutine,
 } from "./domain.js";
@@ -638,7 +639,7 @@ export default function App() {
       ...previous,
       audioTracks: previous.audioTracks.map((item) =>
         item.id === id
-          ? { ...item, size: saved.track.size, type: saved.track.type }
+          ? touchAudioTrack({ ...item, size: saved.track.size, type: saved.track.type })
           : item,
       ),
     }));

@@ -3,18 +3,25 @@ import assert from "node:assert/strict";
 
 import {
   AUDIO_MAX_BYTES,
+  applyPlaybackPlan,
   clearAudioTracks,
   deleteAudioTrack,
   followRate,
   getPlaybackPlan,
   getRateWarning,
   loadAudioTrack,
+  releaseAudioElement,
   saveAudioTrack,
   supportsPitchPreservation,
   validateAudioFile,
   validateAudioMetadata,
 } from "./audioTracks.js";
-import { MEDIA_DB_VERSION } from "./mediaDb.js";
+import {
+  AUDIO_STORE,
+  ATTACHMENTS_STORE,
+  MEDIA_DB_VERSION,
+  openMediaDatabase,
+} from "./mediaDb.js";
 
 test("validateAudioFile aceita áudio comum até 25 MB", () => {
   assert.deepEqual(
@@ -127,4 +134,208 @@ test("sem IndexedDB, guardar e ler faixa devolvem erro claro", async () => {
 
   assert.deepEqual(await deleteAudioTrack("aud_1"), { ok: false });
   assert.deepEqual(await clearAudioTracks(), { ok: false });
+});
+
+test("applyPlaybackPlan não contamina a detecção de tom sem suporte", () => {
+  const audio = { playbackRate: 1 };
+
+  const plan = getPlaybackPlan({
+    mode: "follow",
+    originalBpm: 100,
+    targetBpm: 120,
+    pitchSupported: supportsPitchPreservation(audio),
+  });
+
+  applyPlaybackPlan(audio, plan);
+
+  // Sem suporte, a faixa toca no tempo original e a propriedade não é criada:
+  // criá-la faria a próxima detecção pensar que o navegador a suporta.
+  assert.equal(audio.playbackRate, 1);
+  assert.equal("preservesPitch" in audio, false);
+  assert.equal(supportsPitchPreservation(audio), false);
+  assert.match(plan.warning, /não preserva o tom/);
+});
+
+test("applyPlaybackPlan aplica taxa e tom quando o navegador suporta", () => {
+  const audio = { playbackRate: 1, preservesPitch: true };
+
+  const plan = getPlaybackPlan({
+    mode: "follow",
+    originalBpm: 100,
+    targetBpm: 120,
+    pitchSupported: supportsPitchPreservation(audio),
+  });
+
+  applyPlaybackPlan(audio, plan);
+
+  assert.equal(audio.playbackRate, 1.2);
+  assert.equal(audio.preservesPitch, true);
+
+  const legacy = { playbackRate: 1, webkitPreservesPitch: true };
+  applyPlaybackPlan(
+    legacy,
+    getPlaybackPlan({
+      mode: "follow",
+      originalBpm: 100,
+      targetBpm: 120,
+      pitchSupported: true,
+    }),
+  );
+
+  assert.equal(legacy.playbackRate, 1.2);
+  assert.equal(legacy.webkitPreservesPitch, true);
+});
+
+test("releaseAudioElement pausa e solta a fonte de áudio", () => {
+  const calls = [];
+  const audio = {
+    pause: () => calls.push("pause"),
+    removeAttribute: (name) => calls.push(`remove:${name}`),
+    load: () => calls.push("load"),
+  };
+
+  releaseAudioElement(audio);
+
+  assert.deepEqual(calls, ["pause", "remove:src", "load"]);
+  assert.doesNotThrow(() => releaseAudioElement(null));
+});
+
+/**
+ * IndexedDB mínimo para testar abertura, upgrade e leitura sem navegador.
+ *
+ * Guarda os registros em memória e dispara os callbacks no microtask, como o
+ * navegador faria. Serve para provar que o banco sobe na versão 2 com as duas
+ * stores e que um registro ausente produz a mensagem certa.
+ */
+function createFakeIndexedDB(records = {}) {
+  const stores = new Map();
+  const openCalls = [];
+
+  class FakeRequest {
+    constructor(result) {
+      this.result = result;
+      this.error = null;
+    }
+  }
+
+  const db = {
+    objectStoreNames: { contains: (name) => stores.has(name) },
+    createObjectStore: (name) => {
+      stores.set(name, new Map());
+    },
+    transaction: (storeName) => {
+      const data = stores.get(storeName) ?? new Map();
+      const transaction = {
+        error: null,
+        oncomplete: null,
+        onerror: null,
+        onabort: null,
+      };
+
+      const request = (result) => {
+        queueMicrotask(() => transaction.oncomplete?.());
+        return new FakeRequest(result);
+      };
+
+      transaction.objectStore = () => ({
+        get: (id) => request(data.get(id)),
+        put: (value) => {
+          data.set(value.id, value);
+          return request(undefined);
+        },
+        delete: (id) => {
+          data.delete(id);
+          return request(undefined);
+        },
+        clear: () => {
+          data.clear();
+          return request(undefined);
+        },
+      });
+
+      return transaction;
+    },
+    close: () => {},
+  };
+
+  if (Object.keys(records).length > 0) {
+    stores.set(AUDIO_STORE, new Map(Object.entries(records)));
+  }
+
+  return {
+    Request: FakeRequest,
+    openCalls,
+    open: (name, version) => {
+      openCalls.push({ name, version });
+
+      const request = {
+        result: db,
+        error: null,
+        onupgradeneeded: null,
+        onsuccess: null,
+        onerror: null,
+      };
+
+      queueMicrotask(() => {
+        request.onupgradeneeded?.();
+        request.onsuccess?.();
+      });
+
+      return request;
+    },
+    stores,
+  };
+}
+
+async function withFakeIndexedDB(records, run) {
+  const originalIndexedDB = globalThis.indexedDB;
+  const originalRequest = globalThis.IDBRequest;
+  const fake = createFakeIndexedDB(records);
+
+  globalThis.indexedDB = fake;
+  globalThis.IDBRequest = fake.Request;
+
+  try {
+    return await run(fake);
+  } finally {
+    globalThis.indexedDB = originalIndexedDB;
+    if (originalRequest === undefined) {
+      delete globalThis.IDBRequest;
+    } else {
+      globalThis.IDBRequest = originalRequest;
+    }
+  }
+}
+
+test("o abridor de mídia cria as duas stores na versão 2", async () => {
+  await withFakeIndexedDB({}, async (fake) => {
+    const db = await openMediaDatabase();
+
+    assert.deepEqual(fake.openCalls, [{ name: "12notas", version: 2 }]);
+    assert.equal(MEDIA_DB_VERSION, 2);
+    assert.equal(db.objectStoreNames.contains(ATTACHMENTS_STORE), true);
+    assert.equal(db.objectStoreNames.contains(AUDIO_STORE), true);
+  });
+});
+
+test("registro ausente no banco vira a mensagem de arquivo não encontrado", async () => {
+  await withFakeIndexedDB({}, async () => {
+    const missing = await loadAudioTrack("aud_inexistente");
+
+    assert.equal(missing.ok, false);
+    assert.equal(
+      missing.error,
+      "O arquivo de áudio não foi encontrado neste aparelho.",
+    );
+  });
+});
+
+test("loadAudioTrack devolve o Blob guardado no banco", async () => {
+  const blob = { size: 10, type: "audio/mpeg" };
+
+  await withFakeIndexedDB({ aud_1: { id: "aud_1", blob } }, async () => {
+    const loaded = await loadAudioTrack("aud_1");
+
+    assert.deepEqual(loaded, { ok: true, blob });
+  });
 });

@@ -233,6 +233,7 @@ export function normalizeLevel(value) {
  * @property {number} size
  * @property {string} type
  * @property {string} createdAt
+ * @property {number} revision
  */
 
 /**
@@ -258,6 +259,7 @@ export function normalizeAudioTrack(input) {
 
   const duration = Number(input.durationSec);
   const size = Number(input.size);
+  const revision = Number(input.revision);
 
   return {
     id,
@@ -274,7 +276,26 @@ export function normalizeAudioTrack(input) {
     size: Number.isFinite(size) && size > 0 ? Math.round(size) : 0,
     type: String(input.type ?? ""),
     createdAt: input.createdAt || new Date().toISOString(),
+    revision:
+      Number.isFinite(revision) && revision > 0 ? Math.round(revision) : 0,
   };
+}
+
+/**
+ * Marca a faixa como alterada para o player recarregar o áudio.
+ *
+ * O arquivo vive no IndexedDB e o metadado não muda ao reenviar o som. Sem uma
+ * revisão, um player já montado continuaria com o Blob antigo (ou ausente) e o
+ * aluno pensaria que o reenvio falhou.
+ *
+ * @param {AudioTrack} track
+ * @returns {AudioTrack}
+ */
+export function touchAudioTrack(track) {
+  const normalized = normalizeAudioTrack(track);
+  if (!normalized) return normalized;
+
+  return { ...normalized, revision: (normalized.revision ?? 0) + 1 };
 }
 
 /**
@@ -287,7 +308,7 @@ export function createAudioTrack(input = {}) {
   const track = normalizeAudioTrack({
     ...input,
     id: input.id || createId("aud"),
-    name: input.name ?? "Faixa sem nome",
+    name: String(input.name ?? "").trim() || "Faixa sem nome",
     originalBpm: input.originalBpm ?? 80,
   });
 

@@ -14,8 +14,10 @@ import {
   getLastSessionMetronome,
   getSessionItems,
   isValidState,
+  normalizeAudioTrack,
   normalizeState,
   toDateKey,
+  touchAudioTrack,
   updatePiece,
   updateRoutine,
   validateRoutineDraft,
@@ -526,6 +528,12 @@ test("estado v3 cria e normaliza metadados de faixa de áudio", () => {
   const state = createEmptyState();
   assert.deepEqual(state.audioTracks, []);
   assert.equal(state.version, 3);
+
+  // Nome vazio não pode fazer a criação devolver `null`.
+  assert.equal(
+    createAudioTrack({ name: "   ", originalBpm: 90 }).name,
+    "Faixa sem nome",
+  );
 });
 
 test("normalizeState migra v2 sem audioTracks e preserva a faixa", () => {
@@ -551,6 +559,46 @@ test("normalizeState migra v2 sem audioTracks e preserva a faixa", () => {
   });
   assert.equal(withTrack.audioTracks.length, 1);
   assert.equal(withTrack.audioTracks[0].name, "Base");
+});
+
+test("importar um estado v2 preserva rotinas, sessões, peças e configurações", () => {
+  const routine = createRoutine({ title: "Rotina antiga" });
+  const piece = createPiece({ title: "Peça antiga" });
+  const session = createPracticeSession({ minutes: 12 });
+
+  const migrated = normalizeState({
+    version: 2,
+    settings: { userName: "Ana", theme: "light" },
+    routines: [routine],
+    sessions: [session],
+    pieces: [piece],
+  });
+
+  assert.equal(migrated.settings.userName, "Ana");
+  assert.equal(migrated.settings.theme, "light");
+  assert.equal(migrated.routines.length, 1);
+  assert.equal(migrated.routines[0].title, "Rotina antiga");
+  assert.equal(migrated.sessions.length, 1);
+  assert.equal(migrated.sessions[0].minutes, 12);
+  assert.equal(migrated.pieces.length, 1);
+  assert.equal(migrated.pieces[0].title, "Peça antiga");
+});
+
+test("touchAudioTrack marca a faixa para o player recarregar o áudio", () => {
+  const track = createAudioTrack({
+    id: "aud_1",
+    name: "Base",
+    originalBpm: 100,
+  });
+
+  const touched = touchAudioTrack(track);
+
+  assert.equal(touched.id, track.id);
+  assert.equal(touched.revision, 1);
+  assert.equal(normalizeAudioTrack(touched).revision, 1);
+
+  const again = touchAudioTrack(touched);
+  assert.equal(again.revision, 2);
 });
 
 test("normalizeMetronome guarda o acompanhamento e a contagem", () => {

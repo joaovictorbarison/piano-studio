@@ -161,6 +161,10 @@ export function Metronome({
       grooveId: activeGrooveId,
       countInBars: activeGrooveId ? countInBars : 0,
     });
+
+    // A bateria agenda cada batida na hora; o novo volume vale para as
+    // próximas batidas, sem precisar reiniciar o groove.
+    drumPlayerRef.current?.setVolume(drumVolume);
   }, [
     bpm,
     beatsPerBar,
@@ -521,6 +525,7 @@ export function Metronome({
           bpm={bpm}
           running={running}
           onError={setError}
+          onReady={() => setError("")}
         />
       )}
 

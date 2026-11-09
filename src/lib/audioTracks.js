@@ -299,3 +299,54 @@ export function supportsPitchPreservation(
 
   return "preservesPitch" in target || "webkitPreservesPitch" in target;
 }
+
+/**
+ * Aplica um plano de reprodução ao elemento de áudio.
+ *
+ * Só escreve `preservesPitch` quando o navegador oferece a propriedade. Criar
+ * a propriedade num navegador sem suporte faria a próxima detecção achar que
+ * ele suporta — e o tom mudaria justamente no aparelho que não sabe preservá-lo.
+ *
+ * @param {object|null} audio
+ * @param {{ rate: number, preservesPitch: boolean }|null} plan
+ * @returns {boolean} `true` quando o elemento aceitou o plano
+ */
+export function applyPlaybackPlan(audio, plan) {
+  if (!audio || !plan) return false;
+
+  const key = "preservesPitch" in audio
+    ? "preservesPitch"
+    : "webkitPreservesPitch" in audio
+      ? "webkitPreservesPitch"
+      : "";
+
+  if (key) audio[key] = Boolean(plan.preservesPitch);
+
+  audio.playbackRate = Number(plan.rate) || 1;
+  return true;
+}
+
+/**
+ * Solta o elemento de áudio ao sair da tela.
+ *
+ * Pausar antes de revogar a URL evita que o som continue tocando "fantasma",
+ * sem nenhum controle visível para parar.
+ *
+ * @param {object|null} audio
+ */
+export function releaseAudioElement(audio) {
+  if (!audio) return;
+
+  try {
+    audio.pause?.();
+  } catch {
+    // O elemento pode já estar sem fonte; seguir é correto.
+  }
+
+  try {
+    audio.removeAttribute?.("src");
+    audio.load?.();
+  } catch {
+    // Sem suporte a `load`, a URL revogada já impede novos trechos.
+  }
+}

@@ -15,8 +15,10 @@ import { AlertTriangle, Disc3, Repeat, RotateCcw } from "lucide-react";
 
 import { classNames } from "../lib/classNames.js";
 import {
+  applyPlaybackPlan,
   getPlaybackPlan,
   loadAudioTrack,
+  releaseAudioElement,
   supportsPitchPreservation,
 } from "../lib/audioTracks.js";
 
@@ -27,9 +29,21 @@ function formatTime(seconds) {
   return `${minutes}:${String(rest).padStart(2, "0")}`;
 }
 
-export function TrackPlayer({ track, bpm, running = false, onError, ref }) {
+export function TrackPlayer({
+  track,
+  bpm,
+  running = false,
+  onError,
+  onReady,
+  ref,
+}) {
   const audioRef = useRef(null);
   const urlRef = useRef(null);
+  /**
+   * O suporte a tom preservado é uma característica do navegador: detectamos
+   * uma vez, no protótipo, e não no elemento que nós mesmos alteramos.
+   */
+  const pitchSupportedRef = useRef(null);
   const [src, setSrc] = useState("");
   const [missing, setMissing] = useState(false);
   const [duration, setDuration] = useState(track?.durationSec ?? 0);
@@ -42,6 +56,9 @@ export function TrackPlayer({ track, bpm, running = false, onError, ref }) {
 
   useEffect(() => {
     let cancelled = false;
+    // O elemento existe depois da primeira renderização; guardamos a
+    // referência para o cleanup pausar exatamente este áudio.
+    const audio = audioRef.current;
 
     setMissing(false);
     setSrc("");
@@ -63,39 +80,46 @@ export function TrackPlayer({ track, bpm, running = false, onError, ref }) {
       const url = URL.createObjectURL(result.blob);
       urlRef.current = url;
       setSrc(url);
+      // O áudio voltou a ficar disponível (inclusive depois de "Enviar
+      // novamente"): o transporte pode limpar o aviso de arquivo ausente.
+      onReady?.();
     });
 
     return () => {
       cancelled = true;
+
+      // Pausa antes de soltar a URL: sem isso, o áudio pode continuar
+      // tocando escondido quando o painel ou a sessão sai da tela.
+      releaseAudioElement(audio);
 
       if (urlRef.current) {
         URL.revokeObjectURL(urlRef.current);
         urlRef.current = null;
       }
     };
-    // `onError` é um setter estável; o efeito depende só da faixa.
+    // `onError` é um setter estável; o efeito depende da faixa e da revisão,
+    // que muda quando o aluno reenvia o arquivo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trackId, track?.durationSec]);
+  }, [trackId, track?.durationSec, track?.revision]);
 
   const applyPlan = (nextBpm) => {
     const audio = audioRef.current;
     if (!audio || !track) return null;
 
+    if (pitchSupportedRef.current === null) {
+      pitchSupportedRef.current = supportsPitchPreservation();
+    }
+
     const nextPlan = getPlaybackPlan({
       mode: track.mode,
       originalBpm: track.originalBpm,
       targetBpm: nextBpm,
-      pitchSupported: supportsPitchPreservation(audio),
+      pitchSupported: pitchSupportedRef.current,
     });
 
     setPlan(nextPlan);
-    audio.preservesPitch = nextPlan.preservesPitch;
+    applyPlaybackPlan(audio, nextPlan);
 
-    if ("webkitPreservesPitch" in audio) {
-      audio.webkitPreservesPitch = nextPlan.preservesPitch;
-    }
-
-    audio.playbackRate = nextPlan.rate;
     return nextPlan;
   };
 

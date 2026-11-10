@@ -196,7 +196,8 @@ test("effectiveStep desloca a colcheia quando há swing", () => {
   const reto = { ...ESCALA, stepsPerBeat: 4, swing: 0 };
   assert.equal(effectiveStep(reto, 2), 2);
   const swing = { ...ESCALA, stepsPerBeat: 4, swing: 0.66 };
-  assert.equal(effectiveStep(swing, 2), 2.66);
+  assert.equal(effectiveStep(swing, 2), 2.64);
+  assert.equal(effectiveStep(swing, 6), 6.64);
 });
 
 test("swing em grade de tercina não desloca nada e não come o passo", () => {
@@ -225,7 +226,11 @@ Escreva o módulo com os exports da seção Interfaces. Decisões fixadas:
 - `isValidPattern`: exige objeto, `id` string não vazia, `title` string, `timeSignature` em `PATTERN_TIME_SIGNATURES`, `stepsPerBeat` inteiro ≥ 1, `bars` inteiro ≥ 1, `voices` array. **Não** valida `midi` (uma leitura rítmica pode não ter altura).
 - `patternNotes`: percorre as vozes na ordem, achata cada `midi` em uma entrada por altura, ordena por `step` e depois por `midi[0]`.
 - `patternCheckpoints`: agrupa as notas de `patternNotes` por `step`; dentro de cada grupo, `midis` é o conjunto de alturas **sem repetição**, ordenado crescente.
-- `effectiveStep(pattern, step)`: se `pattern.swing <= 0`, devolve `step`. Senão, o swing só existe na **colcheia**: com `stepsPerBeat === 4`, o passo `step % 4 === 2` (a segunda colcheia do tempo) é deslocado de `0.5` batida para `pattern.swing` batida — ou seja, `step + (pattern.swing - 0.5) / pattern.stepsPerBeat` passos. Com `stepsPerBeat !== 4`, não há colcheia na grade e o passo **não** é deslocado.
+- `effectiveStep(pattern, step)`: devolve a **posição do passo em unidades de passo, podendo ser fracionária**. Só serve para calcular tempo — **nunca** para indexar a grade (a grade usa o passo inteiro, sem swing).
+  - Se `pattern.swing <= 0`, devolve `step`.
+  - O swing só existe na **colcheia**, que existe só em `stepsPerBeat === 4`. Nesse caso, o passo **2** de cada grupo de 4 é a segunda colcheia do tempo: ele deixa a posição `0.5` do tempo e passa para a posição `pattern.swing` do tempo.
+  - Fórmula: `baseStep = step - 2` (o início do tempo) e o resultado é `baseStep + pattern.swing * pattern.stepsPerBeat`. Com `swing = 0.66` e `stepsPerBeat = 4`, o passo 2 vai de `2` para `2.64` — ou seja, de 0,5 tempo para 0,66 tempo.
+  - Com `stepsPerBeat !== 4` (tercina, semínima) **não há colcheia na grade**: o swing não se aplica e o passo não é deslocado. Deslocar a tercina daria um "vaivém" que não existe na notação real.
 
   > Justificativa do `stepsPerBeat !== 4`: em `stepsPerBeat = 4` a grade é de semicolcheias, e a colcheia é o passo `2` de cada grupo de 4. Em `stepsPerBeat = 3` (tercina) e `stepsPerBeat = 2` (semínima) não existe colcheia; deslocar qualquer passo com a lógica da tercina faria a grade "dançar". O swing não se aplica e a partitura marca "Swing" só quando há swing efetivo.
 
@@ -366,8 +371,8 @@ test("patternToEvents converte passo em tempo, uma entrada por altura", () => {
   assert.equal(baixo.midi, 48);
   const acorde = eventos.filter((e) => e.hand === "right");
   assert.equal(acorde.length, 3);
-  // passo 2 de semicolcheia = meio tempo
-  assert.equal(acorde[0].timeSec, 0.5);
+  // passo 2 de semicolcheia: 2 passos x (60/120)/4 s = 0,25 s
+  assert.equal(acorde[0].timeSec, 0.25);
 });
 
 test("patternToStaff devolve as duas vozes e as cifres", () => {
@@ -385,7 +390,7 @@ test("patternToFalling devolve milissegundos", () => {
   const baixo = caindo.find((n) => n.midi === 48);
   assert.equal(baixo.startMs, 0);
   const acorde = caindo.find((n) => n.midi === 60);
-  assert.equal(acorde.startMs, 500);
+  assert.equal(acorde.startMs, 250);
 });
 
 test("patternToGrid lista as alturas por passo", () => {
@@ -425,8 +430,9 @@ test("as quatro vistas derivam do mesmo dado", () => {
 });
 
 test("stepTimeSeconds escala linearmente com o BPM", () => {
-  assert.equal(stepTimeSeconds(LEVADA, 4, 120), 2);
-  assert.equal(stepTimeSeconds(LEVADA, 4, 60), 4);
+  // passo 4 com stepsPerBeat 4 = 1 tempo
+  assert.equal(stepTimeSeconds(LEVADA, 4, 120), 0.5);
+  assert.equal(stepTimeSeconds(LEVADA, 4, 60), 1);
   assert.equal(stepTimeSeconds(LEVADA, 0, 120), 0);
 });
 ```
@@ -586,7 +592,7 @@ Expected: FAIL — `Cannot find module './patternBuilders.js'`.
 
 - `chordTones(rootMidi, type)`: tabela de intervalos em semitons — `maj [0,4,7]`, `min [0,3,7]`, `dim [0,3,6]`, `aug [0,4,8]`, `maj7 [0,4,7,11]`, `min7 [0,3,7,10]`, `dom7 [0,4,7,10]`, `m7b5 [0,3,6,10]`, `sus2 [0,2,7]`, `sus4 [0,5,7]`, `add9 [0,4,7,14]`. Tipo desconhecido → `maj`.
 - `scalePattern`: usa `getScale(tonic, mode)` de `src/data/theory.js` para pegar as 7 alturas; converte nome → MIDI com `NOTE_TO_PC` (nota sem sustain = 0, sustenido = 1). `startOctave: 4` significa que a tônica sai em C4 (MIDI 60) — a fórmula é `12 * (startOctave + 1) + NOTE_TO_PC[tonic]`. `shape: "asc"` → 7 × `octaves` alturas; `"asc-desc"` → sobe e volta **sem repetir a última nota**; `"asc-desc-3"` → sobe 3 oitavas e volta. `hands: "right"` só mão direita; `"left"` só esquerda; `"both"` as duas, com a esquerda uma oitava abaixo. `stepsPerBeat: 4` → cada nota dura 2 passos (colcheia).
-- `arpeggioPattern`: monta o acorde com `chordTones` e aplica a inversão (rotaciona a lista de alturas), replicando por `octaves`.
+- `arpeggioPattern`: monta o acorde com `chordTones` e aplica a **inversão clássica** — as `k` alturas mais graves sobem uma oitava e vão para o fim da lista, mantendo a ordem das restantes. Para C maior (60, 64, 67), a 1ª inversão é **E-G-C = 64, 67, 72** (a fundamental vai para cima de uma oitava, não uma rotação simples que daria 64, 67, 60). Depois da inversão, replica por `octaves`.
 - `levadaPattern`: **uma função por família de estilo**, com o mesmo esqueleto — uma grade de `bars × 16` passos por compasso em 4/4. Mínimo obrigatório: `bossa` (baixo no 1 e no 3, acorde no contratempo), `samba` (baixo no 1 e no 2 com ligadura de colcheia, acorde nos contratempos), `blues` (shuffle, `swing: 0.66`), `pop` (baixo nas semínimas, acorde nos tempos 2 e 4), `stride` (baixo e acorde alternados). Cada estilo: mão esquerda com a fundamental e a quinta, mão direita com o acorde em bloco.
 - `cadencePattern`: tipos `"I-IV-V-I"`, `"ii-V-I"`, `"V-I"`, `"plagal"`, `"deceptiva"`. Devolve os acordes em `chords` **e** as vozes com as alturas.
 - `rhythmPattern`: `figures` é uma lista de durações em **semínimas** (1 = semínima, 2 = mínima). Cada figura vira uma nota com `midi: []` (sem altura) e `dur` em passos = `figura * stepsPerBeat / 2`. `stepsPerBeat: 4` → semínima = 2 passos.
@@ -1457,7 +1463,7 @@ git commit -m "feat: pentagrama do padrão"
 - Consumes: `src/lib/patternPlayer.js` (`createPatternTransport`), `src/lib/patternViews.js`, `src/lib/pianoPlayer.js` (`playPianoNote`), `src/components/*` (Task 10–14), `src/components/ui.jsx` (`PageHeader`, `Badge`, `Button`, `Card`).
 - Produces:
   - `PartituraScreen({ pattern, onBack, onFinish })`
-    - `pattern`: o `Pattern` aberto
+    - `pattern`: o `Pattern` **pronto**, recebido por prop. A tela **não** busca por id — o `App.jsx` faz o lookup e passa o objeto. (O lookup por id, via `getPattern`, só existe a partir da Task 16.)
     - `onFinish({ patternId, seconds })`: devolve o tempo praticado quando o aluno sai
 
 - [ ] **Step 1: Implement the screen**

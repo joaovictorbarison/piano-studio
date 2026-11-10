@@ -89,3 +89,52 @@ test("explicações de armação não dizem 'tem sem acidentes'", () => {
     }
   }
 });
+
+test("o quiz não repete o mesmo enunciado", () => {
+  for (const level of [1, 2, 3]) {
+    for (const theme of ["mixed", ...getAvailableThemes(level)]) {
+      const quiz = createQuiz({
+        level,
+        theme,
+        count: 10,
+        seed: `sem-repeticao-${level}-${theme}`,
+      });
+
+      assert.equal(quiz.length, 10, `nível ${level}, tema ${theme}`);
+      assert.equal(
+        new Set(quiz.map((question) => question.prompt)).size,
+        10,
+        `nível ${level}, tema ${theme}`,
+      );
+    }
+  }
+});
+
+test("temas com poucas tonalidades ganham variantes de pergunta", () => {
+  const relativas = createQuiz({
+    level: 1,
+    theme: "relativas",
+    count: 10,
+    seed: "variantes",
+  });
+  assert.ok(relativas.some((question) => question.prompt.includes("relativa menor de")));
+  assert.ok(relativas.some((question) => question.prompt.includes("relativa maior de")));
+
+  const quintas = createQuiz({
+    level: 1,
+    theme: "quintas",
+    count: 10,
+    seed: "variantes",
+  });
+  assert.ok(quintas.some((question) => question.prompt.includes("vem depois")));
+  assert.ok(quintas.some((question) => question.prompt.includes("vem antes")));
+
+  const armaduras = createQuiz({
+    level: 1,
+    theme: "armaduras",
+    count: 10,
+    seed: "variantes",
+  });
+  assert.ok(armaduras.some((question) => question.prompt.startsWith("Quantos acidentes")));
+  assert.ok(armaduras.some((question) => question.prompt.startsWith("Qual tonalidade maior")));
+});

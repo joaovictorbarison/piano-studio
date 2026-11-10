@@ -92,18 +92,6 @@ export function levelFromSettings(level) {
 }
 
 /**
- * Sorteia um item de uma lista com o gerador semeado.
- *
- * @template T
- * @param {T[]} items
- * @param {() => number} rng
- * @returns {T}
- */
-function pick(items, rng) {
-  return items[Math.floor(rng() * items.length)];
-}
-
-/**
  * Embaralha uma cópia da lista (Fisher–Yates semeado).
  *
  * @template T
@@ -120,6 +108,67 @@ function shuffle(items, rng) {
   }
 
   return copy;
+}
+
+/**
+ * Monta o baralho de perguntas possíveis para o nível.
+ *
+ * Cada combinação de tonalidade e tema vira um ou mais planos. Temas que só
+ * têm uma pergunta por tonalidade recebem uma segunda direção (menor→maior,
+ * antes→depois, tonalidade→armação), o que permite chegar a 10 perguntas sem
+ * repetir o enunciado no nível iniciante.
+ *
+ * @param {string[]} keyIds
+ * @param {string[]} themes
+ * @returns {Array<object>}
+ */
+function buildQuestionSpecs(keyIds, themes) {
+  const specs = [];
+
+  for (const theme of themes) {
+    for (const keyId of keyIds) {
+      if (theme === "campos") {
+        for (const mode of ["major", "minor"]) {
+          for (let degree = 1; degree <= 7; degree += 1) {
+            specs.push({ keyId, theme, mode, degree });
+          }
+        }
+      } else if (theme === "qualidades") {
+        for (let degree = 1; degree <= 7; degree += 1) {
+          specs.push({ keyId, theme, degree });
+        }
+      } else {
+        for (const direction of [0, 1]) {
+          specs.push({ keyId, theme, direction });
+        }
+      }
+    }
+  }
+
+  return specs;
+}
+
+/**
+ * Retira `count` planos de um baralho embaralhado.
+ *
+ * Quando o pedido é maior que o baralho, uma nova cópia embaralhada é
+ * acrescentada; assim o quiz sempre devolve o número pedido.
+ *
+ * @param {Array<object>} specs
+ * @param {number} count
+ * @param {() => number} rng
+ * @returns {Array<object>}
+ */
+function drawSpecs(specs, count, rng) {
+  if (specs.length === 0) return [];
+
+  const drawn = [];
+
+  while (drawn.length < count) {
+    drawn.push(...shuffle(specs, rng));
+  }
+
+  return drawn.slice(0, count);
 }
 
 /**
@@ -171,62 +220,95 @@ function accidentalType(position, spelling) {
   return spelling === "flat" ? "flat" : "sharp";
 }
 
-function buildArmaduras({ position, names, spelling }) {
+function buildArmaduras({ position, names, spelling, direction = 0 }) {
   const type = accidentalType(position, spelling);
   const answer = getAccidentalLabel(position.accidentals, type);
+  const explanation =
+    position.accidentals === 0
+      ? `A armação de ${names.major} maior não tem acidentes.`
+      : `A armação de ${names.major} maior tem ${answer}.`;
 
-  const candidates = [0, 1, 2, 3, 4, 5, 6]
-    .filter((count) => count !== position.accidentals)
-    .map((count) => getAccidentalLabel(count, type));
+  if (direction === 1) {
+    return {
+      prompt:
+        position.accidentals === 0
+          ? "Qual tonalidade maior não tem acidentes?"
+          : `Qual tonalidade maior tem ${answer}?`,
+      answer: names.major,
+      candidates: CIRCLE_OF_FIFTHS.filter(
+        (entry) => entry.id !== position.id,
+      ).map((entry) => getPositionNames(entry, spelling).major),
+      explanation,
+    };
+  }
 
   return {
     prompt: `Quantos acidentes tem ${names.major} maior?`,
     answer,
-    candidates,
-    explanation:
-      position.accidentals === 0
-        ? `A armação de ${names.major} maior não tem acidentes.`
-        : `A armação de ${names.major} maior tem ${answer}.`,
+    candidates: [0, 1, 2, 3, 4, 5, 6]
+      .filter((count) => count !== position.accidentals)
+      .map((count) => getAccidentalLabel(count, type)),
+    explanation,
   };
 }
 
-function buildRelativas({ position, names, spelling }) {
-  const candidates = CIRCLE_OF_FIFTHS.filter(
-    (entry) => entry.id !== position.id,
-  ).map((entry) => getPositionNames(entry, spelling).minor);
+function buildRelativas({ position, names, spelling, direction = 0 }) {
+  if (direction === 1) {
+    return {
+      prompt: `Qual é a relativa maior de ${names.minor} menor?`,
+      answer: names.major,
+      candidates: CIRCLE_OF_FIFTHS.filter(
+        (entry) => entry.id !== position.id,
+      ).map((entry) => getPositionNames(entry, spelling).major),
+      explanation: `A relativa maior de ${names.minor} menor é ${names.major}; as duas compartilham a mesma armação.`,
+    };
+  }
 
   return {
     prompt: `Qual é a relativa menor de ${names.major} maior?`,
     answer: names.minor,
-    candidates,
+    candidates: CIRCLE_OF_FIFTHS.filter(
+      (entry) => entry.id !== position.id,
+    ).map((entry) => getPositionNames(entry, spelling).minor),
     explanation: `A relativa menor de ${names.major} maior é ${names.minor}; as duas compartilham a mesma armação.`,
   };
 }
 
-function buildQuintas({ position, names, spelling }) {
+function buildQuintas({ position, names, spelling, direction = 0 }) {
   const index = CIRCLE_OF_FIFTHS.findIndex((entry) => entry.id === position.id);
-  const next = CIRCLE_OF_FIFTHS[(index + 1) % CIRCLE_OF_FIFTHS.length];
-  const nextNames = getPositionNames(next, spelling);
+  const targetIndex =
+    direction === 1
+      ? (index - 1 + CIRCLE_OF_FIFTHS.length) % CIRCLE_OF_FIFTHS.length
+      : (index + 1) % CIRCLE_OF_FIFTHS.length;
+  const target = CIRCLE_OF_FIFTHS[targetIndex];
+  const targetNames = getPositionNames(target, spelling);
 
   const candidates = CIRCLE_OF_FIFTHS.filter(
-    (entry) => entry.id !== next.id,
+    (entry) => entry.id !== target.id,
   ).map((entry) => getPositionNames(entry, spelling).major);
+
+  if (direction === 1) {
+    return {
+      prompt: `No ciclo das quintas, qual tonalidade vem antes de ${names.major}?`,
+      answer: targetNames.major,
+      candidates,
+      explanation: `Descer uma quinta a partir de ${names.major} leva a ${targetNames.major}; no ciclo, isso é andar no sentido anti-horário.`,
+    };
+  }
 
   return {
     prompt: `No ciclo das quintas, qual tonalidade vem depois de ${names.major}?`,
-    answer: nextNames.major,
+    answer: targetNames.major,
     candidates,
-    explanation: `Subir uma quinta a partir de ${names.major} leva a ${nextNames.major}; no ciclo, isso é andar no sentido horário.`,
+    explanation: `Subir uma quinta a partir de ${names.major} leva a ${targetNames.major}; no ciclo, isso é andar no sentido horário.`,
   };
 }
 
-function buildCampos({ names, rng }) {
-  const mode = rng() < 0.5 ? "major" : "minor";
+function buildCampos({ names, mode = "major", degree = 1 }) {
   const tonic = mode === "major" ? names.major : names.minor;
   const field = buildHarmonicField(tonic, mode);
-  const degree = Math.floor(rng() * field.length);
-  const chord = field[degree];
-  const modeLabel = mode === "major" ? "maior" : "menor";
+  const chord = field[degree - 1];
+  const modeLabel = mode === "major" ? "maior" : "menor natural";
 
   return {
     prompt: `Qual é o acorde do grau ${chord.roman} em ${tonic} ${modeLabel}?`,
@@ -238,10 +320,9 @@ function buildCampos({ names, rng }) {
   };
 }
 
-function buildQualidades({ names, rng }) {
+function buildQualidades({ names, degree = 1 }) {
   const field = buildHarmonicField(names.major, "major");
-  const degree = Math.floor(rng() * field.length);
-  const chord = field[degree];
+  const chord = field[degree - 1];
   const root = NOTE_TO_PC[chord.notes[0]];
   const third = (NOTE_TO_PC[chord.notes[1]] - root + 12) % 12;
   const fifth = (NOTE_TO_PC[chord.notes[2]] - root + 12) % 12;
@@ -293,21 +374,23 @@ export function createQuiz({
 
   const keyIds =
     numericLevel === 1 ? EASY_KEY_IDS : CIRCLE_OF_FIFTHS.map((item) => item.id);
-  const themes = getAvailableThemes(numericLevel);
-  const fixedTheme = themes.includes(theme) ? theme : null;
+  const availableThemes = getAvailableThemes(numericLevel);
+  const fixedTheme = availableThemes.includes(theme) ? theme : null;
+  const themes = fixedTheme ? [fixedTheme] : availableThemes;
   const total = Math.max(0, Math.round(Number(count) || 0));
 
-  return Array.from({ length: total }, (_, index) => {
-    const keyId = pick(keyIds, rng);
-    const position = CIRCLE_OF_FIFTHS.find((item) => item.id === keyId);
-    const { names, spelling } = resolveNames(position, rng);
-    const questionTheme = fixedTheme ?? pick(themes, rng);
+  const specs = buildQuestionSpecs(keyIds, themes);
+  const plans = drawSpecs(specs, total, rng);
 
-    const built = BUILDERS[questionTheme]({
+  return plans.map((spec, index) => {
+    const position = CIRCLE_OF_FIFTHS.find((item) => item.id === spec.keyId);
+    const { names, spelling } = resolveNames(position, rng);
+
+    const built = BUILDERS[spec.theme]({
       position,
       names,
       spelling,
-      rng,
+      ...spec,
     });
 
     const { options, answerIndex } = buildOptions(
@@ -318,9 +401,9 @@ export function createQuiz({
 
     return {
       id: `q_${index}_${seed}`,
-      theme: questionTheme,
+      theme: spec.theme,
       level: numericLevel,
-      keyId,
+      keyId: spec.keyId,
       prompt: built.prompt,
       options,
       answerIndex,

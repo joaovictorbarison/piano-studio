@@ -9,3 +9,6 @@ dist-ssr/
 
 # mockups do visual companion
 .superpowers/brainstorm/
+
+# worktrees de feature
+.worktrees/

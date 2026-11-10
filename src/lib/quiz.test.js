@@ -5,6 +5,7 @@ import {
   QUIZ_THEMES,
   createQuiz,
   createSeededRandom,
+  getAvailableThemes,
   levelFromSettings,
 } from "./quiz.js";
 
@@ -59,5 +60,32 @@ test("nível 1 fica nas tonalidades com até 2 acidentes", () => {
   for (const question of quiz) {
     assert.ok(allowed.has(question.keyId), question.keyId);
     assert.ok(["armaduras", "relativas", "quintas"].includes(question.theme));
+  }
+});
+
+test("getAvailableThemes limita o nível 1 aos temas fáceis", () => {
+  assert.deepEqual(getAvailableThemes(1), ["armaduras", "relativas", "quintas"]);
+  assert.deepEqual(
+    getAvailableThemes(2),
+    QUIZ_THEMES.map((theme) => theme.id),
+  );
+  assert.deepEqual(
+    getAvailableThemes(3),
+    QUIZ_THEMES.map((theme) => theme.id),
+  );
+});
+
+test("explicações de armação não dizem 'tem sem acidentes'", () => {
+  for (let index = 0; index < 5; index += 1) {
+    const quiz = createQuiz({
+      level: 1,
+      theme: "armaduras",
+      count: 25,
+      seed: `armadura-${index}`,
+    });
+
+    for (const question of quiz) {
+      assert.equal(question.explanation.includes("tem sem acidentes"), false);
+    }
   }
 });

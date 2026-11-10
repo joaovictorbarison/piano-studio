@@ -29,6 +29,20 @@ const EASY_THEMES = ["armaduras", "relativas", "quintas"];
 const ALL_THEMES = QUIZ_THEMES.map((theme) => theme.id);
 
 /**
+ * Temas que fazem sentido para cada nível.
+ *
+ * O nível 1 fica nos três temas que não dependem do campo harmônico; campos e
+ * qualidades entram a partir do nível 2. A interface usa esta lista para não
+ * oferecer uma escolha que o gerador vai ignorar.
+ *
+ * @param {1|2|3} level
+ * @returns {string[]}
+ */
+export function getAvailableThemes(level) {
+  return level === 1 ? [...EASY_THEMES] : [...ALL_THEMES];
+}
+
+/**
  * Hash FNV-1a de uma semente em texto.
  *
  * @param {string} seed
@@ -169,7 +183,10 @@ function buildArmaduras({ position, names, spelling }) {
     prompt: `Quantos acidentes tem ${names.major} maior?`,
     answer,
     candidates,
-    explanation: `A armação de ${names.major} maior tem ${answer}.`,
+    explanation:
+      position.accidentals === 0
+        ? `A armação de ${names.major} maior não tem acidentes.`
+        : `A armação de ${names.major} maior tem ${answer}.`,
   };
 }
 
@@ -276,7 +293,7 @@ export function createQuiz({
 
   const keyIds =
     numericLevel === 1 ? EASY_KEY_IDS : CIRCLE_OF_FIFTHS.map((item) => item.id);
-  const themes = numericLevel === 1 ? EASY_THEMES : ALL_THEMES;
+  const themes = getAvailableThemes(numericLevel);
   const fixedTheme = themes.includes(theme) ? theme : null;
   const total = Math.max(0, Math.round(Number(count) || 0));
 

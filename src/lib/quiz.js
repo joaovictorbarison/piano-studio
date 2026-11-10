@@ -111,6 +111,132 @@ function shuffle(items, rng) {
 }
 
 /**
+ * Distância circular entre dois índices de uma lista fechada.
+ *
+ * @param {number} first
+ * @param {number} second
+ * @param {number} size
+ * @returns {number}
+ */
+function circularDistance(first, second, size) {
+  const difference = Math.abs(first - second) % size;
+  return Math.min(difference, size - difference);
+}
+
+/**
+ * Faixa de distração de cada nível.
+ *
+ * Iniciante recebe distratores distantes (`far`), intermediário os da mesma
+ * região do ciclo (`near`) e avançado os vizinhos (até dois passos), como pede
+ * o spec.
+ *
+ * @param {number} distance
+ * @param {number} level
+ * @param {{ far?: number, near?: number }} [limits]
+ * @returns {boolean}
+ */
+function withinLevelDistance(distance, level, { far = 3, near = 3 } = {}) {
+  if (level === 1) return distance >= far;
+  if (level === 3) return distance <= 2;
+  return distance <= near;
+}
+
+/**
+ * Filtra os distratores pela faixa do nível.
+ *
+ * A lista de entrada já exclui a resposta. Se a faixa preferida não deixar pelo
+ * menos três opções (caso de contagens perto das pontas), usa todas: é melhor
+ * manter as quatro opções do que encurtar a pergunta.
+ *
+ * @template T
+ * @param {Array<{ distance: number } & T>} entries
+ * @param {number} level
+ * @param {{ far?: number, near?: number }} [limits]
+ * @returns {Array<{ distance: number } & T>}
+ */
+function preferDistractors(entries, level, limits) {
+  const preferred = entries.filter(({ distance }) =>
+    withinLevelDistance(distance, level, limits),
+  );
+
+  return preferred.length >= 3 ? preferred : entries;
+}
+
+/**
+ * Nomes das tonalidades vizinhas de uma posição do ciclo.
+ *
+ * @param {string} referenceId
+ * @param {number} level
+ * @param {string[]} [excludedIds]
+ * @param {"major"|"minor"} [field]
+ * @param {"sharp"|"flat"} [spelling]
+ * @returns {string[]}
+ */
+function circleCandidates(
+  referenceId,
+  level,
+  excludedIds = [],
+  field = "major",
+  spelling = "sharp",
+) {
+  const size = CIRCLE_OF_FIFTHS.length;
+  const referenceIndex = CIRCLE_OF_FIFTHS.findIndex(
+    (entry) => entry.id === referenceId,
+  );
+
+  const entries = CIRCLE_OF_FIFTHS.map((entry, index) => ({
+    entry,
+    distance: circularDistance(referenceIndex, index, size),
+  })).filter(
+    ({ entry, distance }) =>
+      distance > 0 && !excludedIds.includes(entry.id),
+  );
+
+  return preferDistractors(entries, level).map(({ entry }) =>
+    getPositionNames(entry, spelling)[field],
+  );
+}
+
+/**
+ * Distratores de contagem de acidentes.
+ *
+ * @param {number} answerCount
+ * @param {"sharp"|"flat"|"natural"} type
+ * @param {number} level
+ * @returns {string[]}
+ */
+function countCandidates(answerCount, type, level) {
+  const entries = [0, 1, 2, 3, 4, 5, 6]
+    .map((count) => ({ count, distance: Math.abs(count - answerCount) }))
+    .filter(({ distance }) => distance > 0);
+
+  return preferDistractors(entries, level, { far: 2 }).map(({ count }) =>
+    getAccidentalLabel(count, type),
+  );
+}
+
+/**
+ * Distratores de grau dentro do mesmo campo harmônico.
+ *
+ * @template T
+ * @param {T[]} chords
+ * @param {number} referenceDegree
+ * @param {number} level
+ * @param {(chord: T) => string} mapper
+ * @returns {string[]}
+ */
+function degreeCandidates(chords, referenceDegree, level, mapper) {
+  const entries = chords
+    .filter((chord) => chord.degree !== referenceDegree)
+    .map((chord) => ({
+      chord,
+      distance: circularDistance(chord.degree, referenceDegree, chords.length),
+    }));
+
+  return preferDistractors(entries, level).map(({ chord }) => mapper(chord));
+}
+
+/**
  * Monta o baralho de perguntas possíveis para o nível.
  *
  * Cada combinação de tonalidade e tema vira um ou mais planos. Temas que só
@@ -118,11 +244,15 @@ function shuffle(items, rng) {
  * antes→depois, tonalidade→armação), o que permite chegar a 10 perguntas sem
  * repetir o enunciado no nível iniciante.
  *
+ * No nível 3 entram as perguntas previstas no spec: notas do acorde, o vii°
+ * diminuto e a enarmonia de F#/Gb.
+ *
  * @param {string[]} keyIds
  * @param {string[]} themes
+ * @param {number} level
  * @returns {Array<object>}
  */
-function buildQuestionSpecs(keyIds, themes) {
+function buildQuestionSpecs(keyIds, themes, level) {
   const specs = [];
 
   for (const theme of themes) {
@@ -145,8 +275,34 @@ function buildQuestionSpecs(keyIds, themes) {
     }
   }
 
+  if (level !== 3) return specs;
+
+  for (const keyId of keyIds) {
+    if (themes.includes("campos")) {
+      for (const mode of ["major", "minor"]) {
+        for (let degree = 1; degree <= 7; degree += 1) {
+          specs.push({ keyId, theme: "campos", mode, degree, kind: "notes" });
+        }
+      }
+    }
+
+    if (themes.includes("qualidades")) {
+      specs.push({ keyId, theme: "qualidades", degree: 7, kind: "notes" });
+    }
+
+    if (keyId === "F#/Gb") {
+      if (themes.includes("armaduras")) {
+        specs.push({ keyId, theme: "armaduras", kind: "enharmonic" });
+      }
+      if (themes.includes("relativas")) {
+        specs.push({ keyId, theme: "relativas", kind: "enharmonic" });
+      }
+    }
+  }
+
   return specs;
 }
+
 
 /**
  * Retira `count` planos de um baralho embaralhado.
@@ -169,6 +325,46 @@ function drawSpecs(specs, count, rng) {
   }
 
   return drawn.slice(0, count);
+}
+
+/**
+ * Sorteia o quiz misto em rodadas, uma pergunta por tema.
+ *
+ * Sem isso, o tema com mais combinações (Campos tem 14 por tonalidade)
+ * dominaria o desafio do dia e a promessa "mistura todos os temas" ficaria
+ * falsa. Cada rodada embaralha a ordem dos temas, então a mistura continua
+ * variando.
+ *
+ * @param {Record<string, Array<object>>} decks
+ * @param {number} count
+ * @param {() => number} rng
+ * @returns {Array<object>}
+ */
+function drawMixedSpecs(decks, count, rng) {
+  const themes = Object.keys(decks).filter((theme) => decks[theme].length > 0);
+  if (themes.length === 0) return [];
+
+  const shuffled = Object.fromEntries(
+    themes.map((theme) => [theme, shuffle(decks[theme], rng)]),
+  );
+  const drawn = [];
+  let round = 0;
+
+  while (drawn.length < count) {
+    for (const theme of shuffle(themes, rng)) {
+      if (drawn.length === count) break;
+
+      if (round >= shuffled[theme].length) {
+        shuffled[theme] = shuffle(decks[theme], rng);
+      }
+
+      drawn.push(shuffled[theme][round]);
+    }
+
+    round += 1;
+  }
+
+  return drawn;
 }
 
 /**
@@ -220,9 +416,29 @@ function accidentalType(position, spelling) {
   return spelling === "flat" ? "flat" : "sharp";
 }
 
-function buildArmaduras({ position, names, spelling, direction = 0 }) {
+function buildArmaduras({
+  position,
+  names,
+  spelling,
+  level = 2,
+  direction = 0,
+  kind,
+}) {
   const type = accidentalType(position, spelling);
   const answer = getAccidentalLabel(position.accidentals, type);
+
+  if (kind === "enharmonic") {
+    const flat = getPositionNames(position, "flat");
+
+    return {
+      prompt: `F# e Gb soam igual. Quantos acidentes tem a armação de ${flat.major} maior?`,
+      answer: getAccidentalLabel(position.accidentals, "flat"),
+      candidates: countCandidates(position.accidentals, "flat", level),
+      explanation:
+        "F# maior tem 6 sustenidos e Gb maior tem 6 bemóis: são a mesma altura escrita de duas formas.",
+    };
+  }
+
   const explanation =
     position.accidentals === 0
       ? `A armação de ${names.major} maior não tem acidentes.`
@@ -235,9 +451,7 @@ function buildArmaduras({ position, names, spelling, direction = 0 }) {
           ? "Qual tonalidade maior não tem acidentes?"
           : `Qual tonalidade maior tem ${answer}?`,
       answer: names.major,
-      candidates: CIRCLE_OF_FIFTHS.filter(
-        (entry) => entry.id !== position.id,
-      ).map((entry) => getPositionNames(entry, spelling).major),
+      candidates: circleCandidates(position.id, level, [position.id], "major", spelling),
       explanation,
     };
   }
@@ -245,21 +459,35 @@ function buildArmaduras({ position, names, spelling, direction = 0 }) {
   return {
     prompt: `Quantos acidentes tem ${names.major} maior?`,
     answer,
-    candidates: [0, 1, 2, 3, 4, 5, 6]
-      .filter((count) => count !== position.accidentals)
-      .map((count) => getAccidentalLabel(count, type)),
+    candidates: countCandidates(position.accidentals, type, level),
     explanation,
   };
 }
 
-function buildRelativas({ position, names, spelling, direction = 0 }) {
+function buildRelativas({
+  position,
+  names,
+  spelling,
+  level = 2,
+  direction = 0,
+  kind,
+}) {
+  if (kind === "enharmonic") {
+    const flat = getPositionNames(position, "flat");
+
+    return {
+      prompt: `F# e Gb soam igual. Qual é a relativa menor de ${flat.major} maior?`,
+      answer: flat.minor,
+      candidates: circleCandidates(position.id, level, [position.id], "minor", "flat"),
+      explanation: `Gb maior tem 6 bemóis; sua relativa menor é ${flat.minor}. F# e Gb têm a mesma altura, mas não a mesma armação.`,
+    };
+  }
+
   if (direction === 1) {
     return {
       prompt: `Qual é a relativa maior de ${names.minor} menor?`,
       answer: names.major,
-      candidates: CIRCLE_OF_FIFTHS.filter(
-        (entry) => entry.id !== position.id,
-      ).map((entry) => getPositionNames(entry, spelling).major),
+      candidates: circleCandidates(position.id, level, [position.id], "major", spelling),
       explanation: `A relativa maior de ${names.minor} menor é ${names.major}; as duas compartilham a mesma armação.`,
     };
   }
@@ -267,14 +495,12 @@ function buildRelativas({ position, names, spelling, direction = 0 }) {
   return {
     prompt: `Qual é a relativa menor de ${names.major} maior?`,
     answer: names.minor,
-    candidates: CIRCLE_OF_FIFTHS.filter(
-      (entry) => entry.id !== position.id,
-    ).map((entry) => getPositionNames(entry, spelling).minor),
+    candidates: circleCandidates(position.id, level, [position.id], "minor", spelling),
     explanation: `A relativa menor de ${names.major} maior é ${names.minor}; as duas compartilham a mesma armação.`,
   };
 }
 
-function buildQuintas({ position, names, spelling, direction = 0 }) {
+function buildQuintas({ position, names, spelling, level = 2, direction = 0 }) {
   const index = CIRCLE_OF_FIFTHS.findIndex((entry) => entry.id === position.id);
   const targetIndex =
     direction === 1
@@ -283,9 +509,15 @@ function buildQuintas({ position, names, spelling, direction = 0 }) {
   const target = CIRCLE_OF_FIFTHS[targetIndex];
   const targetNames = getPositionNames(target, spelling);
 
-  const candidates = CIRCLE_OF_FIFTHS.filter(
-    (entry) => entry.id !== target.id,
-  ).map((entry) => getPositionNames(entry, spelling).major);
+  // A tonalidade da pergunta nunca entra como opção: oferecer "C" em
+  // "vem depois de C" confunde mais do que ajuda.
+  const candidates = circleCandidates(
+    target.id,
+    level,
+    [target.id, position.id],
+    "major",
+    spelling,
+  );
 
   if (direction === 1) {
     return {
@@ -304,24 +536,53 @@ function buildQuintas({ position, names, spelling, direction = 0 }) {
   };
 }
 
-function buildCampos({ names, mode = "major", degree = 1 }) {
+function buildCampos({ names, mode = "major", degree = 1, level = 2, kind }) {
   const tonic = mode === "major" ? names.major : names.minor;
   const field = buildHarmonicField(tonic, mode);
   const chord = field[degree - 1];
   const modeLabel = mode === "major" ? "maior" : "menor natural";
 
+  if (kind === "notes") {
+    return {
+      prompt: `Quais notas formam o acorde de grau ${chord.roman} em ${tonic} ${modeLabel}?`,
+      answer: chord.notes.join(", "),
+      candidates: degreeCandidates(
+        field,
+        chord.degree,
+        level,
+        (entry) => entry.notes.join(", "),
+      ),
+      explanation: `Em ${tonic} ${modeLabel}, o grau ${chord.roman} é ${chord.symbol}, formado por ${chord.notes.join(", ")}.`,
+    };
+  }
+
   return {
     prompt: `Qual é o acorde do grau ${chord.roman} em ${tonic} ${modeLabel}?`,
     answer: chord.symbol,
-    candidates: field
-      .filter((entry) => entry.degree !== chord.degree)
-      .map((entry) => entry.symbol),
+    candidates: degreeCandidates(field, chord.degree, level, (entry) => entry.symbol),
     explanation: `Em ${tonic} ${modeLabel}, o grau ${chord.roman} é ${chord.symbol}, formado por ${chord.notes.join(", ")}.`,
   };
 }
 
-function buildQualidades({ names, degree = 1 }) {
+function buildQualidades({ names, degree = 1, level = 2, kind }) {
   const field = buildHarmonicField(names.major, "major");
+
+  if (kind === "notes") {
+    const chord = field[6];
+
+    return {
+      prompt: `O grau vii° de ${names.major} maior é diminuto. Quais notas formam esse acorde?`,
+      answer: chord.notes.join(", "),
+      candidates: degreeCandidates(
+        field,
+        chord.degree,
+        level,
+        (entry) => entry.notes.join(", "),
+      ),
+      explanation: `O vii° de ${names.major} maior é ${chord.symbol}, com as notas ${chord.notes.join(", ")}; entre a fundamental e a quinta há 6 semitons.`,
+    };
+  }
+
   const chord = field[degree - 1];
   const root = NOTE_TO_PC[chord.notes[0]];
   const third = (NOTE_TO_PC[chord.notes[1]] - root + 12) % 12;
@@ -379,8 +640,19 @@ export function createQuiz({
   const themes = fixedTheme ? [fixedTheme] : availableThemes;
   const total = Math.max(0, Math.round(Number(count) || 0));
 
-  const specs = buildQuestionSpecs(keyIds, themes);
-  const plans = drawSpecs(specs, total, rng);
+  const specs = buildQuestionSpecs(keyIds, themes, numericLevel);
+  const plans = fixedTheme
+    ? drawSpecs(specs, total, rng)
+    : drawMixedSpecs(
+        Object.fromEntries(
+          themes.map((entry) => [
+            entry,
+            buildQuestionSpecs(keyIds, [entry], numericLevel),
+          ]),
+        ),
+        total,
+        rng,
+      );
 
   return plans.map((spec, index) => {
     const position = CIRCLE_OF_FIFTHS.find((item) => item.id === spec.keyId);
@@ -390,6 +662,7 @@ export function createQuiz({
       position,
       names,
       spelling,
+      level: numericLevel,
       ...spec,
     });
 

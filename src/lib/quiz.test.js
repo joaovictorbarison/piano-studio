@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { CIRCLE_OF_FIFTHS, getPositionNames } from "../data/theory.js";
 import {
   QUIZ_THEMES,
   createQuiz,
@@ -8,6 +9,26 @@ import {
   getAvailableThemes,
   levelFromSettings,
 } from "./quiz.js";
+
+/**
+ * Índice da tonalidade no ciclo a partir do nome mostrado na opção.
+ *
+ * As opções podem vir na grafia de sustenidos ou de bemóis; as duas são
+ * procuradas.
+ */
+function circleIndexFor(label) {
+  return CIRCLE_OF_FIFTHS.findIndex((entry) =>
+    ["sharp", "flat"].some(
+      (spelling) => getPositionNames(entry, spelling).major === label,
+    ),
+  );
+}
+
+function circleDistance(first, second) {
+  const size = CIRCLE_OF_FIFTHS.length;
+  const difference = Math.abs(first - second) % size;
+  return Math.min(difference, size - difference);
+}
 
 test("createSeededRandom é determinístico e fica entre 0 e 1", () => {
   const a = createSeededRandom("2026-11-08");
@@ -137,4 +158,117 @@ test("temas com poucas tonalidades ganham variantes de pergunta", () => {
   });
   assert.ok(armaduras.some((question) => question.prompt.startsWith("Quantos acidentes")));
   assert.ok(armaduras.some((question) => question.prompt.startsWith("Qual tonalidade maior")));
+});
+
+test("nível 3 acrescenta notas do acorde, vii° e enarmonia", () => {
+  const campos = createQuiz({
+    level: 3,
+    theme: "campos",
+    count: 60,
+    seed: "notas-do-acorde",
+  });
+  assert.ok(
+    campos.some((question) =>
+      question.prompt.startsWith("Quais notas formam o acorde"),
+    ),
+  );
+
+  const qualidades = createQuiz({
+    level: 3,
+    theme: "qualidades",
+    count: 30,
+    seed: "setimo-grau",
+  });
+  assert.ok(
+    qualidades.some(
+      (question) =>
+        question.prompt.includes("vii°") &&
+        question.prompt.includes("Quais notas"),
+    ),
+  );
+
+  for (const theme of ["armaduras", "relativas"]) {
+    const quiz = createQuiz({
+      level: 3,
+      theme,
+      count: 30,
+      seed: `enarmonia-${theme}`,
+    });
+    assert.ok(
+      quiz.some((question) => question.prompt.includes("F# e Gb")),
+      `enarmonia ausente em ${theme}`,
+    );
+  }
+});
+
+test("níveis 2 e 3 não entregam o mesmo quiz", () => {
+  for (const seed of ["a", "b", "c"]) {
+    const level2 = createQuiz({ level: 2, theme: "mixed", count: 10, seed });
+    const level3 = createQuiz({ level: 3, theme: "mixed", count: 10, seed });
+
+    assert.notDeepEqual(
+      level2.map((question) => question.prompt),
+      level3.map((question) => question.prompt),
+      `semente ${seed}`,
+    );
+  }
+});
+
+test("distratores de quintas ficam longe no nível 1 e vizinhos no nível 3", () => {
+  const easy = createQuiz({
+    level: 1,
+    theme: "quintas",
+    count: 20,
+    seed: "distratores-faceis",
+  });
+  for (const question of easy) {
+    const answer = circleIndexFor(question.options[question.answerIndex]);
+    assert.notEqual(answer, -1, question.prompt);
+
+    for (const option of question.options) {
+      if (option === question.options[question.answerIndex]) continue;
+      const index = circleIndexFor(option);
+      assert.notEqual(index, -1, option);
+      assert.ok(
+        circleDistance(answer, index) >= 3,
+        `${question.prompt} ofereceu ${option} como distrator próximo`,
+      );
+    }
+  }
+
+  const hard = createQuiz({
+    level: 3,
+    theme: "quintas",
+    count: 20,
+    seed: "distratores-dificeis",
+  });
+  for (const question of hard) {
+    const answer = circleIndexFor(question.options[question.answerIndex]);
+    const current = question.prompt.includes("vem depois")
+      ? (answer - 1 + CIRCLE_OF_FIFTHS.length) % CIRCLE_OF_FIFTHS.length
+      : (answer + 1) % CIRCLE_OF_FIFTHS.length;
+
+    for (const option of question.options) {
+      if (option === question.options[question.answerIndex]) continue;
+      const index = circleIndexFor(option);
+      assert.notEqual(index, current, `${question.prompt} ofereceu a atual`);
+      assert.ok(
+        circleDistance(answer, index) <= 2,
+        `${question.prompt} ofereceu ${option} como distrator distante`,
+      );
+    }
+  }
+});
+
+test("quiz misto cobre todos os temas do nível", () => {
+  for (const level of [1, 2, 3]) {
+    const available = getAvailableThemes(level);
+
+    for (const seed of ["a", "b", "c", "d", "e"]) {
+      const quiz = createQuiz({ level, theme: "mixed", count: 10, seed });
+      const themes = [...new Set(quiz.map((question) => question.theme))].sort();
+
+      assert.deepEqual(themes, [...available].sort(), `nível ${level}, semente ${seed}`);
+    }
+  }
 });

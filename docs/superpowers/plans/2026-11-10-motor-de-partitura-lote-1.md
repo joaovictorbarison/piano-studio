@@ -823,7 +823,7 @@ Expected: FAIL — `Cannot find module './audioContext.js'`.
 
 Em `src/lib/metronome.js`:
 - `ensureContext()` passa a ser `return resumeAudioContext();` — **removendo** o bloco que criava `new AudioContextClass()` e o `this.context = null` no `dispose`. `this.context` continua sendo preenchido, para o resto do arquivo não mudar.
-- `dispose()` continua chamando `this.stop()` e passa a chamar `closeAudioContext()` em vez de `context.close()`.
+- `dispose()` continua chamando `this.stop()` e **zera `this.context`**, mas **NÃO fecha o contexto compartilhado**. O contexto é do app, não do metrônomo: fechá-lo ao sair da tela mataria o áudio do piano (que usa o mesmo singleton) e obrigaria a recriar um contexto suspenso, que só voltaria a soar com um novo gesto do usuário. `closeAudioContext()` fica disponível para um encerramento do app e é exercitado pelo teste.
 
 > **Por que um só contexto:** o navegador móvel limita quantos `AudioContext` podem existir e exige `resume()` por gesto do usuário. Se a tela de partitura criasse o seu, haveria dois.
 
@@ -1037,6 +1037,8 @@ git commit -m "feat: player de piano com fallback no sintetizador"
 **Files:**
 - Create: `src/lib/patternPlayer.js`
 - Create: `src/lib/patternPlayer.test.js`
+- Modify: `src/lib/pattern.js` (`patternCheckpoints`)
+- Modify: `src/lib/pattern.test.js`
 
 **Interfaces:**
 - Consumes: `src/lib/pattern.js` (`patternCheckpoints`), `src/lib/patternViews.js` (`patternToEvents`, `stepTimeSeconds`), `src/lib/pianoPlayer.js` (`playPianoNote`), `src/lib/audioContext.js` (`getAudioContext`).
@@ -1222,6 +1224,7 @@ Expected: FAIL — `Cannot find module './patternPlayer.js'`.
 
 - [ ] **Step 3: Implement `src/lib/patternPlayer.js`**
 
+- **Antes de tudo, corrija `patternCheckpoints` em `src/lib/pattern.js`.** Hoje, para uma nota sem altura (`midi: []`), a linha `group.midis.push(note.midi[0])` empurra `undefined`, e a ordenação do grupo (`(a, b) => a - b`) vira `NaN` — ordenação indeterminada. Como o transporte do modo espera casa o aluno com `checkpoint.midis`, um `undefined` ali corromperia o casamento. **Correção:** uma nota sem altura **não** entra no `midis` do checkpoint (não há altura para casar), e a ordenação deixa de poder produzir `NaN`. Acrescente o teste correspondente em `src/lib/pattern.test.js`: um padrão com uma nota sem altura e uma com altura **no mesmo passo** produz um checkpoint cujo `midis` contém **só** as alturas com som, ordenado.
 - `matchCheckpoint(checkpoint, played)`: `missing` = as alturas de `checkpoint.midis` que **não** estão em `played`; `complete` = `missing.length === 0`.
 - `advanceCheckpoint({ checkpoints, index, played }, midi)`:
   - se `index >= checkpoints.length`, o padrão acabou — devolve o estado como está, com `complete: true` e `missing: []`;

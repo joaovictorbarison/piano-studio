@@ -17,6 +17,8 @@
  * de internet.
  */
 
+import { resumeAudioContext } from "./audioContext.js";
+
 export const MIN_BPM = 40;
 export const MAX_BPM = 220;
 export const DEFAULT_BPM = 80;
@@ -172,26 +174,16 @@ export class MetronomeEngine {
   /**
    * Prepara (ou reaproveita) o contexto de áudio.
    *
+   * O contexto é compartilhado com o resto do app (ver `audioContext.js`),
+   * então aqui só pedimos que ele esteja rodando.
+   *
    * Devolve `null` quando o navegador não oferece Web Audio. Pode ser chamado
    * antes de `start` — o painel usa isso para carregar a bateria.
    *
    * @returns {Promise<AudioContext|null>}
    */
   async ensureContext() {
-    if (!this.context) {
-      const AudioContextClass =
-        globalThis.AudioContext ?? globalThis.webkitAudioContext;
-
-      if (!AudioContextClass) return null;
-
-      this.context = new AudioContextClass();
-    }
-
-    try {
-      await this.context.resume();
-    } catch {
-      // Se o navegador recusar, ainda tentamos agendar; o som pode não sair.
-    }
+    this.context = await resumeAudioContext();
 
     return this.context;
   }
@@ -311,17 +303,16 @@ export class MetronomeEngine {
   }
 
   /**
-   * Para tudo e fecha o contexto de áudio (libera microfone/alto-falante).
-   * Chamado quando a tela do metrônomo sai da tela.
+   * Para tudo e solta o contexto de áudio.
+   *
+   * O contexto em si é do app e continua vivo: fechá-lo aqui mataria o som
+   * de outras telas (a partitura, por exemplo). Quem fecha o contexto de
+   * verdade é `closeAudioContext()`, no encerramento do app.
    */
   dispose() {
     this.stop();
 
-    if (this.context) {
-      const context = this.context;
-      this.context = null;
-      context.close().catch(() => {});
-    }
+    this.context = null;
   }
 
   /**

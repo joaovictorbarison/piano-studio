@@ -1,0 +1,6 @@
+{
+  "maxTotalBytes": 12582912,
+  "source": "https://github.com/facebookincubator/Meta-open-sound",
+  "license": "CC0-1.0",
+  "notes": { "A0": { "midi": 21 }, "C1": { "midi": 24 } }
+}

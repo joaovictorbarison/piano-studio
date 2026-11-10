@@ -376,6 +376,72 @@ tracks e exercícios guiados.
 
 ---
 
+## Fase 3 — Prática e teoria (08/11/2026)
+
+**O que construí:** backing tracks com seis baterias CC0, transporte com BPM,
+contagem de entrada, loop e volumes; upload de áudio local com nome, BPM e modo
+de reprodução; ciclo das quintas com as 12 tonalidades; campos harmônicos maior
+e menor natural; e quiz de teoria com temas, níveis, desafio do dia e
+explicação em cada resposta.
+
+### Decisão B2 — amostras CC0 sequenciadas ao vivo
+
+Em vez de loops completos já gravados, o app dispara amostras reais de bumbo,
+caixa, ride, hi-hat e crash no tempo do motor. Assim qualquer BPM de 40 a 220
+funciona sem esticar o áudio e sem mudar o tom. O custo é que a levada é
+programada: ela precisa de camadas e pequenas variações para não soar robótica.
+
+As amostras vêm do **Swirly Drums** e do **Virtuosity Drums**, ambos CC0. CC0
+significa que posso usar, modificar e distribuir sem pedir licença; mesmo assim,
+os créditos aparecem no rodapé da tela.
+
+### O que aprendi
+
+- **Um único relógio:** o `MetronomeEngine` continua dono do `AudioContext` e
+  agenda clique e bateria no mesmo instante. A bateria não cria um segundo
+  relógio, então mudar o BPM ou parar não desalinha os dois.
+- **`playbackRate` + `preservesPitch`:** para o áudio enviado, o elemento
+  `<audio>` acelera ou desacelera sem mudar o tom. O app só liga esse modo
+  quando o navegador oferece o recurso; se não oferece, explica e desabilita
+  “seguir o metrônomo”.
+- **IndexedDB compartilhado:** o áudio usa o mesmo banco `12notas`, agora na
+  versão 2, com um store próprio. Metadados ficam no estado e no backup JSON; o
+  Blob nunca entra no backup. Ao importar, a faixa aparece com o aviso “O áudio
+  desta faixa não está neste aparelho” e um botão para reenviar.
+- **PRNG semeado:** o quiz usa um gerador determinístico (FNV-1a + mulberry32).
+  A mesma semente devolve as mesmas perguntas, o que permite repetir o desafio
+  do dia e testar o gerador sem depender do acaso.
+- **Enarmonia de verdade:** F# e Gb são a mesma altura, mas têm escalas
+  diferentes. Por isso o campo de F# maior termina em `E#°` e o de Gb maior em
+  `F°`, em vez de um acorde enarmônico errado.
+- **Acessibilidade da roda:** são botões reais, com foco visível, setas,
+  Home/End e `aria-label` completo. Abaixo de 360 px a roda vira uma grade de
+  chips para nada sumir.
+- **Nível e tema do quiz:** o nível 1 só tem armações, relativas e quintas. A
+  interface agora mostra apenas os temas que o gerador realmente aceita; antes,
+  “Campos” e “Qualidades” podiam ser escolhidos e eram trocados em silêncio.
+
+### O que travou
+
+- A árvore de acessibilidade do navegador de teste não expõe o conteúdo de
+  `main`. A conferência foi feita com `document.body.innerText` e com um iframe
+  de 390 px para medir alvos e rolagem horizontal.
+- A roda tem 320 px e precisa caber sem card com padding largo em 390 px. A
+  solução foi deixá-la direto no painel, com o fallback de chips abaixo de
+  360 px.
+
+### Como isso aparece no app
+
+A Biblioteca ganhou Backing tracks e Teoria. Em Backing tracks, o aluno ouve
+uma bateria, envia a própria faixa e usa as duas na sessão e na prática de
+levada. Em Teoria, percorre o ciclo, confere F#/Gb, estuda o campo maior e o
+menor natural e responde o desafio do dia com explicação imediata.
+
+**Próximo passo:** F3-01 restante (tap tempo, subdivisões, sons e tela cheia),
+F3-02, F3-07, F3-09 e F3-10.
+
+---
+
 ## Resumo dos conceitos por sprint
 
 | Sprint | Conceitos principais |
@@ -386,6 +452,7 @@ tracks e exercícios guiados.
 | 4 | `reduce`, derivação de estado, datas, ofensiva, agregação, retrocompatibilidade |
 | 5 | Web Audio API, `Blob`, importação validada, responsividade, toast, Git, lint, build |
 | 6 | Migração de dados, catálogo somente leitura, IndexedDB, `Promise`/transação, licenças, vínculo por `id` |
+| 7 | Web Audio agendado, amostras CC0, `playbackRate` + `preservesPitch`, IndexedDB compartilhado, PRNG semeado, enarmonia, acessibilidade de roda e quiz |
 
 ---
 

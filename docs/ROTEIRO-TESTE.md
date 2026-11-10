@@ -1,6 +1,7 @@
-# Roteiro de teste manual — Fase 1
+# Roteiro de teste manual — 12 Notas
 
-> Registro do checklist executado na **F1-23**, em 05/11/2026.
+> Registro do checklist executado na **F1-23**, em 05/11/2026, com o roteiro
+> da Fase 3 acrescentado em 08/11/2026.
 > Serve para repetir a conferência antes de demonstrar o app ou depois de uma
 > mudança grande. Não precisa decorar: siga na ordem e marque cada item.
 
@@ -78,6 +79,24 @@ endereço na rede local, se o Vite indicar um endereço `Network`.
 - [x] O aviso “Dados apagados” continua visível na tela de onboarding.
 - [x] Recarregar depois de cada ação mantém o resultado.
 
+### Fase 3 — prática e teoria
+
+- [ ] Escolher Jazz, Blues, Bossa, Rock, Pop e Balada; ouvir a bateria.
+- [ ] Mudar de 60 para 160 BPM e confirmar que o tom não muda.
+- [ ] Ver a contagem de 1 compasso antes da bateria.
+- [ ] Usar bateria na sessão e na prática de levada.
+- [ ] Abrir a levada de jazz e ver o groove sugerido.
+- [ ] Enviar áudio com nome, BPM e modo; ouvir em loop.
+- [ ] Trocar para “seguir” e conferir que o tom se mantém.
+- [ ] Recarregar a página e confirmar que a faixa continua no aparelho.
+- [ ] Exportar backup, importar e ver “Arquivo não está neste aparelho”.
+- [ ] Reenviar o arquivo e ouvir de novo.
+- [ ] Percorrer as 12 tonalidades no ciclo.
+- [ ] Conferir F#/Gb e o sétimo grau (`E#°` / `F°`).
+- [ ] Ver o campo maior e o menor natural de cada tonalidade.
+- [ ] Responder o desafio do dia e conferir explicações.
+- [ ] Testar em 390 px sem rolagem horizontal.
+
 ### Responsividade, console e build
 
 - [x] Sem rolagem horizontal em 390, 768 e 844×390.
@@ -105,7 +124,8 @@ manualmente na F1-18.
 ## 5. Como repetir depois de uma mudança
 
 1. Rode `npm test`, `npm run lint` e `npm run build`.
-2. Abra o app e siga as seções 2.1 a 2.6 em uma janela de 390 px.
+2. Abra o app e siga o checklist da Fase 1 e, quando mexer em áudio ou teoria,
+   o da Fase 3, em uma janela de 390 px.
 3. Repita a navegação principal em 768 px e em 844×390.
 4. Confira o console do navegador (F12 → Console) e a ausência de rolagem
    horizontal.

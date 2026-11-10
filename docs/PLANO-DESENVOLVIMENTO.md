@@ -286,7 +286,11 @@ Routine
 
 ## 7. Fase 3 — Prática e teoria
 
-> **Próxima fase.** Começa depois do fecho da Fase 2.
+> **Fase executada em 08/11/2026**, depois do fecho da Fase 2.
+>
+> Entrega: F3-03, F3-04, F3-05, F3-06 e F3-08 concluídas. A F3-01 ficou
+> parcial (contagem de entrada pronta); tap tempo, subdivisões, sons e tela
+> cheia seguem junto de F3-02, F3-07, F3-09 e F3-10.
 
 **Objetivo:** melhorar as ferramentas de prática e criar a base de teoria,
 quiz e treino de ouvido.
@@ -295,23 +299,23 @@ quiz e treino de ouvido.
 
 ### 3A — Ferramentas de prática
 
-| Etapa | Entrega |
-|---|---|
-| **F3-01** | Metrônomo avançado: tap tempo, subdivisões, contagem de entrada, sons e tela cheia |
-| **F3-02** | Memória de BPM por exercício, além da memória por rotina |
-| **F3-03** | Backing tracks: player local, loop, volume e biblioteca CC0/domínio público |
-| **F3-04** | Upload local de áudio no IndexedDB, com limite e aviso de backup |
+| Etapa | Entrega | Status |
+|---|---|---|
+| **F3-01** | Metrônomo avançado: tap tempo, subdivisões, contagem de entrada, sons e tela cheia | Parcial — contagem de entrada pronta; tap, subdivisões, sons e tela cheia seguem |
+| **F3-02** | Memória de BPM por exercício, além da memória por rotina | Segue na próxima entrega |
+| **F3-03** | Backing tracks: player local, loop, volume e biblioteca CC0/domínio público | Concluída |
+| **F3-04** | Upload local de áudio no IndexedDB, com limite e aviso de backup | Concluída |
 
 ### 3B — Teoria, quiz e ouvido
 
-| Etapa | Entrega |
-|---|---|
-| **F3-05** | Ciclo das quintas completo (12 tonalidades) |
-| **F3-06** | Campos harmônicos maior e menor |
-| **F3-07** | Escalas e acordes no teclado visual |
-| **F3-08** | Quiz de teoria com temas, níveis, explicação e desafio diário |
-| **F3-09** | Treino de ouvido: nota, intervalo, acorde, progressão e ritmo |
-| **F3-10** | Ligação entre erro no quiz/ouvido e exercício sugerido |
+| Etapa | Entrega | Status |
+|---|---|---|
+| **F3-05** | Ciclo das quintas completo (12 tonalidades) | Concluída |
+| **F3-06** | Campos harmônicos maior e menor | Concluída |
+| **F3-07** | Escalas e acordes no teclado visual | Segue na próxima entrega |
+| **F3-08** | Quiz de teoria com temas, níveis, explicação e desafio diário | Concluída |
+| **F3-09** | Treino de ouvido: nota, intervalo, acorde, progressão e ritmo | Segue na próxima entrega |
+| **F3-10** | Ligação entre erro no quiz/ouvido e exercício sugerido | Segue na próxima entrega |
 
 ### Critérios de aceite
 
@@ -643,11 +647,12 @@ lendo o que já está salvo.
 
 1. **Fase 2 concluída em 07/11/2026.** Repertório, levadas, anexos e tempo por
    peça estão implementados e testados.
-2. O plano executado está em
-   `docs/superpowers/plans/2026-11-06-repertorio-e-levadas.md`
-   (tarefas F2-01 a F2-09).
-3. **Próxima fase:** Fase 3 — prática e teoria, começando por backing tracks e
-   exercícios guiados.
+2. **Fase 3 entregue em 08/11/2026.** Backing tracks com baterias CC0, upload
+   local, ciclo das quintas, campos harmônicos e quiz estão prontos. O plano
+   executado está em
+   `docs/superpowers/plans/2026-11-08-fase-3-pratica-e-teoria.md`.
+3. **Próxima entrega:** F3-01 restante (tap tempo, subdivisões, sons e tela
+   cheia), F3-02, F3-07, F3-09 e F3-10.
 4. Repetir o roteiro manual no Samsung, em 390 px, antes de publicar.
 5. Registrar o que funcionou e o que travou no `docs/DIARIO.md`.
 

@@ -206,17 +206,32 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 ## 5. Telas — Fase 3 (P1/P2): Prática avançada e teoria
 
 ### 5.1 Backing tracks
-- lista de faixas: título, BPM, compasso, duração, tags;
-- player: play/pause, volume, loop;
-- metrônomo embutido com BPM sincronizado;
-- botão **+ Faixa** (upload local no IndexedDB);
-- filtros: bateria, playback, click, tonalidade.
+- transporte único no topo: play/pause, BPM de 40 a 220, compasso 4/4,
+  volume do clique e da bateria, contagem de entrada de 1 compasso e loop;
+- seis baterias prontas (Jazz, Blues, Bossa, Rock, Pop e Balada) com botão
+  **Ouvir**; amostras CC0 em 4/4;
+- **Minhas faixas**: upload local de MP3, M4A, WAV, OGG, AAC ou FLAC (até
+  25 MB), com nome, BPM original e modo “tempo original” ou “seguir o
+  metrônomo” com tom preservado;
+- faixa em loop, volume e aviso de que o áudio fica neste aparelho e não entra
+  no backup JSON;
+- faixa vinda de backup sem o Blob mostra o aviso e o botão **Enviar
+  novamente**;
+- créditos CC0 no rodapé.
 
 ### 5.2 Teoria
-- ciclo das quintas clicável (12 tonalidades);
-- campo harmônico maior/menor;
-- escalas e acordes no teclado virtual;
-- quiz com explicação e treino de ouvido.
+- três abas: **Ciclo**, **Campos** e **Quiz**;
+- ciclo das quintas com 12 botões de 48 px, tonalidade maior e relativa menor,
+  navegável por setas, Home e End; abaixo de 360 px vira uma grade de chips;
+- centro da roda mostra a tonalidade, a relativa e os acidentes
+  (“2 sustenidos: F#, C#”);
+- F#/Gb alterna a grafia, e o campo harmônico usa a grafia escolhida;
+- campos maior e menor natural, com sete cards de grau romano, cifra, notas e
+  qualidade; V e vi (ou III no menor) ganham destaque;
+- quiz com desafio do dia (10 perguntas, semente da data) e quiz livre por
+  tema; feedback imediato com ícone, texto e explicação; resultado com acertos,
+  lista das erradas, **Refazer** e **Voltar**;
+- escalas/acordes no teclado e treino de ouvido ficam para F3-07 e F3-09.
 
 ### 5.3 Aulas
 - lista de vídeos (YouTube/Drive);
@@ -287,14 +302,14 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 | Progresso | P0 | Métricas, gráfico, histórico com filtro de período |
 | Detalhe da sessão | P0 | Horário, duração, anotação e tempo por exercício |
 | Configurações | P0 | Nome, exportar/importar backup e apagar dados |
-| Biblioteca | P0 | Menu com catálogo, repertório, levadas e áreas futuras |
+| Biblioteca | P0 | Menu com catálogo, repertório, levadas, backing tracks e teoria |
 | Catálogo de peças | P1 (Fase 2) | Implementada — busca, filtros e adicionar ao repertório |
 | Meu repertório | P1 (Fase 2) | Implementada — lista, estágio e anotações |
 | Detalhe da peça / anexo | P1 (Fase 2) | Implementada — link legal, anexo local e tempo da peça |
 | Levadas | P1 (Fase 2) | Implementada — 30 padrões com busca e filtros |
 | Prática de levada | P1 (Fase 2) | Implementada — mãos, padrão, repetições e metrônomo |
-| Backing tracks | P1 (Fase 3) | Tela “em breve” |
-| Teoria | P1 (Fase 3) | Tela “em breve” |
+| Backing tracks | P1 (Fase 3) | Implementada — baterias CC0, upload local e transporte |
+| Teoria | P1 (Fase 3) | Implementada — ciclo, campos e quiz |
 | Aulas | P1 (Fase 3) | Tela “em breve” |
 | Partitura renderizada | P2 (Fase 5) | Tela “em breve” |
 | MIDI | P2 (Fase 6) | Tela “em breve” |

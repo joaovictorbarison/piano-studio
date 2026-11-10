@@ -881,7 +881,7 @@ test("synthVoice tem três parciais e decaimento que cai com a altura", () => {
 
 test("a frequência segue a afinação padrão", () => {
   const voz = synthVoice(69);
-  assert.ok(Math.abs(voiz.frequency - 440) < 0.001);
+  assert.ok(Math.abs(voz.frequency - 440) < 0.001);
 });
 ```
 

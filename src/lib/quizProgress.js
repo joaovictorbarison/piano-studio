@@ -459,3 +459,156 @@ export function ensureDailyPlan(quiz, dateKey) {
     },
   };
 }
+
+/**
+ * Põe uma pergunta errada na fila de revisão.
+ *
+ * A deduplicação é por enunciado: a mesma pergunta pode ser gerada de novo em
+ * outra rodada e não deve aparecer duas vezes. Quando a fila enche, a mais
+ * antiga sai.
+ *
+ * @param {object[]} review
+ * @param {object} question
+ * @param {string} dateKey
+ * @returns {object[]}
+ */
+export function addToReview(review, question, dateKey) {
+  const list = Array.isArray(review) ? review : [];
+  if (!question || list.some((item) => item.prompt === question.prompt)) {
+    return list;
+  }
+
+  return [...list, { ...question, addedAt: dateKey }].slice(-REVIEW_LIMIT);
+}
+
+/**
+ * Tira da fila as perguntas acertadas nesta rodada de revisão.
+ *
+ * As erradas e as não respondidas continuam na fila.
+ *
+ * @param {object[]} review
+ * @param {object[]} questions
+ * @param {Array<number|null>} answers
+ * @returns {object[]}
+ */
+export function resolveReview(review, questions, answers) {
+  const list = Array.isArray(review) ? review : [];
+  const resolved = new Set();
+
+  (Array.isArray(questions) ? questions : []).forEach((question, index) => {
+    if (answers?.[index] === question.answerIndex) resolved.add(question.id);
+  });
+
+  return list.filter((item) => !resolved.has(item.id));
+}
+
+/**
+ * Aplica o resultado de uma rodada e devolve o novo progresso + o resumo.
+ *
+ * A função não muta o estado recebido. Respostas nulas contam como erro, e
+ * uma rodada de revisão nunca cria novas entradas na fila.
+ *
+ * @param {object} quiz
+ * @param {{ mode?: "free"|"daily"|"review", questions?: object[], answers?: Array<number|null>, dateKey?: string }} run
+ * @returns {{ quiz: object, summary: object }}
+ */
+export function applyQuizResult(
+  quiz,
+  { mode = "free", questions = [], answers = [], dateKey } = {},
+) {
+  const current = quiz ?? createQuizProgress();
+  const list = Array.isArray(questions) ? questions : [];
+  const chosen = Array.isArray(answers) ? answers : [];
+  const outcomes = list.map(
+    (question, index) => chosen[index] === question?.answerIndex,
+  );
+  const score = outcomes.filter(Boolean).length;
+  const total = list.length;
+  const baseXp = score * CORRECT_XP;
+  const isDaily = mode === "daily";
+  const dailyFrozen = current.daily?.date === dateKey;
+  const bonusXp =
+    isDaily &&
+    score >= BONUS_THRESHOLD &&
+    dailyFrozen &&
+    !current.daily.bonusGiven
+      ? BONUS_XP
+      : 0;
+  const totalXp = baseXp + bonusXp;
+  const xp = (Number(current.xp) || 0) + totalXp;
+
+  const days = Array.isArray(current.days) ? [...current.days] : [];
+  if (typeof dateKey === "string" && !days.includes(dateKey)) {
+    days.push(dateKey);
+  }
+  days.sort();
+
+  const topics = createEmptyTopics();
+  for (const theme of QUIZ_TOPIC_IDS) {
+    const previous = current.topics?.[theme]?.results;
+    topics[theme].results = Array.isArray(previous) ? [...previous] : [];
+  }
+  list.forEach((question, index) => {
+    const entry = topics[question.theme];
+    if (!entry) return;
+
+    entry.results = [...entry.results, outcomes[index]].slice(-RESULTS_LIMIT);
+  });
+
+  const themes = [...new Set(list.map((question) => question.theme))].filter(
+    (theme) => QUIZ_TOPIC_IDS.includes(theme),
+  );
+  const starChanges = themes.map((theme) => {
+    const before = starsForTopic(current, theme);
+    const after = starsForResults(topics[theme].results);
+
+    return { theme, before, after, changed: before !== after };
+  });
+
+  let review = Array.isArray(current.review) ? [...current.review] : [];
+  if (mode === "review") {
+    review = resolveReview(review, list, chosen);
+  } else {
+    list.forEach((question, index) => {
+      if (!outcomes[index]) review = addToReview(review, question, dateKey);
+    });
+  }
+
+  let daily = current.daily;
+  if (isDaily && dailyFrozen) {
+    daily = {
+      ...daily,
+      score,
+      bonusGiven: Boolean(daily.bonusGiven) || bonusXp > 0,
+    };
+  }
+
+  const nextQuiz = {
+    ...current,
+    xp,
+    days,
+    topics,
+    unlocked: unlockedAfterResults({ ...current, topics }),
+    review,
+    daily,
+  };
+
+  const wrong = list
+    .map((question, index) => ({ question, chosen: chosen[index] ?? null }))
+    .filter((_, index) => !outcomes[index]);
+
+  return {
+    quiz: nextQuiz,
+    summary: {
+      score,
+      total,
+      baseXp,
+      bonusXp,
+      totalXp,
+      levelBefore: levelForXp(current.xp),
+      levelAfter: levelForXp(xp),
+      starChanges,
+      wrong,
+    },
+  };
+}

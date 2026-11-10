@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  addToReview,
+  applyQuizResult,
   buildDailyPlan,
   canUnlock,
   createQuizProgress,
@@ -10,6 +12,7 @@ import {
   levelForXp,
   normalizeQuizProgress,
   quizStreak,
+  resolveReview,
   starsForResults,
   starsForTopic,
   totalStars,
@@ -130,6 +133,24 @@ function withResults(entries) {
   return quiz;
 }
 
+function questionsFor(theme, correctCount, count = 10) {
+  return Array.from({ length: count }, (_, index) => ({
+    id: `${theme}-${index}`,
+    theme,
+    level: 1,
+    keyId: "C",
+    prompt: `${theme} pergunta ${index}`,
+    options: ["a", "b", "c", "d"],
+    answerIndex: 0,
+    explanation: `Explicação ${index}`,
+  }));
+}
+
+const answersFor = (questions, correctCount) =>
+  questions.map((question, index) =>
+    index < correctCount ? question.answerIndex : (question.answerIndex + 1) % 4,
+  );
+
 test("Campos exige 10 respostas e 2 estrelas em cada básico", () => {
   const ok = withResults({
     armaduras: ten(8),
@@ -215,4 +236,206 @@ test("ensureDailyPlan congela o plano no mesmo dia e recria no dia seguinte", ()
   assert.equal(next.daily.date, "2026-11-10");
   assert.equal(next.daily.score, null);
   assert.equal(next.daily.bonusGiven, false);
+});
+
+test("addToReview deduplica por enunciado, limita a 30 e descarta a mais antiga", () => {
+  const question = (prompt) => ({
+    id: prompt,
+    theme: "armaduras",
+    level: 1,
+    keyId: "C",
+    prompt,
+    options: ["a", "b", "c", "d"],
+    answerIndex: 0,
+    explanation: "x",
+  });
+  let review = addToReview([], question("A"), "2026-11-09");
+  assert.equal(review.length, 1);
+  assert.equal(addToReview(review, question("A"), "2026-11-09"), review);
+
+  for (let index = 0; index < 35; index += 1) {
+    review = addToReview(review, question(`P${index}`), "2026-11-09");
+  }
+  assert.equal(review.length, 30);
+  assert.equal(review[0].prompt, "P5");
+  assert.equal(review[29].addedAt, "2026-11-09");
+});
+
+test("resolveReview mantém as erradas e remove as certas", () => {
+  const first = { ...questionsFor("armaduras", 1, 1)[0], id: "q0" };
+  const second = { ...questionsFor("armaduras", 1, 1)[0], id: "q1" };
+  const review = [first, second];
+  const next = resolveReview(review, [first, second], [0, 1]);
+  assert.deepEqual(
+    next.map((item) => item.id),
+    ["q1"],
+  );
+});
+
+test("quiz livre soma XP, dias, tópicos e revisão", () => {
+  const questions = questionsFor("armaduras", 8);
+  const before = createQuizProgress();
+  const { quiz, summary } = applyQuizResult(before, {
+    mode: "free",
+    questions,
+    answers: answersFor(questions, 8),
+    dateKey: "2026-11-09",
+  });
+
+  assert.equal(summary.score, 8);
+  assert.equal(summary.baseXp, 80);
+  assert.equal(summary.bonusXp, 0);
+  assert.equal(summary.totalXp, 80);
+  assert.deepEqual(quiz.days, ["2026-11-09"]);
+  assert.equal(quiz.topics.armaduras.results.length, 10);
+  assert.equal(quiz.review.length, 2);
+  assert.equal(
+    quiz.review.every((item) => item.addedAt === "2026-11-09"),
+    true,
+  );
+});
+
+test("bônus do dia paga uma vez, só com 8+ acertos", () => {
+  const daily = ensureDailyPlan(createQuizProgress(), "2026-11-09");
+  const sevenQuestions = questionsFor("armaduras", 7);
+  const seven = applyQuizResult(daily, {
+    mode: "daily",
+    questions: sevenQuestions,
+    answers: answersFor(sevenQuestions, 7),
+    dateKey: "2026-11-09",
+  });
+  assert.equal(seven.summary.bonusXp, 0);
+  assert.equal(seven.quiz.daily.bonusGiven, false);
+
+  const eightQuestions = questionsFor("armaduras", 8);
+  const eight = applyQuizResult(seven.quiz, {
+    mode: "daily",
+    questions: eightQuestions,
+    answers: answersFor(eightQuestions, 8),
+    dateKey: "2026-11-09",
+  });
+  assert.equal(eight.summary.bonusXp, 50);
+  assert.equal(eight.quiz.daily.score, 8);
+  assert.equal(eight.quiz.daily.bonusGiven, true);
+
+  const tenQuestions = questionsFor("armaduras", 10);
+  const again = applyQuizResult(eight.quiz, {
+    mode: "daily",
+    questions: tenQuestions,
+    answers: answersFor(tenQuestions, 10),
+    dateKey: "2026-11-09",
+  });
+  assert.equal(again.summary.bonusXp, 0);
+  assert.equal(again.quiz.daily.score, 10);
+});
+
+test("revisão remove acertos e não cria novas entradas", () => {
+  const first = { ...questionsFor("armaduras", 1, 1)[0], id: "q0" };
+  const second = {
+    ...questionsFor("armaduras", 1, 1)[0],
+    id: "q1",
+    prompt: "armaduras outra pergunta",
+  };
+  const review = addToReview(
+    addToReview([], first, "2026-11-09"),
+    second,
+    "2026-11-09",
+  );
+  const quiz = { ...createQuizProgress(), review };
+  const result = applyQuizResult(quiz, {
+    mode: "review",
+    questions: review,
+    answers: [review[0].answerIndex, (review[1].answerIndex + 1) % 4],
+    dateKey: "2026-11-09",
+  });
+  assert.deepEqual(
+    result.quiz.review.map((item) => item.id),
+    ["q1"],
+  );
+  assert.equal(result.summary.baseXp, 10);
+});
+
+test("applyQuizResult mostra mudança de estrela e subida de nível", () => {
+  const quiz = createQuizProgress();
+  quiz.topics.armaduras.results = [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false,
+    false,
+    false,
+  ];
+  quiz.xp = 110;
+  const questions = questionsFor("armaduras", 1, 1);
+  const result = applyQuizResult(quiz, {
+    mode: "free",
+    questions,
+    answers: [0],
+    dateKey: "2026-11-09",
+  });
+  assert.deepEqual(result.summary.starChanges, [
+    { theme: "armaduras", before: 2, after: 3, changed: true },
+  ]);
+  assert.equal(result.summary.levelBefore, 1);
+  assert.equal(result.summary.levelAfter, 2);
+});
+
+test("estrela que cai aparece no resultado e não fecha o assunto", () => {
+  const quiz = createQuizProgress();
+  quiz.unlocked = [
+    "armaduras",
+    "relativas",
+    "quintas",
+    "campos",
+    "qualidades",
+  ];
+  quiz.topics.campos.results = [
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    true,
+    false,
+  ];
+  const questions = questionsFor("campos", 0, 1);
+  const result = applyQuizResult(quiz, {
+    mode: "free",
+    questions,
+    answers: [(questions[0].answerIndex + 1) % 4],
+    dateKey: "2026-11-09",
+  });
+  assert.deepEqual(result.summary.starChanges, [
+    { theme: "campos", before: 5, after: 4, changed: true },
+  ]);
+  assert.equal(result.quiz.unlocked.includes("campos"), true);
+});
+
+test("applyQuizResult é puro e não produz NaN com respostas nulas", () => {
+  const quiz = createQuizProgress();
+  const questions = questionsFor("armaduras", 0, 1);
+  const first = applyQuizResult(quiz, {
+    mode: "free",
+    questions,
+    answers: [null],
+    dateKey: "2026-11-09",
+  });
+  const second = applyQuizResult(quiz, {
+    mode: "free",
+    questions,
+    answers: [null],
+    dateKey: "2026-11-09",
+  });
+  assert.deepEqual(first, second);
+  assert.equal(first.summary.score, 0);
+  assert.equal(first.summary.baseXp, 0);
+  assert.equal(Number.isNaN(first.summary.totalXp), false);
+  assert.equal(first.summary.wrong.length, 1);
+  assert.equal(quiz.review.length, 0);
 });

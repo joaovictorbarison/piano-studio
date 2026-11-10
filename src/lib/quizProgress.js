@@ -369,3 +369,93 @@ export function normalizeQuizProgress(input, { level = null } = {}) {
     daily: normalizeDaily(input.daily),
   };
 }
+
+/**
+ * Confere se um assunto já pode ser aberto.
+ *
+ * Campos pede dez respostas e duas estrelas em cada assunto básico;
+ * Qualidades pede o mesmo em Campos. Um assunto aberto nunca fecha.
+ *
+ * @param {string} themeId
+ * @param {object} quiz
+ * @returns {boolean}
+ */
+export function canUnlock(themeId, quiz) {
+  if (BASIC_TOPIC_IDS.includes(themeId)) return true;
+
+  const meetsRequirement = (id) =>
+    (quiz?.topics?.[id]?.results?.length ?? 0) >= RESULTS_LIMIT &&
+    starsForTopic(quiz, id) >= 2;
+
+  if (themeId === "campos") return BASIC_TOPIC_IDS.every(meetsRequirement);
+  if (themeId === "qualidades") return meetsRequirement("campos");
+
+  return false;
+}
+
+/**
+ * Trilha depois de uma rodada: une o que já estava aberto com o que passou a
+ * cumprir o requisito.
+ *
+ * @param {object} quiz
+ * @returns {string[]}
+ */
+export function unlockedAfterResults(quiz) {
+  const open = new Set(quiz?.unlocked ?? []);
+
+  for (const theme of QUIZ_TOPIC_IDS) {
+    if (canUnlock(theme, quiz)) open.add(theme);
+  }
+
+  return QUIZ_TOPIC_IDS.filter((theme) => open.has(theme));
+}
+
+/**
+ * Divide as perguntas do dia entre os assuntos abertos.
+ *
+ * A sobra vai para os primeiros assuntos da trilha, então a conta fica
+ * previsível e testável. O nível de cada assunto vem das estrelas.
+ *
+ * @param {object} quiz
+ * @returns {Array<{ theme: string, level: 1|2|3, count: number }>}
+ */
+export function buildDailyPlan(quiz) {
+  const open = QUIZ_TOPIC_IDS.filter((theme) =>
+    quiz?.unlocked?.includes(theme),
+  );
+  const themes = open.length > 0 ? open : [...BASIC_TOPIC_IDS];
+  const base = Math.floor(DAILY_QUESTIONS / themes.length);
+  const remainder = DAILY_QUESTIONS % themes.length;
+
+  return themes.map((theme, index) => ({
+    theme,
+    level: difficultyForStars(starsForTopic(quiz, theme)),
+    count: base + (index < remainder ? 1 : 0),
+  }));
+}
+
+/**
+ * Garante o plano do desafio do dia.
+ *
+ * No mesmo dia devolve o mesmo objeto: o plano fica congelado mesmo que as
+ * estrelas mudem depois. Em outro dia monta um plano novo.
+ *
+ * @param {object} quiz
+ * @param {string} dateKey
+ * @returns {object}
+ */
+export function ensureDailyPlan(quiz, dateKey) {
+  if (quiz?.daily?.date === dateKey && quiz.daily.plan?.length > 0) {
+    return quiz;
+  }
+
+  return {
+    ...quiz,
+    daily: {
+      date: dateKey,
+      plan: buildDailyPlan(quiz),
+      score: null,
+      bonusGiven: false,
+    },
+  };
+}

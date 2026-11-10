@@ -2,14 +2,18 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  buildDailyPlan,
+  canUnlock,
   createQuizProgress,
   difficultyForStars,
+  ensureDailyPlan,
   levelForXp,
   normalizeQuizProgress,
   quizStreak,
   starsForResults,
   starsForTopic,
   totalStars,
+  unlockedAfterResults,
   xpIntoLevel,
 } from "./quizProgress.js";
 
@@ -114,4 +118,101 @@ test("normalizeQuizProgress completa, limita e descarta lixo", () => {
     normalizeQuizProgress(null, { level: "avancado" }).unlocked.length,
     5,
   );
+});
+
+const ten = (correct) => results(correct, 10);
+
+function withResults(entries) {
+  const quiz = createQuizProgress();
+  for (const [theme, values] of Object.entries(entries)) {
+    quiz.topics[theme].results = values;
+  }
+  return quiz;
+}
+
+test("Campos exige 10 respostas e 2 estrelas em cada básico", () => {
+  const ok = withResults({
+    armaduras: ten(8),
+    relativas: ten(8),
+    quintas: ten(8),
+  });
+  assert.equal(canUnlock("campos", ok), true);
+  assert.equal(
+    canUnlock(
+      "campos",
+      withResults({ armaduras: ten(8), relativas: ten(8), quintas: ten(5) }),
+    ),
+    false,
+  );
+  assert.equal(
+    canUnlock("campos", withResults({ armaduras: ten(8), relativas: ten(8) })),
+    false,
+  );
+});
+
+test("Qualidades exige 10 respostas e 2 estrelas em Campos", () => {
+  assert.equal(canUnlock("qualidades", withResults({ campos: ten(8) })), true);
+  assert.equal(canUnlock("qualidades", withResults({ campos: ten(4) })), false);
+});
+
+test("unlockedAfterResults abre e nunca fecha assuntos", () => {
+  const open = withResults({
+    armaduras: ten(8),
+    relativas: ten(8),
+    quintas: ten(8),
+  });
+  assert.deepEqual(unlockedAfterResults(open), [
+    "armaduras",
+    "relativas",
+    "quintas",
+    "campos",
+  ]);
+  const all = createQuizProgress({ level: "avancado" });
+  all.topics.campos.results = [];
+  assert.deepEqual(unlockedAfterResults(all), all.unlocked);
+});
+
+test("buildDailyPlan distribui 10 perguntas no começo da trilha", () => {
+  const three = createQuizProgress();
+  assert.deepEqual(
+    buildDailyPlan(three).map(({ theme, count }) => [theme, count]),
+    [
+      ["armaduras", 4],
+      ["relativas", 3],
+      ["quintas", 3],
+    ],
+  );
+  const five = createQuizProgress({ level: "avancado" });
+  assert.deepEqual(
+    buildDailyPlan(five).map(({ count }) => count),
+    [2, 2, 2, 2, 2],
+  );
+});
+
+test("buildDailyPlan usa a dificuldade das estrelas", () => {
+  const quiz = withResults({
+    armaduras: ten(8),
+    relativas: ten(2),
+    quintas: ten(9),
+  });
+  assert.deepEqual(
+    buildDailyPlan(quiz).map(({ level }) => level),
+    [3, 1, 3],
+  );
+});
+
+test("ensureDailyPlan congela o plano no mesmo dia e recria no dia seguinte", () => {
+  const first = ensureDailyPlan(createQuizProgress(), "2026-11-09");
+  assert.equal(first.daily.date, "2026-11-09");
+  assert.equal(first.daily.plan.length, 3);
+  assert.equal(ensureDailyPlan(first, "2026-11-09"), first);
+
+  first.topics.armaduras.results = ten(10);
+  assert.deepEqual(ensureDailyPlan(first, "2026-11-09").daily.plan, first.daily.plan);
+
+  const next = ensureDailyPlan(first, "2026-11-10");
+  assert.notEqual(next, first);
+  assert.equal(next.daily.date, "2026-11-10");
+  assert.equal(next.daily.score, null);
+  assert.equal(next.daily.bonusGiven, false);
 });

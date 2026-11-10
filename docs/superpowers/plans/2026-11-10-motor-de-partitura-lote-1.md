@@ -611,6 +611,120 @@ git commit -m "feat: construtores paramétricos de conteúdo"
 
 ---
 
+### Task 4b: Nota sem altura sobrevive às quatro vistas
+
+**Files:**
+- Modify: `src/lib/pattern.js` (`patternNotes`)
+- Modify: `src/lib/patternViews.js` (`patternToStaff`, `patternToGrid`, `patternToEvents`)
+- Modify: `src/lib/pattern.test.js`
+- Modify: `src/lib/patternViews.test.js`
+
+**Interfaces:**
+- Consumes: nada novo.
+- Produces:
+  - `patternNotes(pattern)` passa a devolver **uma entrada** para uma nota sem altura, com `midi: []` — antes ela sumia (o `for (const midi of note.midi)` não iterava nenhuma vez).
+  - A ordenação de `patternNotes` passa a ser segura quando alguma nota não tem altura (`midi[0]` é `undefined`).
+  - `patternToStaff` devolve `midi: null` na nota sem altura (o pentagrama desenha a **linha rítmica**, sem cabeça de nota).
+  - `patternToGrid` devolve `midi: null` na célula sem altura (a grade mostra o **traço**, sem linha de altura).
+  - `patternToEvents` **ignora** a nota sem altura (não há altura para soar) — e `patternToFalling` herda o mesmo.
+
+- [ ] **Step 1: Write the failing tests**
+
+Em `src/lib/pattern.test.js`, acrescentar:
+
+```js
+const SEM_ALTURA = {
+  ...ESCALA,
+  id: "rit-1",
+  voices: [{ hand: "right", notes: [{ step: 0, dur: 2, midi: [] }] }],
+};
+
+test("patternNotes devolve uma entrada para a nota sem altura", () => {
+  const notas = patternNotes(SEM_ALTURA);
+  assert.equal(notas.length, 1);
+  assert.deepEqual(notas[0].midi, []);
+  assert.equal(notas[0].step, 0);
+});
+
+test("patternNotes ordena sem quebrar quando há nota sem altura", () => {
+  const notas = patternNotes({
+    ...ESCALA,
+    voices: [
+      { hand: "right", notes: [{ step: 0, dur: 2, midi: [] }] },
+      { hand: "right", notes: [{ step: 0, dur: 2, midi: 72 }] },
+      { hand: "right", notes: [{ step: 4, dur: 2, midi: 60 }] },
+    ],
+  });
+  assert.equal(notas.length, 3);
+  assert.equal(notas[0].step, 0);
+  assert.equal(notas[1].step, 0);
+  assert.equal(notas[2].step, 4);
+});
+```
+
+Em `src/lib/patternViews.test.js`, acrescentar:
+
+```js
+const SEM_ALTURA = {
+  ...LEVADA,
+  id: "rit-1",
+  voices: [{ hand: "right", notes: [{ step: 0, dur: 4, midi: [] }] }],
+};
+
+test("patternToStaff devolve midi nulo na nota sem altura", () => {
+  const staff = patternToStaff(SEM_ALTURA);
+  assert.equal(staff.staves[1].notes.length, 1);
+  assert.equal(staff.staves[1].notes[0].midi, null);
+});
+
+test("patternToGrid devolve midi nulo na célula sem altura", () => {
+  const grade = patternToGrid(SEM_ALTURA);
+  assert.equal(grade.columns[0].length, 1);
+  assert.equal(grade.columns[0][0].midi, null);
+});
+
+test("patternToEvents ignora a nota sem altura", () => {
+  assert.deepEqual(patternToEvents(SEM_ALTURA, 120), []);
+});
+```
+
+- [ ] **Step 2: Run tests to verify they fail**
+
+Run: `export PATH="$HOME/.local/node/bin:$PATH" && npm test`
+Expected: FAIL — `patternNotes` devolve 0 entradas para a nota sem altura.
+
+- [ ] **Step 3: Implement the fix**
+
+Em `src/lib/pattern.js`, `patternNotes`:
+- quando `note.midi` está **vazio**, devolve **uma** entrada com `midi: []` no lugar de nenhuma;
+- a ordenação passa a tratar altura ausente como `-1`, para que a comparação não vire `NaN` (o `Array.prototype.sort` com `NaN` é indeterminado).
+
+Em `src/lib/patternViews.js`:
+- `patternToStaff`: quando a nota não tem altura, a entrada sai com `midi: null`;
+- `patternToGrid`: idem, `midi: null` na célula;
+- `patternToEvents`: **pula** a nota sem altura (não há o que tocar) — o resto do evento não muda.
+
+> **Por que isso importa:** o `rhythmPattern` da Task 4 (leitura rítmica) produz notas **sem altura**, e o spec §9 exige que elas apareçam: *"Pattern sem altura (leitura rítmica): a altura é `null` e a vista de pentagrama usa apenas a linha rítmica; a grade mostra traços sem altura."* Sem esta task, o construtor de leitura rítmica existiria mas seria **invisível** nas quatro vistas — conteúdo morto.
+
+- [ ] **Step 4: Run tests to verify they pass**
+
+Run: `export PATH="$HOME/.local/node/bin:$PATH" && npm test`
+Expected: PASS — e os testes anteriores da Task 1 e da Task 3 continuam verdes (a contagem de notas com altura não muda).
+
+- [ ] **Step 5: Run lint and build**
+
+Run: `export PATH="$HOME/.local/node/bin:$PATH" && npm run lint && npm run build`
+Expected: sem erros.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add src/lib/pattern.js src/lib/patternViews.js src/lib/pattern.test.js src/lib/patternViews.test.js
+git commit -m "fix: nota sem altura sobrevive as quatro vistas"
+```
+
+---
+
 ### Task 5: `AudioContext` compartilhado
 
 **Files:**

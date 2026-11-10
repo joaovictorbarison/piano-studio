@@ -98,3 +98,25 @@ test("stepTimeSeconds escala linearmente com o BPM", () => {
   assert.equal(stepTimeSeconds(LEVADA, 4, 60), 1);
   assert.equal(stepTimeSeconds(LEVADA, 0, 120), 0);
 });
+
+const SEM_ALTURA = {
+  ...LEVADA,
+  id: "rit-1",
+  voices: [{ hand: "right", notes: [{ step: 0, dur: 4, midi: [] }] }],
+};
+
+test("patternToStaff devolve midi nulo na nota sem altura", () => {
+  const staff = patternToStaff(SEM_ALTURA);
+  assert.equal(staff.staves[1].notes.length, 1);
+  assert.equal(staff.staves[1].notes[0].midi, null);
+});
+
+test("patternToGrid devolve midi nulo na célula sem altura", () => {
+  const grade = patternToGrid(SEM_ALTURA);
+  assert.equal(grade.columns[0].length, 1);
+  assert.equal(grade.columns[0][0].midi, null);
+});
+
+test("patternToEvents ignora a nota sem altura", () => {
+  assert.deepEqual(patternToEvents(SEM_ALTURA, 120), []);
+});

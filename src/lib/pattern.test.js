@@ -101,3 +101,31 @@ test("a faixa do piano é A0 a C8", () => {
   assert.equal(MIN_MIDI, 21);
   assert.equal(MAX_MIDI, 108);
 });
+
+const SEM_ALTURA = {
+  ...ESCALA,
+  id: "rit-1",
+  voices: [{ hand: "right", notes: [{ step: 0, dur: 2, midi: [] }] }],
+};
+
+test("patternNotes devolve uma entrada para a nota sem altura", () => {
+  const notas = patternNotes(SEM_ALTURA);
+  assert.equal(notas.length, 1);
+  assert.deepEqual(notas[0].midi, []);
+  assert.equal(notas[0].step, 0);
+});
+
+test("patternNotes ordena sem quebrar quando há nota sem altura", () => {
+  const notas = patternNotes({
+    ...ESCALA,
+    voices: [
+      { hand: "right", notes: [{ step: 0, dur: 2, midi: [] }] },
+      { hand: "right", notes: [{ step: 0, dur: 2, midi: 72 }] },
+      { hand: "right", notes: [{ step: 4, dur: 2, midi: 60 }] },
+    ],
+  });
+  assert.equal(notas.length, 3);
+  assert.equal(notas[0].step, 0);
+  assert.equal(notas[1].step, 0);
+  assert.equal(notas[2].step, 4);
+});

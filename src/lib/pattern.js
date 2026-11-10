@@ -328,10 +328,28 @@ export function normalizePattern(input) {
 }
 
 /**
+ * A altura que a ordenação usa; `-1` quando a nota não tem altura.
+ *
+ * A comparação precisa de número: sem altura, `midi[0]` é `undefined` e
+ * `undefined - 60` dá `NaN` — e um `sort` com comparador `NaN` deixa a
+ * ordem indeterminada.
+ *
+ * @param {{ midi: number[] }} note
+ * @returns {number}
+ */
+function sortHeight(note) {
+  return note.midi.length > 0 ? note.midi[0] : -1;
+}
+
+/**
  * Achata todas as vozes numa lista só de notas.
  *
- * Cada altura vira uma nota: um acorde de três notas é três entradas. A
- * lista sai ordenada por passo e, no empate, pela altura — assim o desenho
+ * Cada altura vira uma nota: um acorde de três notas é três entradas. Uma
+ * nota **sem altura** (leitura rítmica) sobrevive como uma entrada só, com
+ * a lista de alturas vazia — ela tem ritmo, mas não tem pitch, e precisa
+ * continuar visível nas vistas.
+ *
+ * A lista sai ordenada por passo e, no empate, pela altura — assim o desenho
  * da partitura e o desenho da grade veem as notas na mesma ordem.
  *
  * @param {Pattern} pattern
@@ -345,13 +363,21 @@ export function patternNotes(pattern) {
     const normalized = normalizeVoice(voice);
 
     for (const note of normalized.notes) {
+      // Nota sem altura: uma entrada só, com a lista vazia. Antes ela
+      // sumia da lista inteira, e o conteúdo de leitura rítmica morria
+      // com ela.
+      if (note.midi.length === 0) {
+        notes.push({ ...note, midi: [], hand: normalized.hand });
+        continue;
+      }
+
       for (const midi of note.midi) {
         notes.push({ ...note, midi: [midi], hand: normalized.hand });
       }
     }
   }
 
-  return notes.sort((a, b) => a.step - b.step || a.midi[0] - b.midi[0]);
+  return notes.sort((a, b) => a.step - b.step || sortHeight(a) - sortHeight(b));
 }
 
 /**

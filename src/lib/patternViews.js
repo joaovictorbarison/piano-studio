@@ -17,7 +17,8 @@
  * Por isso as quatro passam pelas mesmas duas medidas:
  * - `stepTimeSeconds` — o tempo de um passo, com o swing já aplicado;
  * - `patternNotes` — as alturas, uma entrada por altura (acorde de três
- *   notas são três entradas).
+ *   notas são três entradas; nota sem altura é uma entrada só, com a
+ *   lista de alturas vazia).
  *
  * Nada aqui toca som nem desenha: são dados puros, prontos para quem
  * quiser usar.
@@ -36,6 +37,19 @@ const DEFAULT_BPM = 80;
 
 /** Milissegundos por segundo — a grade do tempo do desenho. */
 const MS_PER_SECOND = 1000;
+
+/**
+ * A altura de uma nota, ou `null` quando ela não tem altura.
+ *
+ * Uma leitura rítmica não tem pitch: a altura vira `null` e quem desenha
+ * decide que ali vai a linha rítmica (pentagrama) ou o traço (grade).
+ *
+ * @param {{ midi: number[] }} note
+ * @returns {number|null}
+ */
+function heightOf(note) {
+  return note.midi.length > 0 ? note.midi[0] : null;
+}
 
 /**
  * O andamento a usar no cálculo do tempo.
@@ -89,6 +103,9 @@ export function stepTimeSeconds(pattern, step, bpm) {
  * simplesmente `dur × passo`, e sim a diferença entre o fim deslocado e o
  * início deslocado.
  *
+ * Uma nota sem altura (leitura rítmica) não vira evento: não há altura
+ * para soar. Ela continua visível nas vistas de desenho.
+ *
  * @param {Pattern} pattern
  * @param {number} bpm
  * @returns {Array<{
@@ -102,20 +119,23 @@ export function stepTimeSeconds(pattern, step, bpm) {
  * }>}
  */
 export function patternToEvents(pattern, bpm) {
-  return patternNotes(pattern).map((note) => {
-    const startSec = stepTimeSeconds(pattern, note.step, bpm);
-    const endSec = stepTimeSeconds(pattern, note.step + note.dur, bpm);
+  return patternNotes(pattern)
+    // Nota sem altura não tem o que soar: ela vive no desenho, não no áudio.
+    .filter((note) => heightOf(note) !== null)
+    .map((note) => {
+      const startSec = stepTimeSeconds(pattern, note.step, bpm);
+      const endSec = stepTimeSeconds(pattern, note.step + note.dur, bpm);
 
-    return {
-      timeSec: startSec,
-      midi: note.midi[0],
-      durSec: endSec - startSec,
-      vel: note.vel,
-      hand: note.hand,
-      step: note.step,
-      accent: note.accent,
-    };
-  });
+      return {
+        timeSec: startSec,
+        midi: heightOf(note),
+        durSec: endSec - startSec,
+        vel: note.vel,
+        hand: note.hand,
+        step: note.step,
+        accent: note.accent,
+      };
+    });
 }
 
 /**
@@ -131,13 +151,16 @@ export function patternToEvents(pattern, bpm) {
  * Como na grade, uma nota que atravessa a barra continua com o passo e a
  * duração que tinha: quem atravessa a barra é o desenho, não o dado.
  *
+ * Uma nota sem altura (leitura rítmica) entra com `midi: null`: o
+ * pentagrama escreve a linha rítmica e não a cabeça de nota.
+ *
  * @param {Pattern} pattern
  * @returns {{
  *   timeSignature: string,
  *   key: { tonic: string|null, mode: string|null },
  *   staves: Array<{
  *     hand: string,
- *     notes: Array<{ step: number, dur: number, midi: number, tie: string|null }>,
+ *     notes: Array<{ step: number, dur: number, midi: number|null, tie: string|null }>,
  *   }>,
  *   chords: Array<{ step: number, symbol: string }>,
  * }}
@@ -156,7 +179,7 @@ export function patternToStaff(pattern) {
     staff.notes.push({
       step: note.step,
       dur: note.dur,
-      midi: note.midi[0],
+      midi: heightOf(note),
       tie: note.tie,
     });
   }
@@ -213,11 +236,14 @@ export function patternToFalling(pattern, bpm) {
  * barra fica só na coluna em que começou — ela não invade o compasso
  * seguinte, e nenhum passo se perde na conta.
  *
+ * Uma nota sem altura (leitura rítmica) entra na coluna com `midi: null`:
+ * a grade mostra o traço do ritmo, sem linha de altura.
+ *
  * @param {Pattern} pattern
  * @returns {{
  *   stepsPerBar: number,
  *   totalSteps: number,
- *   columns: Array<Array<{ hand: string, midi: number }>>,
+ *   columns: Array<Array<{ hand: string, midi: number|null }>>,
  * }}
  */
 export function patternToGrid(pattern) {
@@ -228,7 +254,7 @@ export function patternToGrid(pattern) {
     // Nota que começa depois da grade não cabe em coluna nenhuma.
     if (note.step >= total) continue;
 
-    columns[note.step].push({ hand: note.hand, midi: note.midi[0] });
+    columns[note.step].push({ hand: note.hand, midi: heightOf(note) });
   }
 
   return {

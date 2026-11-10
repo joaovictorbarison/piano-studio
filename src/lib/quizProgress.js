@@ -1,0 +1,371 @@
+/**
+ * Progresso do jogo de teoria.
+ *
+ * Este módulo é puro de propósito: nada aqui toca no React, no localStorage ou
+ * no relógio. A tela coleta respostas e o App guarda o resultado; as regras de
+ * estrelas, XP, desbloqueio, plano diário e revisão ficam testáveis aqui.
+ */
+
+import { QUIZ_THEMES } from "./quiz.js";
+
+/** Ordem da trilha. */
+export const QUIZ_TOPIC_IDS = QUIZ_THEMES.map((theme) => theme.id);
+
+/** Assuntos que começam abertos para quem está no nível iniciante. */
+export const BASIC_TOPIC_IDS = ["armaduras", "relativas", "quintas"];
+
+/** Quantos resultados recentes definem as estrelas de um assunto. */
+export const RESULTS_LIMIT = 10;
+
+/** Tamanho máximo da fila de revisão. */
+export const REVIEW_LIMIT = 30;
+
+/** Perguntas de uma rodada do desafio do dia. */
+export const DAILY_QUESTIONS = 10;
+
+/** XP por resposta certa. */
+export const CORRECT_XP = 10;
+
+/** Bônus do desafio do dia. */
+export const BONUS_XP = 50;
+
+/** Acertos mínimos para pagar o bônus do dia. */
+export const BONUS_THRESHOLD = 8;
+
+const XP_PER_LEVEL = 120;
+const LEVELS_WITH_ALL_TOPICS = new Set([
+  "basico",
+  "intermediario",
+  "avancado",
+]);
+const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+function createEmptyTopics() {
+  return Object.fromEntries(
+    QUIZ_TOPIC_IDS.map((theme) => [theme, { results: [] }]),
+  );
+}
+
+function initialUnlocked(level) {
+  return LEVELS_WITH_ALL_TOPICS.has(level)
+    ? [...QUIZ_TOPIC_IDS]
+    : [...BASIC_TOPIC_IDS];
+}
+
+/**
+ * Confere se um texto é uma data local no formato AAAA-MM-DD.
+ *
+ * A checagem de ida e volta evita aceitar "2026-13-40" só porque o formato
+ * parece certo.
+ *
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+function isValidDateKey(value) {
+  if (typeof value !== "string" || !DATE_KEY_PATTERN.test(value)) return false;
+
+  const [year, month, day] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day, 12));
+
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+/**
+ * Transforma uma data em um número de dias, para comparar distância sem
+ * depender de fuso horário ou horário de verão.
+ *
+ * @param {string} dateKey
+ * @returns {number}
+ */
+function dayNumber(dateKey) {
+  const [year, month, day] = dateKey.split("-").map(Number);
+  return Date.UTC(year, month - 1, day, 12) / 86_400_000;
+}
+
+function normalizeDays(value) {
+  if (!Array.isArray(value)) return [];
+
+  return [...new Set(value.filter(isValidDateKey))].sort();
+}
+
+function normalizeDaily(value) {
+  const empty = { date: null, plan: [], score: null, bonusGiven: false };
+  if (!value || typeof value !== "object" || Array.isArray(value)) return empty;
+
+  const date = isValidDateKey(value.date) ? value.date : null;
+  const plan = Array.isArray(value.plan)
+    ? value.plan
+        .map((entry) => {
+          if (!entry || typeof entry !== "object") return null;
+
+          const theme = QUIZ_TOPIC_IDS.includes(entry.theme)
+            ? entry.theme
+            : null;
+          const level = Number(entry.level);
+          const count = Number(entry.count);
+
+          if (
+            !theme ||
+            ![1, 2, 3].includes(level) ||
+            !Number.isInteger(count) ||
+            count <= 0
+          ) {
+            return null;
+          }
+
+          return { theme, level, count };
+        })
+        .filter(Boolean)
+    : [];
+
+  if (!date || plan.length === 0) return empty;
+
+  const score = Number(value.score);
+
+  return {
+    date,
+    plan,
+    score:
+      Number.isInteger(score) && score >= 0 && score <= DAILY_QUESTIONS
+        ? score
+        : null,
+    bonusGiven: Boolean(value.bonusGiven),
+  };
+}
+
+function normalizeReview(value) {
+  if (!Array.isArray(value)) return [];
+
+  return value
+    .map((question) => {
+      if (!question || typeof question !== "object") return null;
+
+      const id = String(question.id ?? "").trim();
+      const theme = QUIZ_TOPIC_IDS.includes(question.theme)
+        ? question.theme
+        : null;
+      const prompt = String(question.prompt ?? "").trim();
+      const options = Array.isArray(question.options)
+        ? question.options.map((option) => String(option))
+        : [];
+      const answerIndex = Number(question.answerIndex);
+      const level = Number(question.level);
+
+      if (
+        !id ||
+        !theme ||
+        !prompt ||
+        options.length !== 4 ||
+        options.some((option) => !option) ||
+        !Number.isInteger(answerIndex) ||
+        answerIndex < 0 ||
+        answerIndex > 3
+      ) {
+        return null;
+      }
+
+      return {
+        ...question,
+        id,
+        theme,
+        prompt,
+        options,
+        answerIndex,
+        level: [1, 2, 3].includes(level) ? level : 1,
+        keyId: String(question.keyId ?? ""),
+        explanation: String(question.explanation ?? ""),
+        addedAt: isValidDateKey(question.addedAt) ? question.addedAt : null,
+      };
+    })
+    .filter(Boolean)
+    .slice(-REVIEW_LIMIT);
+}
+
+/**
+ * Quantas estrelas uma lista de acertos/erros vale.
+ *
+ * @param {boolean[]} results
+ * @returns {number} 0 a 5
+ */
+export function starsForResults(results) {
+  const list = Array.isArray(results) ? results : [];
+  if (list.length === 0) return 0;
+
+  const correct = list.filter(Boolean).length;
+  const rate = correct / list.length;
+
+  if (rate >= 0.9) return 5;
+  if (rate >= 0.8) return 4;
+  if (rate >= 0.7) return 3;
+  if (rate >= 0.6) return 2;
+  if (rate >= 0.5) return 1;
+  return 0;
+}
+
+/**
+ * @param {object} quiz
+ * @param {string} themeId
+ * @returns {number}
+ */
+export function starsForTopic(quiz, themeId) {
+  return starsForResults(quiz?.topics?.[themeId]?.results);
+}
+
+/**
+ * @param {object} quiz
+ * @returns {number}
+ */
+export function totalStars(quiz) {
+  return QUIZ_TOPIC_IDS.reduce(
+    (total, theme) => total + starsForTopic(quiz, theme),
+    0,
+  );
+}
+
+/**
+ * @param {number} stars
+ * @returns {1|2|3}
+ */
+export function difficultyForStars(stars) {
+  const safe = Number.isFinite(Number(stars)) ? Number(stars) : 0;
+  if (safe <= 1) return 1;
+  if (safe <= 3) return 2;
+  return 3;
+}
+
+/**
+ * @param {number} xp
+ * @returns {number}
+ */
+export function levelForXp(xp) {
+  const safe = Math.max(0, Number(xp) || 0);
+  return 1 + Math.floor(safe / XP_PER_LEVEL);
+}
+
+/**
+ * Quanto XP já entrou no nível atual e quanto falta para o próximo.
+ *
+ * @param {number} xp
+ * @returns {{ level: number, into: number, needed: number, percent: number }}
+ */
+export function xpIntoLevel(xp) {
+  const safe = Math.max(0, Number(xp) || 0);
+  const into = safe % XP_PER_LEVEL;
+
+  return {
+    level: levelForXp(safe),
+    into,
+    needed: XP_PER_LEVEL,
+    percent: Math.round((into / XP_PER_LEVEL) * 100),
+  };
+}
+
+/**
+ * Sequência atual e melhor sequência de dias com quiz concluído.
+ *
+ * A sequência continua valendo quando o último dia foi ontem. Duas datas
+ * iguais não contam duas vezes.
+ *
+ * @param {string[]} days
+ * @param {string} todayKey
+ * @returns {{ current: number, best: number }}
+ */
+export function quizStreak(days, todayKey) {
+  const unique = normalizeDays(days);
+  if (unique.length === 0) return { current: 0, best: 0 };
+
+  let best = 1;
+  let run = 1;
+
+  for (let index = 1; index < unique.length; index += 1) {
+    if (dayNumber(unique[index]) - dayNumber(unique[index - 1]) === 1) {
+      run += 1;
+    } else {
+      run = 1;
+    }
+    best = Math.max(best, run);
+  }
+
+  const lastDay = dayNumber(unique[unique.length - 1]);
+  const today = isValidDateKey(todayKey) ? dayNumber(todayKey) : null;
+
+  if (today === null || (lastDay !== today && lastDay !== today - 1)) {
+    return { current: 0, best };
+  }
+
+  let current = 1;
+  for (let index = unique.length - 1; index > 0; index -= 1) {
+    if (dayNumber(unique[index]) - dayNumber(unique[index - 1]) === 1) {
+      current += 1;
+    } else {
+      break;
+    }
+  }
+
+  return { current, best };
+}
+
+/**
+ * Estado inicial do jogo.
+ *
+ * @param {{ level?: string|null }} [input]
+ * @returns {object}
+ */
+export function createQuizProgress({ level = null } = {}) {
+  return {
+    xp: 0,
+    days: [],
+    topics: createEmptyTopics(),
+    unlocked: initialUnlocked(level),
+    review: [],
+    daily: { date: null, plan: [], score: null, bonusGiven: false },
+  };
+}
+
+/**
+ * Deixa um progresso válido com todos os campos esperados.
+ *
+ * Um estado parcial, corrompido ou vindo de backup não pode quebrar o lobby:
+ * o que falta vira o padrão e o que é inválido é descartado.
+ *
+ * @param {unknown} input
+ * @param {{ level?: string|null }} [options]
+ * @returns {object}
+ */
+export function normalizeQuizProgress(input, { level = null } = {}) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    return createQuizProgress({ level });
+  }
+
+  const xp = Number(input.xp);
+  const rawUnlocked = Array.isArray(input.unlocked)
+    ? input.unlocked
+    : initialUnlocked(level);
+  const unlocked = QUIZ_TOPIC_IDS.filter(
+    (theme) =>
+      BASIC_TOPIC_IDS.includes(theme) || rawUnlocked.includes(theme),
+  );
+  const topics = createEmptyTopics();
+
+  for (const theme of QUIZ_TOPIC_IDS) {
+    const results = input.topics?.[theme]?.results;
+    if (!Array.isArray(results)) continue;
+
+    topics[theme].results = results
+      .map((result) => Boolean(result))
+      .slice(-RESULTS_LIMIT);
+  }
+
+  return {
+    xp: Number.isFinite(xp) && xp >= 0 ? Math.round(xp) : 0,
+    days: normalizeDays(input.days),
+    topics,
+    unlocked,
+    review: normalizeReview(input.review),
+    daily: normalizeDaily(input.daily),
+  };
+}

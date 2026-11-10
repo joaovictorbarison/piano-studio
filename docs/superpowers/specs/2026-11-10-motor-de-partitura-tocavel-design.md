@@ -2,9 +2,13 @@
 
 **Data:** 10/11/2026
 **Fase:** 3.5 (nova fase: conteúdo autoral + notação tocável)
-**Status:** design para aprovação
+**Status:** rev. 2 — após verificação independente (10/11/2026)
 
-## 1. Intenção e por quê
+> **Rev. 2** corrige 9 afirmações erradas sobre o código existente que a rev. 1
+> fez, e fecha as 10 perguntas que a revisão levantou. As decisões fechadas
+> estão na **§12**, com o motivo de cada uma.
+
+## 1. Intenção e porquê
 
 O 12 Notas hoje planeja, cronometra, registra e testa. Ele **não tem conteúdo**.
 Não há uma única partitura, levada tocável ou aula que o aluno possa abrir e
@@ -19,7 +23,7 @@ embutido ou redistribuído.
 O site `terradamusica.com.br/cursos/` foi usado **apenas como mapa de
 assunto**: 42 cursos, 568 módulos, 2.507 aulas, 161 h de ementa. Serviu para
 saber *o que* existe e em que ordem. Nada de conteúdo foi copiado. Onde o
-site não dá substance (as apostilas são pagas), a teoria de piano solo entra.
+site não dá substância (as apostilas são pagas), a teoria de piano solo entra.
 
 O travamento é técnico, não de conteúdo. Para ter partitura tocável, levada
 tocável e exercício tocável, é preciso **uma coisa só no dado** que vire
@@ -47,6 +51,9 @@ motor separado e o app incha.
 - DAW, arranjo, ou gravação do que o aluno toca.
 - Hospedar vídeo ou apostila em PDF.
 - Compartilhamento de conteúdo entre alunos, comunidade, professor (Fase 7).
+- **App instalável (PWA / service worker).** Hoje "offline" significa
+  "nenhuma chamada de rede em runtime", e é isso que esta fase garante.
+  PWA é item P2 no `PLANO-DESENVOLVIMENTO.md` e continua na Fase 8.
 
 ## 4. Anti-objetivos
 
@@ -56,13 +63,15 @@ motor separado e o app incha.
 - **Partitura que não se toca.** Uma vista bonita que não toca junto não
   serve ao propósito; o modo espera é o núcleo, não um extra.
 - **Dependência de rede.** Nenhuma fonte, sample ou biblioteca buscada em
-  runtime. Offline-first é requisito do produto (PLANEJAMENTO.md).
+  runtime.
 - **Tela de leitura morta.** Nenhuma nota do app existe só para ser lida:
   toda vista tem contrapartida sonora.
+- **Preço em um `AudioContext` por tela.** Navegador móvel limita a
+  quantidade de contextos e exige `resume()` por gesto do usuário.
 
 ## 5. Restrições
 
-- React 19 + Vite 8 + Tailwind v4; mobile-first; offline-first.
+- React 19 + Vite 8 + Tailwind v4; mobile-first.
 - Estado persistido em `localStorage` (chave `12notas:state`) + IndexedDB
   `12notas` (v2) para blobs.
 - `APP_VERSION` hoje é **3**. Como o estado ganha campos novos, sobe para
@@ -72,12 +81,14 @@ motor separado e o app incha.
   são funções puras em `src/lib/`, testáveis sem DOM.
 - Orçamento de áudio: o app hoje embarca 3,7 MB (só tambores). O banco de
   piano entra com orçamento próprio de **≤ 12 MB**, carregado sob demanda por
-  nota. Se o processamento do banco estourar o orçamento, o sintetizador
-  segura o Lote 1 — o app **nunca** fica sem som.
-- Dependências: esta fase **pode** adicionar uma — VexFlow 5 (MIT). A regra
-  "sem dependência nova" valia para a Fase 3 e está encerrada.
-- Licença: `docs/LICENCAS.md` é obrigatório. Qualquer sample novo entra na
-  tabela antes do commit.
+  nota. Se o processamento estourar o orçamento, o sintetizador segura o
+  Lote 1 — o app **nunca** fica sem som.
+- Dependências: esta fase **pode** adicionar uma — VexFlow 5 (MIT, sem
+  dependências de runtime). A regra "sem dependência nova" valia para a
+  Fase 3 e está encerrada.
+- Licença: `docs/LICENCAS.md` é obrigatório, com **uma linha por fonte**
+  (é a convenção do documento: duas linhas para os dois repositórios de
+  bateria, não uma por arquivo).
 
 ## 6. O que existe hoje (e o que o modelo novo tem de respeitar)
 
@@ -85,15 +96,17 @@ motor separado e o app incha.
 |---|---|---|
 | 30 levadas com `leftHand`/`rightHand`/`rhythmPattern` em texto | `src/data/levadaCatalog.js` | Ganha campo opcional `patternId`; a forma do registro **não muda** |
 | 27 exercícios com `id`/`category`/`minutes`/`guidance` | `src/data/exerciseCatalog.js` | Ganha campo opcional `patternId` |
-| 10 peças com `notation` em texto puro | `src/data/pieceCatalog.js` | Ganha campo opcional `patternId`; `notation` continua existindo |
+| 10 peças; **só 2 têm `notation` preenchida** (`ode-a-alegria`, `brilha-brilha`), as outras 8 têm string vazia | `src/data/pieceCatalog.js` | Ganha campo opcional `patternId`; `notation` continua existindo |
 | `RoutineItem` com `exerciseId`, `pieceIds[]`, `levadaId` | `src/domain.js` | Ganha `patternId` opcional — o modelo já foi desenhado para ligar conteúdo |
-| 6 grooves de bateria com `pattern[]` de passos e velocidade | `src/data/grooveCatalog.js` | **É o precedente mais próximo**: já é uma grade rítmica com `at`/`inst`/`vel`. O `Pattern` generaliza essa ideia |
-| `MetronomeEngine` com lookahead (25 ms / 0,1 s à frente) | `src/lib/metronome.js` | O agendador de áudio do pattern reaproveita o mesmo padrão |
+| 6 grooves de bateria. `at` é **em tempos**, não em passos; grooves têm `swing` (0,5 / 0,66); eventos têm `accent` e `every` | `src/data/grooveCatalog.js`, `src/lib/groove.js` (`applySwing`) | O `Pattern` precisa de `swing`, `accent` e `every` para não perder o que já existe (ver §8.1) |
+| `MetronomeEngine` com lookahead (25 ms / 0,1 s à frente). Só tem `start/stop/update/dispose` — **sem pausa** | `src/lib/metronome.js` | O relógio do modo espera **não** é o `MetronomeEngine` (ver §8.7) |
 | `loadDrumKit` com cache de `AudioBuffer` em memória | `src/lib/drumKit.js` | O carregador de samples de piano é o mesmo padrão |
-| Pipeline de download/trim/fade de samples CC0 | `scripts/prepare-drum-samples.mjs` + `scripts/lib/wav.mjs` | O piano **reusa esse pipeline**, com manifesto próprio |
-| `CircleOfFifths` em SVG puro | `src/components/CircleOfFifths.jsx` | Prova que SVG próprio é o estilo do projeto para gráficos |
+| Pipeline de samples: `INSTRUMENT_CONFIG` fixo por instrumento, `afconvert` (só macOS) para mono 44,1 kHz, `maxSeconds` por instrumento | `scripts/prepare-drum-samples.mjs` + `scripts/lib/wav.mjs` | **Não é genérico.** Um banco de piano é indexado por nota, não por instrumento: precisa de manifesto e config próprios |
+| `CircleOfFifths` são **botões posicionados por trigonometria** — sem SVG. **Nenhum componente do app usa SVG hoje** | `src/components/CircleOfFifths.jsx` | O precedente do projeto é HTML + CSS + Tailwind, e é o que será usado nas vistas novas (§8.7) |
+| `duplicateRoutine` **enumera campo por campo** ao copiar (`exerciseId`, `category`, `pieceIds`, `levadaId`…), sem *spread* | `src/domain.js` | Um `patternId` novo seria **descartado silenciosamente** ao duplicar. Precisa entrar na lista (§8.5) |
 | Tela "Aulas" = placeholder "em breve" | `src/screens/soonData.js` | Sai do lugar quando houver conteúdo |
 | `QuizProgress` implementado e **não conectado** | `src/lib/quizProgress.js` | Continua fora do escopo desta fase |
+| Sem service worker, sem manifest | `index.html`, `vite.config.js` | "Offline" = sem chamada de rede em runtime (§3) |
 
 ## 7. Abordagens consideradas
 
@@ -127,7 +140,7 @@ Continua a linguagem do catálogo atual ("C G C G (semínimas)").
 O app **é** sobre levada e acompanhamento. `levadaCatalog.js` já é, na
 essência, uma grade ("baixo em 1-2-3-4; acordes nos contratempos"). ABC é
 melhor para melodia, e melodia de repertório não é a prioridade agora. Com B, a
-notação fina entra depois como enrichments de um campo opcional, sem refazer
+notação fina entra depois como enriquecimento de um campo opcional, sem refazer
 o modelo. ABC continua aberta como segunda via de autoria para melodias, na
 Fase 3.6.
 
@@ -143,13 +156,15 @@ Fase 3.6.
  * @property {number} dur           duração em passos
  * @property {number|number[]} midi  altura; array = acorde
  * @property {number} [vel]         0..1, padrão 0.8
+ * @property {boolean} [accent]     acento — como o `accent` dos eventos de groove
+ * @property {number} [every]        toca só a cada N compassos
  * @property {string} [tie]         "start" | "stop" — ligadura que atravessa compasso
  * @property {string} [notation]    reenquadramento opcional ("staccato", "accent", ...)
  */
 
 /**
  * @typedef {Object} PatternVoice
- * @property {"left"|"right"} hand
+ * @property {"left"|"right"|"extra"} hand
  * @property {PatternNote[]} notes
  */
 
@@ -166,11 +181,14 @@ Fase 3.6.
  * @property {string} id
  * @property {string} title
  * @property {"iniciante"|"basico"|"intermediario"|"avancado"} level
- * @property {string} [key]              "C", "Am", "F#m"
+ * @property {string} [tonic]        tônica em ASCII: "C", "F#", "Bb"
+ * @property {string} [mode]         "major" | "minor" | nome modal
  * @property {"2/4"|"3/4"|"4/4"} timeSignature
  * @property {number} bpm
- * @property {number} stepsPerBeat       subdivisão (4 = semicolcheias; 3 = terças)
+ * @property {number} stepsPerBeat   subdivisão (4 = semicolcheias; 3 = terças)
  * @property {number} bars
+ * @property {number} [swing]        0 = reto; 0,5/0,66 = swing (mesma semântica de `applySwing`)
+ * @property {string} [grooveId]      groove de bateria que acompanha (do `grooveCatalog`)
  * @property {PatternVoice[]} voices
  * @property {PatternChord[]} [chords]
  * @property {string[]} [tags]
@@ -183,14 +201,23 @@ Decisões que fecham o modelo:
 - **`step` é global e absoluto**, não por voz. Mão esquerda e direita
   alinham pelo mesmo relógio — é isso que faz uma levada funcionar.
 - **`midi` é a única fonte de verdade da altura.** O pentagrama deduz
-  clave, linha deLedger e posição; não existe campo separado de "notação" para
+  clave, linha de ledger e posição; não existe campo separado de "notação" para
   altura. Só sobram *overrides* opcionais por nota (articulação, tie).
 - **`dur` em passos**, então grade e ritmo notado saem do mesmo número.
 - **`chords[]` é camada de exibição e âncora semântica.** Não gera notas: os
   acordes são escritos à mão no `voices`, o símbolo é o rótulo.
+- **`swing` é feeling, não grafia.** Como na notação real, o pentagrama
+  mostra a semicolcheia reta com a marcação "Swing" acima; o deslocamento
+  acontece só na execução (áudio e notas caindo). Semântica idêntica à de
+  `src/lib/groove.js:applySwing`, aplicada no nível do passo.
+- **`accent` e `every` por nota** mantêm o vocabulário dos eventos de groove,
+  para que um padrão de piano e um groove possam descrever a mesma frase.
 - **Um `Pattern` não sabe o que é.** "Escala maior", "Bossa", "Cadência" são
   `tags`/`category`. Isso mantém o motor genérico e deixa a taxonomia para a
   camada de conteúdo.
+- **A grade tem `bars × beatsPerBar × stepsPerBeat` passos** (em 4/4 com
+  `stepsPerBeat = 4`, são **16 passos por compasso**). `beatsPerBar` vem do
+  `timeSignature`; o total de passos é derivado, nunca escrito à mão.
 
 ### 8.2 As quatro vistas: uma só fonte
 
@@ -225,6 +252,23 @@ quatro vistas*.
 Cada construtor devolve um `Pattern` com `id` estável. Um catálogo de 1.200
 exercícios cabe em algumas centenas de linhas.
 
+**As escalas reaproveitam o sistema que já existe.** `src/data/theory.js` já
+tem `NOTE_TO_PC`, `MAJOR_SCALES`, `MINOR_SCALES` e `getScale(tonic, mode)` em
+ASCII. `scalePattern` consome `getScale`; não há segunda tabela de escalas.
+
+**A ponte de português para ASCII é explícita.** `levadaCatalog.key` e
+`pieceCatalog.key` estão em português ("Dó maior", "Si bemol maior", "Fá
+sustenido menor"). Um novo `src/lib/keys.js` traz:
+
+```js
+parsePortugueseKey("Dó maior")  // -> { tonic: "C",  mode: "major" }
+parsePortugueseKey("F# menor")   // -> { tonic: "F#", mode: "minor" }
+formatKey({ tonic: "Bb", mode: "major" }) // -> "Si bemol maior"
+```
+
+com testes de tabela. É o que permite chamar `levadaPattern({ key })`
+diretamente a partir do catálogo de levadas.
+
 ### 8.4 Os catálogos de conteúdo
 
 `src/data/patterns/` com um arquivo por família:
@@ -236,8 +280,9 @@ src/data/patterns/
   teoria.js       index.js
 ```
 
-`index.js` reexporta e valida (ids únicos, campos obrigatórios) — o mesmo
-padrão de `exerciseCatalog.test.js` e `levadaCatalog.test.js`.
+`index.js` reexporta e valida (ids únicos, campos obrigatórios, `patternId`
+referenciado existe) — o mesmo padrão de `exerciseCatalog.test.js` e
+`levadaCatalog.test.js`.
 
 ### 8.5 Ligação com os catálogos existentes (adição, não breaking)
 
@@ -250,6 +295,12 @@ padrão de `exerciseCatalog.test.js` e `levadaCatalog.test.js`.
 Todos **opcionais**. Nenhum registro existente quebra, nenhum snapshot antigo
 deixa de fazer sentido.
 
+**Pegadinha a não esquecer:** `duplicateRoutine` em `src/domain.js` copia os
+itens **campo por campo**, sem *spread*. `patternId` precisa entrar
+**explicitamente** nessa lista e em `createRoutineItem` — senão o campo é
+descartado silenciosamente ao duplicar uma rotina, sem erro nenhum. Teste
+obrigatório em `src/domain.test.js`.
+
 ### 8.6 Áudio
 
 **Fonte escolhida: Meta Piano** (`facebookincubator/Meta-open-sound`), **CC0 1.0** —
@@ -260,42 +311,50 @@ no próprio repositório.
 |---|---|
 | Cobertura | **88 teclas, A0–C8, todas amostradas** — sem buraco, sem *pitch-shift* |
 | Camadas | **4 camadas de velocity** por tecla (352 arquivos) |
-| Formato no repositório | OGG Vorbis (46 MB, 352 arquivos) |
+| Formato no repositório | OGG Vorbis (352 arquivos) |
 | Formato de origem | WAV 24 bit / 48 kHz, `meta-open-sound-meta-piano-wav.zip` (717 MB) |
 | Licença | CC0 1.0 — domínio público, sem atribuição obrigatória |
 
 Por que Meta Piano e não as outras duas candidatas verificadas:
 
-- **`freepats/upright-piano-KW`** (CC0, 38 notas, 2 velocities): amostrado em
-  intervalos irregulares (A0, B0, A1, B1, C1, D#1, F#1…). As notas faltantes
-  exigiriam *pitch-shift* em runtime — motor mais complexo e afinado pior.
+- **`freepats/upright-piano-KW`** (CC0): o repositório publica **só FLAC**
+  (66 arquivos, 31,3 MiB) e amostra **uma nota a cada ~3 semitons**
+  (A0, B0, A1, B1, C1, D#1, F#1, …). As notas no meio exigiriam
+  reamostragem por `playbackRate` em runtime, e as graves (A0–A2) são
+  *loops* (`loop_mode=loop_continuous`) que o `wav.mjs` não expressa. A
+  página do FreePats lista o banco "small size" como 4,3 MiB **comprimido**
+  (~10 MiB descompactado) — o número não é o que entraria no app.
 - **`sgossner/VCSL` "Grand Piano, Kawai"** (CC0, WAV): 19 notas amostradas em
   terças de tons, 4 velocities, 202 MB. Mesmo problema de lacunas.
 
-Cobertura completa vale mais que "só 38 notas". O `Pattern` toca
-notas de A0 a C8 com o sample exato.
+Cobertura completa vale mais que "só 38 notas". O `Pattern` toca notas de A0
+a C8 com o sample exato, e **nunca** fica sem amostra: não existe caso de
+nota fora da faixa.
 
-**Pipeline.** Estende o padrão que já existe para os tambores:
-`scripts/piano-samples.manifest.json` + `scripts/prepare-piano-samples.mjs`,
-reaproveitando `scripts/lib/wav.mjs` (trim de silêncio, limite de duração,
-fade, clamp de ganho).
+**Pipeline próprio** (o dos tambores **não** serve: ele é indexado por
+instrumento, com `INSTRUMENT_CONFIG` fixo e `maxSeconds` por instrumento; o
+piano é indexado por nota). Arquivos novos:
 
 ```
-download (WAV do Release ZIP)
-  → mono
-  → 44,1 kHz / 16 bit
-  → trim + limite de duração (via wav.mjs)
-  → public/audio/piano/{nota}_v{1..4}.wav
+scripts/piano-samples.manifest.json     # 88 teclas × camadas, com metadados
+scripts/prepare-piano-samples.mjs        # download → unzip → afconvert → wav.mjs
 ```
 
-O `.zip` é grande (717 MB) e a extração precisa de `unzip` (disponível no
-macOS). O **artefato final** é o que entra no repositório — igual aos 66 WAVs
-de bateria, que já são commitados. A preparação é uma tarefa única, não um
-passo de build.
+`scripts/lib/wav.mjs` é reaproveitado (trim de silêncio, limite de duração,
+fade, clamp de ganho). A conversão para mono 44,1 kHz usa `afconvert`, como o
+pipeline de tambores já faz — **é macOS-only**, e isso é aceitável porque o
+artefato final é commitado no repositório, igual aos 66 WAVs de bateria.
 
-**Ajuste fino previsto no plano:** quantas das 4 camadas de velocity
-realmente valem o custo em MB. Começar com 2 (forte e suave) e 3 no registro
-central, se o orçamento apertar.
+**Política do banco (decidida):**
+
+| Parâmetro | Valor |
+|---|---|
+| Teclas | 88 (A0–C8), todas |
+| Camadas de velocity | 2 por tecla (forte e suave) |
+| Formato | mono, 44,1 kHz, 16 bit |
+| Duração por sample | 2,0 s (o suficiente para o ataque e o decaimento) |
+| Alvo de tamanho | **≤ 12 MB** |
+| Regra de escape | se estourar, cai para 1 camada nas extremidades (A0–C2 e C6–C8) |
 
 **Fallback.** `src/lib/pianoSynth.js`: síntese aditiva (3 parciais +
 decaimento + inarmonicidade) em Web Audio, usada quando o sample não carrega
@@ -307,8 +366,20 @@ decaimento + inarmonicidade) em Web Audio, usada quando o sample não carrega
   de `drumKit.js`);
 - `playNote(midi, velocity, when)` agenda um `AudioBufferSourceNode`;
 - escolha da camada de velocity por `vel` do `PatternNote` (ou pelo `vel` da
-  nota que o aluno tocou, no modo espera);
-- pedal opcional: as fontes ficam vivas até o release.
+  nota que o aluno tocou, no modo espera).
+
+**Um único `AudioContext` para o app.** Hoje o `MetronomeEngine.ensureContext()`
+cria e é dono do contexto, e `dispose()` o fecha. Se a tela de partitura
+criasse o seu, haveria dois contextos — e o navegador móvel limita a
+quantidade. Entra `src/lib/audioContext.js`:
+
+```js
+getAudioContext()   // singleton, criado sob demanda, resumed() no 1º gesto
+closeAudioContext() // usado pelo dispose do MetronomeEngine
+```
+
+`MetronomeEngine`, `pianoPlayer` e `pianoSynth` passam a usar esse singleton.
+É uma refatoração pequena e contida no `MetronomeEngine`.
 
 **Agendador.** `src/lib/patternPlayer.js`:
 - converte `Pattern` → eventos e agenda com o mesmo *lookahead* do
@@ -340,20 +411,41 @@ Componentes novos:
 | Componente | Papel | Tecnologia |
 |---|---|---|
 | `src/components/ScoreView.jsx` | pentagrama (2 pentagramas: LH baixo + RH treble) | VexFlow 5 (SVG) |
-| `src/components/FallingNotes.jsx` | notas caindo até a linha de ataque | SVG/CSS próprio |
-| `src/components/PatternGrid.jsx` | grade: linhas = altura, colunas = passo | SVG próprio |
-| `src/components/PianoKeyboard.jsx` | teclado virtual interativo | SVG próprio |
+| `src/components/FallingNotes.jsx` | notas caindo até a linha de ataque | HTML + CSS + Tailwind |
+| `src/components/PatternGrid.jsx` | grade: linhas = altura, colunas = passo | HTML + CSS + Tailwind |
+| `src/components/PianoKeyboard.jsx` | teclado virtual interativo | HTML + CSS + Tailwind |
 
-A `ScoreView` é o único ponto que depende de biblioteca externa. Como a API do
-VexFlow 5 mudou bastante na v5, o plano começa com um **spike descartável**
-(mesmo espírito do F5-01 já previsto no `PLANO-DESENVOLVIMENTO.md`): renderizar
-um grand staff com duas vozes e confirmar que dá para extrair as métricas do
-SVG. Se o spike falhar, o plano tem um caminho B: desenhar as notas como SVG
-próprio (mais trabalho, sem dependência).
+O projeto **não usa SVG em nenhum componente hoje** (o `CircleOfFifths` são
+botões posicionados por trigonometria). As três vistas novas seguem esse
+precedente: HTML + CSS + Tailwind, que é mais acessível, mais testável e
+encaixa no estilo do resto do app. Só o pentagrama usa SVG, porque vem do
+VexFlow.
 
-**Modo espera.** As notas pendentes acendem no teclado; o bloco só é
-considerado concluído quando o aluno toca a altura certa. O rodapé mostra o
-progresso do padrão (`6/15`). Reprovar não pune: repete o bloco.
+**O relógio da tela é próprio.** O `MetronomeEngine` não tem pausa — `stop()`
+zera `beat` e `barIndex` — e o modo espera exige que o tempo **pare** até a
+nota certa. Então:
+
+- a tela de partitura tem o **seu próprio transporte** (`patternPlayer`),
+  com o mesmo *lookahead* do metrônomo e o **próprio clique** derivado do
+  compasso do padrão;
+- o `MetronomeEngine` **não é instanciado** nessa tela e **não é modificado**;
+- no modo `play`, o relógio corre livre e o padrão toca;
+- no modo `wait`, o relógio **para** no checkpoint pendente e o clique cala;
+  quando o checkpoint completa, o relógio retoma.
+
+**Modo espera — semântica.** Um **checkpoint** é o grupo de notas que precisa
+ser tocado para o padrão avançar. Por padrão, é o conjunto de notas que
+começam no mesmo passo (um acorde é um checkpoint com N alturas).
+
+- O aluno precisa **tocar todas as alturas** do checkpoint, **em qualquer
+  ordem**, antes da janela fechar. Não precisa simultaneidade.
+- **Notas extras são aceitas** e não penalizam: contam só as pedidas.
+- **Nota errada não pune** — apenas soa, e o aluno ouve o engano.
+- Se a janela fechar sem completar, o checkpoint **repete**. Não existe
+  estado de falha.
+- O contador do rodapé conta **checkpoints**, não notas.
+- No teclado, cada altura pendente acende **separadamente**, para o aluno
+  ver o que falta.
 
 ### 8.8 Onde a tela aparece
 
@@ -373,6 +465,11 @@ patternProgress: {
   [patternId]: { lastStep, timesPlayed, completedAt }
 }
 ```
+
+E `PracticeSession.items` ganha `patternId` **opcional**, para que a sessão
+registre qual padrão foi praticado (o `seconds` do item já existe e guarda o
+tempo). Isso toca `domain.js` (`createPracticeSession`, `normalizeSessionItem`,
+`getSessionItems`), `backup.js` e as telas de sessão.
 
 - `APP_VERSION` 3 → **4**.
 - `normalizeState` preenche `patternProgress: {}` quando falta.
@@ -394,10 +491,15 @@ faz é Practice: tocar, repetir, marcar como concluído. O progresso mora em
   mostram só a pauta superior; o teclado destaca só a mão direita.
 - **Pattern sem altura** (leitura rítmica): a altura é `null` e a vista de
   pentagrama usa apenas a linha rítmica; a grade mostra traços sem altura.
-- **Passo além do fim do compasso**: `step` pode passar de `bars *
-  stepsPerBeat` parabourles; o cálculo de compasso usa divisão inteira.
+- **Passo além do fim do compasso**: o total de passos é
+  `bars × beatsPerBar × stepsPerBeat` (4/4 com `stepsPerBeat = 4` → **16
+  passos por compasso**). `step` pode passar do fim; o cálculo de compasso usa
+  divisão inteira.
 - **Acorde com sustain longo**: `dur` maior que o compasso; a notação usa
   ligadura (o `tie` do `PatternNote` cobre).
+- **Swing**: o pentagrama mostra a semicolcheia **reta** com a marcação
+  "Swing" acima — como na notação real. O deslocamento vale para o áudio e
+  para as notas caindo.
 - **Sample de piano ausente**: cai no sintetizador; a UI avisa uma vez.
 - **Toque errado no modo espera**: toca o áudio do erro, o bloco repete, sem
   penalidade.
@@ -414,27 +516,49 @@ Todos em lógica pura, no padrão `node --test` (sem componente React).
 |---|---|
 | `src/lib/pattern.test.js` | normalização, validação, `isValidPattern` |
 | `src/lib/patternViews.test.js` | as 4 vistas devolvem o mesmo conteúdo a partir do mesmo `Pattern` |
-| `src/lib/patternPlayer.test.js` | agendamento, ordem dos eventos, offsets de tempo, modo espera |
+| `src/lib/patternPlayer.test.js` | agendamento, ordem dos eventos, offsets de tempo, pausa do modo espera, casamento de acorde |
+| `src/lib/keys.test.js` | ponte português ↔ ASCII, tabela completa |
 | `src/data/patternBuilders.test.js` | cada construtor: escala tem 7/8 notas, dedilhado bate, levada tem a grade esperada, ids únicos |
 | `src/data/patterns.test.js` | ids únicos, campos obrigatórios, `patternId` referenciado existe nos catálogos |
+| `src/domain.test.js` (ampliado) | `patternId` sobrevive a `duplicateRoutine` e a `createRoutineItem` |
 | `src/lib/storage.test.js` (ampliado) | migração v3 → v4, `patternProgress` sobrevive ao backup |
 
 ## 11. Critérios de aceite
 
 - Um `Pattern` de levada bossa renderiza **as quatro vistas** sem código
   extra, e as quatro tocam a mesma coisa.
-- Tocar o padrão no modo espera **trava o avanço** até a nota certa.
-- As 30 levadas existentes abrem na tela de partitura sem perder nenhum
-  campo atual.
-- Um item de rotina pode apontar para um `Pattern` e a sessão registra o
-  tempo praticado nele.
-- O app **funciona offline** com o piano: sample e biblioteca inclusos.
+- Tocar o padrão no modo espera **trava o avanço** até a nota certa; acorde
+  exige todas as alturas, em qualquer ordem; nota errada não pune.
+- **As 30 levadas existentes abrem na tela de partitura** sem perder nenhum
+  campo atual — cada uma com o seu `patternId`.
+- Um item de rotina pode apontar para um `Pattern`, a sessão registra o tempo
+  praticado nele, e **duplicar a rotina preserva o vínculo**.
+- O app **não faz nenhuma chamada de rede em runtime** com o piano instalado.
 - `npm test` passa com o total de testes maior que 175.
 - `npm run lint` e `npm run build` passam.
-- Nenhum arquivo de terceiros entra no repositório sem linha no
-  `docs/LICENCAS.md`.
+- Nenhuma fonte de terceiros entra no repositório sem linha no
+  `docs/LICENCAS.md` (uma linha por fonte).
 
-## 12. O que fica com quem constrói
+## 12. Decisões fechadas na verificação (10/11/2026)
+
+Todas respondidas aqui. As marcadas como **[minha]** são decisões de
+construção, dentro do que o projeto já faz; o dono pode rever na leitura do
+documento.
+
+| # | Questão | Decisão |
+|---|---|---|
+| 1 | Conjunto final de notas, tamanho e o que ocorre fora da faixa | **88 teclas × 2 camadas, mono 44,1 kHz, 16 bit, 2,0 s, ≤ 12 MB**, com escape automático para 1 camada nas extremidades. Como as 88 teclas estão amostradas, **não existe nota fora da faixa** e não há *pitch-shift*. **[minha]** |
+| 2 | No modo espera, o relógio é do `MetronomeEngine`? | **Não.** A tela tem transporte próprio (`patternPlayer`) com o próprio clique; o `MetronomeEngine` não é instanciado nem modificado. No modo espera o relógio **para** no checkpoint. **[minha]** |
+| 3 | O que conta como "a nota certa" quando é acorde | Todas as alturas do checkpoint, em qualquer ordem, dentro da janela; extras aceitas; errada não pune; o contador conta checkpoints. **[minha]** |
+| 4 | Onde o tempo praticado num `Pattern` é gravado | `PracticeSession.items` ganha `patternId` opcional (o `seconds` já existe); `patternProgress` guarda só estado do padrão (último passo, vezes tocado, concluído). **[minha]** |
+| 5 | Vocabulário de tonalidade e a ponte português ↔ ASCII | `Pattern` usa `tonic` + `mode` em ASCII, reusando `theory.js` (`NOTE_TO_PC`, `getScale`). A ponte é um `src/lib/keys.js` novo com tabela de testes. **[minha]** |
+| 6 | As 30 levadas precisam de `Pattern` tocável nesta fase | **Sim, todas as 30.** O modelo aceita N vozes (`left`/`right`/`extra`), então a levada de piano solo com contraponto cabe. O Lote 2 cresce de ~50 para ~70 padrões. **[minha]** |
+| 7 | Estrutura das 12 trilhas | Definida na §14 e em `docs/referencia/terra-da-musica/`. **[minha, com revisão do dono]** |
+| 8 | O `Pattern` precisa de swing | **Sim.** `Pattern.swing` com a mesma semântica de `applySwing`. No pentagrama o swing é marcação, não grafia. **[minha]** |
+| 9 | De quem é o `AudioContext` | **Um único, compartilhado**, em `src/lib/audioContext.js`. `MetronomeEngine`, `pianoPlayer` e `pianoSynth` usam o singleton. **[minha]** |
+| 10 | Critério de aprovação do spike do VexFlow e o que fazer se falhar | O spike tem de renderizar (a) grand staff de 2 pentagramas com LH/RH, (b) armadura, (c) cifres, (d) 3/4 e 4/4, e (e) expor a caixa de cada nota para alinhar as notas caindo. Falhando, o plano aciona o **caminho B**: pentagrama em HTML/CSS (linhas com CSS, cabeças de nota como divs rotacionadas) — suficiente para escalas, arpejos e levadas. O spike é descartável e **não** deixa a dependência no `package.json`. **[minha]** |
+
+## 13. O que fica com quem constrói
 
 - **Nomes e ordem dos arquivos** em `src/data/patterns/`.
 - **Estilo visual** das três vistas (cores das mãos, densidade da grade,
@@ -445,35 +569,55 @@ Todos em lógica pura, no padrão `node --test` (sem componente React).
   usa.
 - **Ajustes finos do VexFlow** (tamanho, espaçamento, quebra de linha) se o
   spike mostrar que é preciso.
+- **Ajustes finos do banco de piano** (camadas, duração, taxa) dentro da
+  política da §8.6.
 
-## 13. Riscos e mitigação
+## 14. Riscos e mitigação
 
 | Risco | Mitigação |
 |---|---|
-| API do VexFlow 5 mudou muito | Spike descartável primeiro, versão fixada; caminho B (SVG próprio) previsto |
+| API do VexFlow 5 mudou muito | Spike descartável primeiro, versão fixada; caminho B (HTML/CSS) previsto com critério (§12, #10) |
 | Grade → ritmo notado perde intenção musical | Aceito na v1; campo `notation` por nota abre a porta sem refazer o modelo |
-| Volume de samples | 4,3 MB no total, carregamento sob demanda por nota |
+| Volume de samples | Política de ≤ 12 MB, com escape automático; carregamento sob demanda por nota |
 | Volume de conteúdo | Construtores paramétricos; um catálogo de 1.200 padrões cabe em ~300 linhas |
-| Grade não representa terça | `stepsPerBeat` parametrizável (3 = terças); tupla exige `notation`, fica para a 3.6 |
-| Duas fontes de verdade para a levada | `levadaCatalog` **passa a ter** `patternId`; o texto continua, mas o playable é o `Pattern` |
+| Grade não representa terça | `stepsPerBeat` parametrizável (3 = terças); swing é campo próprio, com semântica de `applySwing` |
+| Duas fontes de verdade para a levada | `levadaCatalog` **passa a ter** `patternId`; o texto continua, mas o tocável é o `Pattern` |
+| `patternId` descartado ao duplicar rotina | `duplicateRoutine` e `createRoutineItem` listados explicitamente, com teste |
+| Dois `AudioContext` no celular | Singleton em `src/lib/audioContext.js` |
 | Ciclo de feedback longo no conteúdo | Cada lote é revisado pelo dono antes de virar catálogo |
 
-## 14. Tamanho do trabalho (proposta, ajustável)
+## 15. As 12 trilhas (conteúdo do Lote 3)
+
+Derivadas do mapa em `docs/referencia/terra-da-musica/`. Cada trilha vira uma
+**trilha nossa**, com texto escrito do zero.
+
+| # | Trilha | Origem no mapa | Padrões no Lote 2 |
+|---|---|---|---|
+| 1 | Fundamentos do Teclado | Técnica Iniciante e Postura; Piano e Teclado Iniciante (mód. 1–2) | 6 |
+| 2 | Ritmo e Leitura | Piano e Teclado Iniciante (mód. 4, 9, 11, 17, 22); Leitura e Escrita Musical | 8 |
+| 3 | Acordes e Cifras | Piano e Teclado Iniciante (mód. 14, 15, 25); Tríades; Tétrades | 8 |
+| 4 | Escalas e Dedilhado | Escalas Maiores na Prática; Escalas Modais; O Hanon do Piano Popular | 12 |
+| 5 | Campo Harmônico e Funções | Harmonia Funcional 1 (mód. 3–4) | 4 |
+| 6 | Progressões e Clichês | Harmonia Funcional 1 (mód. 5–8, 13) | 4 |
+| 7 | Rearmonização e Análise | Harmonia Funcional 1 (mód. 9, 11); Harmonização e Rearmonização | — |
+| 8 | Acorde-Escala e Tensão | Harmonia Funcional 1 (mód. 10, 12); Harmonia Funcional 2–4 | — |
+| 9 | Acordes Coloridos e Voicings | Harmonia Quartal; Voicings One Hand; A harmonia de Barry Harris | — |
+| 10 | Levada por Estilo | Bossa, Samba, Chorinho, Baião/Frevo, Blues/Boogie, Jazz/Walking | 30 (as 30 levadas) |
+| 11 | Improvisação e Composição | Improvisação e Composição Melódica 1–2 | — |
+| 12 | Repertório | Repertório para Piano e Teclado; Piano Bossa Nova; Piano Jazz | — |
+
+## 16. Tamanho do trabalho (proposta, ajustável)
 
 Não é um lote só. A ordem:
 
 **Lote 1 — o motor** (sem conteúdo novo)
-Modelo `Pattern`, as 4 vistas, o player de piano, o teclado virtual, a tela
-`partitura`, a migração v4. Termina com **1 levada e 1 escala** funcionando
-de ponta a ponta, para validar o motor antes de produzir em volume.
+Modelo `Pattern`, as 4 vistas, o `AudioContext` compartilhado, o player de
+piano, o sintetizador de fallback, o teclado virtual, a tela `partitura`, a
+migração v4, o `src/lib/keys.js`. Termina com **1 levada e 1 escala**
+funcionando de ponta a ponta, para validar o motor antes de produzir em volume.
 
-**Lote 2 — o primeiro conteúdo** (≈ 50 padrões)
-- Trilha 1 (Fundamentos): 6
-- Trilha 2 (Ritmo e Leitura): 8
-- Trilha 4 (Escalas e Dedilhado): 12
-- Trilha 3 (Acordes e Cifras): 8
-- Trilha 10 (Levada por Estilo): 10
-- Trilhas 5–6 (Campo Harmônico e Progressões): 6
+**Lote 2 — o primeiro conteúdo** (≈ 70 padrões)
+As 30 levadas (Trilha 10) + 40 padrões das Trilhas 1–6, conforme a §15.
 
 **Lote 3 — as aulas**
 Com o motor estável, a **tela de Aulas** (hoje "em breve") nasce em 12 trilhas

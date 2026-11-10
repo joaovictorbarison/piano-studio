@@ -13,6 +13,11 @@
  *   decodificação falhou) → toca o sintetizador.
  * - Nota **fora** da faixa → toca o sintetizador, **sem** tocar a rede.
  *
+ * Uma falha passageira (a rede caiu, o áudio veio corrompido) não fica
+ * guardada: da próxima vez que a nota toca, a amostra é buscada de novo. Só
+ * a ausência confirmada (o servidor respondeu que o arquivo não existe) é
+ * lembrada, para não repetir a mesma busca a cada repetição da nota.
+ *
  * Nenhum desses caminhos lança: um player que derruba o app é pior do que
  * um player sem som.
  *
@@ -54,9 +59,11 @@ const DEFAULT_VELOCITY = 0.8;
  *
  * A entrada de uma camada vale:
  * - `AudioBuffer`: a amostra está pronta;
- * - `null`: já sabemos que essa amostra não existe (arquivo ausente, rede ou
- *   decodificação falhou) e **não vale tentar de novo**;
- * - a camada ausente do mapa: nunca tentamos.
+ * - `null`: o servidor respondeu e o arquivo **não existe** (404). A ausência
+ *   é confirmada e **não vale tentar de novo** nesta sessão;
+ * - a camada ausente do mapa: nunca tentamos — ou a última tentativa falhou
+ *   de um jeito transitório (rede caiu, áudio corrompido) e a próxima
+ *   tentativa é feita de novo.
  */
 const sampleCache = new Map();
 
@@ -124,8 +131,9 @@ export function clearPianoCache() {
  *
  * @param {number} midi
  * @param {number} layer
- * @returns {AudioBuffer|null|undefined} `undefined` = nunca tentamos,
- *   `null` = sabemos que a amostra não existe, `AudioBuffer` = pronta.
+ * @returns {AudioBuffer|null|undefined} `undefined` = nunca tentamos (ou a
+ *   última tentativa falhou de um jeito passageiro), `null` = ausência
+ *   confirmada, `AudioBuffer` = pronta.
  */
 function cacheEntry(midi, layer) {
   const porCamada = sampleCache.get(midi);
@@ -140,7 +148,7 @@ function cacheEntry(midi, layer) {
  *
  * @param {number} midi
  * @param {number} layer
- * @param {AudioBuffer|null} buffer A amostra ou `null` (ausente).
+ * @param {AudioBuffer|null} buffer A amostra ou `null` (ausência confirmada).
  * @returns {void}
  */
 function setCacheEntry(midi, layer, buffer) {
@@ -171,8 +179,14 @@ function decodeAudio(context, arrayBuffer) {
  * Uma nota fora da faixa do piano nem chega a tocar a rede — não há arquivo
  * para ela, e a busca seria puro desperdício.
  *
+ * Só a **ausência confirmada** (o servidor respondeu que o arquivo não
+ * existe) fica guardada no cache. Uma falha de rede ou um áudio que não
+ * pôde ser decodificado são passageiros: a entrada fica vazia e a próxima
+ * reprodução da nota tenta de novo.
+ *
  * @param {number} midi Altura MIDI.
- * @param {number} [layer] Camada (1 = suave, 2 = forte).
+ * @param {number} [layer] Camada (1 = suave, 2 = forte). Padrão: 2, a camada
+ *   forte — a velocidade padrão do player (0,8) cai na camada 2.
  * @returns {Promise<AudioBuffer|null>} A amostra ou `null`.
  */
 export async function loadPianoNote(midi, layer = pickPianoLayer(DEFAULT_VELOCITY)) {
@@ -191,7 +205,11 @@ export async function loadPianoNote(midi, layer = pickPianoLayer(DEFAULT_VELOCIT
     const response = await fetch(url);
 
     if (!response.ok) {
-      throw new Error(`Falha ao carregar ${url} (${response.status}).`);
+      // O servidor respondeu: o arquivo não existe. A ausência é real e
+      // guardar evita repetir a mesma busca a cada repetição da nota.
+      setCacheEntry(midi, layer, null);
+
+      return null;
     }
 
     const data = await response.arrayBuffer();
@@ -201,10 +219,9 @@ export async function loadPianoNote(midi, layer = pickPianoLayer(DEFAULT_VELOCIT
 
     return buffer;
   } catch {
-    // A amostra não veio (arquivo ausente, rede ou decodificação falhou).
-    // Guardamos a ausência para não repetir a mesma busca a cada nota.
-    setCacheEntry(midi, layer, null);
-
+    // A rede falhou ou o áudio não pôde ser decodificado: é passageiro.
+    // Não guardamos nada no cache, para que a próxima reprodução da nota
+    // tente a busca de novo.
     return null;
   }
 }

@@ -1,8 +1,9 @@
 /**
  * Tela "Teoria" (F3).
  *
- * Reúne o ciclo das quintas e os campos harmônicos maior e menor natural.
- * A aba Quiz ganha o componente real na próxima tarefa.
+ * Reúne o ciclo das quintas, os campos harmônicos e o quiz. As três abas ficam
+ * montadas e são escondidas com `hidden`: assim o quiz em andamento não perde
+ * respostas ao visitar o ciclo ou os campos.
  *
  * A tonalidade escolhida na roda vale para os campos: o aluno seleciona a
  * posição uma vez e estuda as duas faces dela (maior e menor).
@@ -143,80 +144,91 @@ export function TheoryScreen({ level, onBack }) {
 
       <div
         role="tabpanel"
-        id={`teoria-panel-${tab}`}
-        aria-labelledby={`teoria-tab-${tab}`}
+        id="teoria-panel-ciclo"
+        aria-labelledby="teoria-tab-ciclo"
         className="mt-4"
+        hidden={tab !== "ciclo"}
       >
-        {tab === "ciclo" && (
-          <>
-            {isEnharmonic && (
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-3">
-                <p className="text-xs leading-relaxed text-slate-400">
-                  F# e Gb soam igual; escolha a grafia que quer estudar.
-                </p>
-                <div
-                  role="group"
-                  aria-label="Grafia da tonalidade"
-                  className="flex gap-1 rounded-xl border border-slate-800 bg-slate-950/60 p-1"
-                >
-                  <button
-                    type="button"
-                    aria-pressed={spelling === "sharp"}
-                    onClick={() => setSpelling("sharp")}
-                    className={
-                      spelling === "sharp"
-                        ? "min-h-11 rounded-lg bg-amber-500 px-3 text-sm font-semibold text-slate-950"
-                        : "min-h-11 rounded-lg px-3 text-sm font-semibold text-slate-400 transition hover:text-slate-200"
-                    }
-                  >
-                    F#
-                  </button>
-                  <button
-                    type="button"
-                    aria-pressed={spelling === "flat"}
-                    onClick={() => setSpelling("flat")}
-                    className={
-                      spelling === "flat"
-                        ? "min-h-11 rounded-lg bg-amber-500 px-3 text-sm font-semibold text-slate-950"
-                        : "min-h-11 rounded-lg px-3 text-sm font-semibold text-slate-400 transition hover:text-slate-200"
-                    }
-                  >
-                    Gb
-                  </button>
-                </div>
-              </div>
-            )}
-
-            <CircleOfFifths
-              positions={positions}
-              selectedIndex={selectedIndex}
-              onSelect={setSelectedIndex}
-            />
-          </>
-        )}
-
-        {tab === "campos" && (
-          <Card padding="p-4">
-            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
-              <p className="text-sm font-semibold text-slate-200">
-                {tonic} {modeLabel}
-              </p>
-              <p className="text-xs text-slate-500">
-                Campo harmônico da tonalidade escolhida no ciclo
-              </p>
+        {isEnharmonic && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+            <p className="text-xs leading-relaxed text-slate-400">
+              F# e Gb soam igual; escolha a grafia que quer estudar.
+            </p>
+            <div
+              role="group"
+              aria-label="Grafia da tonalidade"
+              className="flex gap-1 rounded-xl border border-slate-800 bg-slate-950/60 p-1"
+            >
+              <button
+                type="button"
+                aria-pressed={spelling === "sharp"}
+                onClick={() => setSpelling("sharp")}
+                className={
+                  spelling === "sharp"
+                    ? "min-h-11 rounded-lg bg-amber-500 px-3 text-sm font-semibold text-slate-950"
+                    : "min-h-11 rounded-lg px-3 text-sm font-semibold text-slate-400 transition hover:text-slate-200"
+                }
+              >
+                F#
+              </button>
+              <button
+                type="button"
+                aria-pressed={spelling === "flat"}
+                onClick={() => setSpelling("flat")}
+                className={
+                  spelling === "flat"
+                    ? "min-h-11 rounded-lg bg-amber-500 px-3 text-sm font-semibold text-slate-950"
+                    : "min-h-11 rounded-lg px-3 text-sm font-semibold text-slate-400 transition hover:text-slate-200"
+                }
+              >
+                Gb
+              </button>
             </div>
-
-            <HarmonicField
-              field={field}
-              mode={mode}
-              onModeChange={setMode}
-              selectedDegree={selectedDegree}
-              onSelectDegree={setSelectedDegree}
-            />
-          </Card>
+          </div>
         )}
 
-        {tab === "quiz" && <TheoryQuiz level={level} />}
+        <CircleOfFifths
+          positions={positions}
+          selectedIndex={selectedIndex}
+          onSelect={setSelectedIndex}
+        />
+      </div>
+
+      <div
+        role="tabpanel"
+        id="teoria-panel-campos"
+        aria-labelledby="teoria-tab-campos"
+        className="mt-4"
+        hidden={tab !== "campos"}
+      >
+        <Card padding="p-4">
+          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+            <p className="text-sm font-semibold text-slate-200">
+              {tonic} {modeLabel}
+            </p>
+            <p className="text-xs text-slate-500">
+              Campo harmônico da tonalidade escolhida no ciclo
+            </p>
+          </div>
+
+          <HarmonicField
+            field={field}
+            mode={mode}
+            onModeChange={setMode}
+            selectedDegree={selectedDegree}
+            onSelectDegree={setSelectedDegree}
+          />
+        </Card>
+      </div>
+
+      <div
+        role="tabpanel"
+        id="teoria-panel-quiz"
+        aria-labelledby="teoria-tab-quiz"
+        className="mt-4"
+        hidden={tab !== "quiz"}
+      >
+        <TheoryQuiz level={level} />
       </div>
     </div>
   );

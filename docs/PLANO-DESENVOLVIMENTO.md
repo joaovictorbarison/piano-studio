@@ -286,7 +286,7 @@ Routine
 
 ## 7. Fase 3 — Prática e teoria
 
-> **Fase executada em 08/11/2026**, depois do fecho da Fase 2.
+> **Fase executada em 08/11/2026 e fechada em 09/11/2026**, depois do fecho da Fase 2.
 >
 > Entrega: F3-03, F3-04, F3-05, F3-06 e F3-08 concluídas. A F3-01 ficou
 > parcial (contagem de entrada pronta); tap tempo, subdivisões, sons e tela
@@ -647,7 +647,7 @@ lendo o que já está salvo.
 
 1. **Fase 2 concluída em 07/11/2026.** Repertório, levadas, anexos e tempo por
    peça estão implementados e testados.
-2. **Fase 3 entregue em 08/11/2026.** Backing tracks com baterias CC0, upload
+2. **Fase 3 entregue em 09/11/2026.** Backing tracks com baterias CC0, upload
    local, ciclo das quintas, campos harmônicos e quiz estão prontos. O plano
    executado está em
    `docs/superpowers/plans/2026-11-08-fase-3-pratica-e-teoria.md`.

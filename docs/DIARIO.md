@@ -376,7 +376,7 @@ tracks e exercícios guiados.
 
 ---
 
-## Fase 3 — Prática e teoria (08/11/2026)
+## Fase 3 — Prática e teoria (08–09/11/2026)
 
 **O que construí:** backing tracks com seis baterias CC0, transporte com BPM,
 contagem de entrada, loop e volumes; upload de áudio local com nome, BPM e modo

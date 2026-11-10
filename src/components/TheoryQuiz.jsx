@@ -294,7 +294,6 @@ export function TheoryQuiz({ level, todayKey = toDateKey() }) {
                   name={`q-${index}`}
                   checked={checked}
                   onChange={() => choose(optionIndex)}
-                  disabled={selected !== null}
                   className="h-4 w-4 shrink-0 accent-amber-500"
                 />
                 <span>{option}</span>
@@ -304,40 +303,49 @@ export function TheoryQuiz({ level, todayKey = toDateKey() }) {
         </div>
       </fieldset>
 
-      {selected !== null && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={classNames(
-            "mt-4 rounded-xl border p-3",
-            correct
+      {/*
+        A região viva existe desde a primeira pergunta: se ela só fosse criada
+        depois da resposta, leitores de tela poderiam não anunciar o feedback.
+      */}
+      <div
+        role="status"
+        aria-live="polite"
+        className={classNames(
+          selected === null
+            ? "sr-only"
+            : "mt-4 rounded-xl border p-3",
+          selected !== null &&
+            (correct
               ? "border-emerald-500/30 bg-emerald-500/10"
-              : "border-red-500/30 bg-red-500/10",
-          )}
-        >
-          <div className="flex items-center gap-2">
-            {correct ? (
-              <CheckCircle2
-                aria-hidden="true"
-                className="h-4 w-4 text-emerald-300"
-              />
-            ) : (
-              <XCircle aria-hidden="true" className="h-4 w-4 text-red-300" />
-            )}
-            <p
-              className={classNames(
-                "text-sm font-bold",
-                correct ? "text-emerald-300" : "text-red-300",
+              : "border-red-500/30 bg-red-500/10"),
+        )}
+      >
+        {selected !== null && (
+          <>
+            <div className="flex items-center gap-2">
+              {correct ? (
+                <CheckCircle2
+                  aria-hidden="true"
+                  className="h-4 w-4 text-emerald-300"
+                />
+              ) : (
+                <XCircle aria-hidden="true" className="h-4 w-4 text-red-300" />
               )}
-            >
-              {correct ? "Correto" : "Ainda não"}
+              <p
+                className={classNames(
+                  "text-sm font-bold",
+                  correct ? "text-emerald-300" : "text-red-300",
+                )}
+              >
+                {correct ? "Correto" : "Ainda não"}
+              </p>
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-slate-300">
+              {question.explanation}
             </p>
-          </div>
-          <p className="mt-1 text-xs leading-relaxed text-slate-300">
-            {question.explanation}
-          </p>
-        </div>
-      )}
+          </>
+        )}
+      </div>
 
       {selected !== null && (
         <Button className="mt-4 w-full sm:w-auto" onClick={advance}>

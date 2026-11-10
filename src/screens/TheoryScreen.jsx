@@ -13,6 +13,7 @@ import { ArrowLeft } from "lucide-react";
 
 import { CircleOfFifths } from "../components/CircleOfFifths.jsx";
 import { HarmonicField } from "../components/HarmonicField.jsx";
+import { TheoryQuiz } from "../components/TheoryQuiz.jsx";
 import { Button, Card, PageHeader } from "../components/ui.jsx";
 import {
   CIRCLE_OF_FIFTHS,
@@ -40,7 +41,7 @@ function accidentalTypeFor(position, spelling) {
   return spelling === "flat" ? "flat" : "sharp";
 }
 
-export function TheoryScreen({ onBack }) {
+export function TheoryScreen({ level, onBack }) {
   const [tab, setTab] = useState("ciclo");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [spelling, setSpelling] = useState("sharp");
@@ -215,17 +216,7 @@ export function TheoryScreen({ onBack }) {
           </Card>
         )}
 
-        {tab === "quiz" && (
-          <Card className="text-center">
-            <p className="text-sm font-semibold text-slate-200">
-              Quiz chega na próxima tarefa
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-slate-500">
-              Aqui você vai responder 10 perguntas sobre armações, relativas,
-              quintas, campos e qualidades, com explicação em cada resposta.
-            </p>
-          </Card>
-        )}
+        {tab === "quiz" && <TheoryQuiz level={level} />}
       </div>
     </div>
   );

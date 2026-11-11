@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { CIRCLE_OF_FIFTHS, getPositionNames } from "../data/theory.js";
 import {
   QUIZ_THEMES,
+  createAdaptiveQuiz,
   createQuiz,
   createSeededRandom,
   getAvailableThemes,
@@ -271,4 +272,34 @@ test("quiz misto cobre todos os temas do nível", () => {
       assert.deepEqual(themes, [...available].sort(), `nível ${level}, semente ${seed}`);
     }
   }
+});
+
+test("tema explícito é respeitado em qualquer nível", () => {
+  for (const theme of ["campos", "qualidades"]) {
+    const quiz = createQuiz({ level: 1, theme, count: 5, seed: "explicito" });
+    assert.equal(quiz.length, 5);
+    assert.equal(quiz.every((question) => question.theme === theme), true);
+  }
+});
+
+test("createAdaptiveQuiz respeita plano, níveis e semente", () => {
+  const plan = [
+    { theme: "campos", level: 1, count: 4 },
+    { theme: "quintas", level: 3, count: 6 },
+  ];
+  const first = createAdaptiveQuiz({ plan, seed: "2026-11-09" });
+  const second = createAdaptiveQuiz({ plan, seed: "2026-11-09" });
+
+  assert.equal(first.length, 10);
+  assert.deepEqual(first, second);
+  assert.equal(
+    first.slice(0, 4).every((q) => q.theme === "campos" && q.level === 1),
+    true,
+  );
+  assert.equal(
+    first.slice(4).every((q) => q.theme === "quintas" && q.level === 3),
+    true,
+  );
+  assert.equal(new Set(first.map((q) => q.id)).size, 10);
+  assert.deepEqual(createAdaptiveQuiz({ plan: [], seed: "x" }), []);
 });

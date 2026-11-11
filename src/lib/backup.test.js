@@ -179,3 +179,25 @@ test("backup inclui metadados de áudio e informa a contagem", () => {
   const parsed = parseBackupFile(JSON.stringify(payload));
   assert.equal(parsed.audioTracks, 1);
 });
+
+test("backup v4 leva e traz o progresso do jogo", () => {
+  const state = sampleState();
+  state.quiz.xp = 240;
+  state.quiz.unlocked = [
+    "armaduras",
+    "relativas",
+    "quintas",
+    "campos",
+    "qualidades",
+  ];
+  state.quiz.topics.campos.results = [true, true, false];
+
+  const payload = createBackupPayload(state);
+  assert.equal(payload.data.quiz.xp, 240);
+
+  const result = parseBackupFile(JSON.stringify(payload));
+  assert.equal(result.ok, true);
+  assert.equal(result.state.quiz.xp, 240);
+  assert.deepEqual(result.state.quiz.unlocked, state.quiz.unlocked);
+  assert.deepEqual(result.state.quiz.topics.campos.results, [true, true, false]);
+});

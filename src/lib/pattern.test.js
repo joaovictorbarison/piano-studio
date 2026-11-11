@@ -83,6 +83,32 @@ test("patternCheckpoints agrupa por passo e não repete altura", () => {
   assert.deepEqual(cps[0].midis, [60, 64]);
 });
 
+test("patternCheckpoints ignora a nota sem altura", () => {
+  const cps = patternCheckpoints({
+    ...ESCALA,
+    voices: [
+      { hand: "right", notes: [{ step: 0, dur: 2, midi: [] }] },
+      { hand: "right", notes: [{ step: 0, dur: 2, midi: [67, 60] }] },
+    ],
+  });
+  assert.equal(cps.length, 1);
+  // Só as alturas com som entram no checkpoint, e ordenadas.
+  assert.deepEqual(cps[0].midis, [60, 67]);
+});
+
+test("um passo só com nota sem altura não vira checkpoint", () => {
+  const cps = patternCheckpoints({
+    ...ESCALA,
+    voices: [
+      { hand: "right", notes: [{ step: 0, dur: 2, midi: [] }] },
+      { hand: "right", notes: [{ step: 4, dur: 2, midi: 60 }] },
+    ],
+  });
+  assert.equal(cps.length, 1);
+  assert.equal(cps[0].step, 4);
+  assert.deepEqual(cps[0].midis, [60]);
+});
+
 test("effectiveStep desloca a colcheia quando há swing", () => {
   const reto = { ...ESCALA, stepsPerBeat: 4, swing: 0 };
   assert.equal(effectiveStep(reto, 2), 2);

@@ -386,6 +386,11 @@ export function patternNotes(pattern) {
  * Serve para marcar os "acordes" da grade: num passo, quais alturas tocaram
  * (sem repetir a mesma altura duas vezes).
  *
+ * Uma nota **sem altura** (leitura rítmica) não entra: não há altura para
+ * casar, e um `undefined` no meio da lista faria a ordenação do grupo
+ * (`a - b`) virar `NaN` — a ordem viraria indeterminada. Um passo que só tem
+ * nota sem altura, por isso, nem chega a ser checkpoint.
+ *
  * @param {Pattern} pattern
  * @returns {Array<{ step: number, midis: number[] }>}
  */
@@ -393,6 +398,9 @@ export function patternCheckpoints(pattern) {
   const groups = new Map();
 
   for (const note of patternNotes(pattern)) {
+    // Nota sem altura: ela vive no desenho, não no checkpoint.
+    if (note.midi.length === 0) continue;
+
     const group = groups.get(note.step) ?? { step: note.step, midis: [] };
 
     group.midis.push(note.midi[0]);

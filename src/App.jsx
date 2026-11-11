@@ -142,6 +142,7 @@ function createStarterRoutine() {
 export default function App() {
   const [state, setState] = useState(() => loadState());
   const [screen, setScreen] = useState("hoje");
+  const [theoryTab, setTheoryTab] = useState("ciclo");
   const [sessionRoutine, setSessionRoutine] = useState(null);
   const [sessionMetronome, setSessionMetronome] = useState(null);
   const [editingRoutine, setEditingRoutine] = useState(null);
@@ -202,9 +203,18 @@ export default function App() {
     if (nextScreen !== "sessao-detalhe") setViewingSession(null);
     if (nextScreen !== "levada") setViewingLevada(null);
     if (nextScreen !== "peca") setViewingPiece(null);
+    if (nextScreen === "teoria") setTheoryTab("ciclo");
     setScreen(nextScreen);
     window.scrollTo(0, 0);
   };
+
+  /**
+   * Guarda o progresso do jogo de teoria.
+   *
+   * O quiz calcula o próximo estado puro e entrega aqui; o App só persiste.
+   */
+  const updateQuiz = (nextQuiz) =>
+    setState((previous) => ({ ...previous, quiz: nextQuiz }));
 
   const openRoutineDetail = (routine) => {
     setViewingRoutine(routine);
@@ -1028,7 +1038,9 @@ export default function App() {
       case "teoria":
         return (
           <TheoryScreen
-            level={state.settings.level ?? "iniciante"}
+            quiz={state.quiz}
+            onQuizChange={updateQuiz}
+            initialTab={theoryTab}
             onBack={() => navigate("biblioteca")}
           />
         );

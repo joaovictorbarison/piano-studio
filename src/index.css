@@ -11,3 +11,60 @@
     transform: translateY(0);
   }
 }
+
+/* Microanimações do jogo de teoria. */
+@keyframes quiz-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes star-pop {
+  0% {
+    opacity: 0.6;
+    transform: scale(0.9);
+  }
+  60% {
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes xp-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.quiz-rise {
+  animation: quiz-rise 300ms ease-out;
+}
+
+.star-pop {
+  display: inline-block;
+  animation: star-pop 320ms ease-out;
+}
+
+.xp-bar-fill {
+  transform-origin: left;
+  animation: xp-grow 420ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quiz-rise,
+  .star-pop,
+  .xp-bar-fill {
+    animation: none;
+  }
+}

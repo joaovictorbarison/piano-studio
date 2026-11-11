@@ -1,0 +1,133 @@
+/**
+ * Lobby do jogo de teoria.
+ *
+ * Mostra a identidade do jogador e a trilha de assuntos. Um assunto bloqueado
+ * continua focável e anuncia o requisito, mas não inicia rodada; um assunto
+ * aberto nunca fecha, mesmo que as estrelas caiam.
+ */
+
+import {
+  ArrowLeftRight,
+  Circle,
+  Layers,
+  Lock,
+  Music,
+  Sparkles,
+} from "lucide-react";
+
+import { Card } from "../ui.jsx";
+import { classNames } from "../../lib/classNames.js";
+import { QUIZ_THEMES } from "../../lib/quiz.js";
+import { difficultyForStars, starsForTopic } from "../../lib/quizProgress.js";
+import { QuizIdentity } from "./QuizIdentity.jsx";
+import { QuizStars } from "./QuizStars.jsx";
+
+const TOPIC_ICONS = {
+  armaduras: Music,
+  relativas: ArrowLeftRight,
+  quintas: Circle,
+  campos: Layers,
+  qualidades: Sparkles,
+};
+
+const DIFFICULTY_LABELS = ["Iniciante", "Intermediário", "Avançado"];
+
+const REQUIREMENTS = {
+  campos:
+    "Abra com 10 respostas e 2 estrelas em Armações, Relativas e Quintas.",
+  qualidades: "Abra com 10 respostas e 2 estrelas em Campos.",
+};
+
+export function QuizLobby({ quiz, todayKey, onStartTopic }) {
+  return (
+    <div className="space-y-3">
+      <Card>
+        <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-400/80">
+          Seu progresso
+        </p>
+        <h2 className="mt-1 text-base font-bold text-slate-100">
+          Sua trilha de domínio
+        </h2>
+        <QuizIdentity quiz={quiz} todayKey={todayKey} className="mt-3" />
+      </Card>
+
+      <div role="group" aria-label="Trilha de assuntos" className="space-y-2">
+        {QUIZ_THEMES.map((theme) => {
+          const stars = starsForTopic(quiz, theme.id);
+          const difficulty = difficultyForStars(stars);
+          const difficultyLabel = DIFFICULTY_LABELS[difficulty - 1];
+          const open = quiz?.unlocked?.includes(theme.id);
+          const requirement = REQUIREMENTS[theme.id];
+          const Icon = TOPIC_ICONS[theme.id] ?? Music;
+
+          return (
+            <button
+              key={theme.id}
+              type="button"
+              aria-disabled={!open}
+              aria-label={`${theme.label}: ${stars} de 5 estrelas, ${difficultyLabel}${
+                open ? "" : `, bloqueado. ${requirement}`
+              }`}
+              onClick={open ? () => onStartTopic(theme.id) : undefined}
+              className={classNames(
+                "flex min-h-14 w-full items-center gap-3 rounded-2xl border p-3 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400",
+                open
+                  ? "border-slate-800 bg-slate-900/70 hover:border-slate-600"
+                  : "cursor-not-allowed border-slate-800/70 bg-slate-900/40",
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={classNames(
+                  "grid h-10 w-10 shrink-0 place-items-center rounded-xl",
+                  open
+                    ? "bg-amber-500/15 text-amber-300"
+                    : "bg-slate-800 text-slate-500",
+                )}
+              >
+                <Icon className="h-5 w-5" />
+              </span>
+
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1.5">
+                  <span
+                    className={classNames(
+                      "text-sm font-bold",
+                      open ? "text-slate-100" : "text-slate-400",
+                    )}
+                  >
+                    {theme.label}
+                  </span>
+                  {!open && (
+                    <Lock aria-hidden="true" className="h-3.5 w-3.5 text-slate-500" />
+                  )}
+                </span>
+
+                <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <QuizStars stars={stars} />
+                  <span className="text-[11px] tabular-nums text-slate-400">
+                    {stars} de 5
+                  </span>
+                  <span className="text-[11px] font-semibold text-slate-500">
+                    {difficultyLabel}
+                  </span>
+                </span>
+
+                {!open && (
+                  <span className="mt-1 block text-[11px] leading-relaxed text-slate-500">
+                    {requirement}
+                  </span>
+                )}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <p className="px-1 text-[11px] leading-relaxed text-slate-500">
+        As perguntas ficam mais difíceis conforme você acerta. O que você erra
+        volta na revisão.
+      </p>
+    </div>
+  );
+}

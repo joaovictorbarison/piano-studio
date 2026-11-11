@@ -15,6 +15,7 @@ export function QuizIdentity({
   quiz,
   todayKey,
   compact = false,
+  showStars = true,
   className = "",
 }) {
   const stars = totalStars(quiz);
@@ -36,11 +37,15 @@ export function QuizIdentity({
           compact ? "text-[11px]" : "text-xs",
         )}
       >
-        <span className="tabular-nums">{stars} de 25 estrelas</span>
+        {showStars && (
+          <span className="tabular-nums">{stars} de 25 estrelas</span>
+        )}
         <span className="inline-flex items-center gap-1">
           <Flame aria-hidden="true" className="h-3.5 w-3.5 text-amber-400" />
           {streak.current > 0
-            ? `${streak.current} dia(s) de quiz seguido(s)`
+            ? `${streak.current} ${streak.current === 1 ? "dia" : "dias"} de quiz ${
+                streak.current === 1 ? "seguido" : "seguidos"
+              }`
             : "Sem sequência de quiz"}
         </span>
       </div>

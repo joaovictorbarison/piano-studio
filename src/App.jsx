@@ -216,6 +216,17 @@ export default function App() {
   const updateQuiz = (nextQuiz) =>
     setState((previous) => ({ ...previous, quiz: nextQuiz }));
 
+  /**
+   * Abre a Teoria direto no Quiz, sem passar pela aba Ciclo.
+   *
+   * Usado pelo cartão do Hoje: quem já está jogando quer continuar a trilha.
+   */
+  const openQuizGame = () => {
+    setTheoryTab("quiz");
+    setScreen("teoria");
+    window.scrollTo(0, 0);
+  };
+
   const openRoutineDetail = (routine) => {
     setViewingRoutine(routine);
     setScreen("rotina");
@@ -966,6 +977,7 @@ export default function App() {
             onStartRoutine={startRoutine}
             onNavigate={navigate}
             onOpenSession={openSessionDetail}
+            onOpenQuiz={openQuizGame}
           />
         );
 
@@ -1150,6 +1162,7 @@ export default function App() {
             onStartRoutine={startRoutine}
             onNavigate={navigate}
             onOpenSession={openSessionDetail}
+            onOpenQuiz={openQuizGame}
           />
         );
       }

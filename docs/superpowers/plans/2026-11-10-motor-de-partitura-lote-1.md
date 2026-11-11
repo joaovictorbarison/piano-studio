@@ -1757,6 +1757,8 @@ git commit -m "feat: piloto com uma levada e uma escala tocaveis"
 |---|---|
 | As 30 levadas com `patternId` (Lote 2) | `docs/superpowers/plans/2026-11-…-lote-2-conteudo.md` |
 | O banco de samples de piano de verdade (Meta Piano CC0) | Lote 2, com a linha no `docs/LICENCAS.md` |
+| **Reconciliar a grafia do nome do arquivo** — `noteName` é **sustenido apenas** (`A#4`, `C#4`), convenção travada pelo teste da Task 7; o banco Meta Piano nomeia os arquivos pela altura com **bemol** (`Bb4`). O script de preparo do Lote 2 **tem de renomear** os arquivos para `{noteName}_v{layer}.wav` e gerar as **duas camadas** por nota (o banco tem 4 camadas de velocity, não 2). | Lote 2, dentro de `scripts/prepare-piano-samples.mjs` |
+| **Pré-carregar as amostras do padrão** — `playPianoNote` é síncrono: sem amostra em cache ele toca o sintetizador e busca a amostra em segundo plano. Para que a **primeira** ocorrência de cada altura use a amostra real, a tela de partitura precisa **pré-carregar** as alturas do padrão antes de começar. | Lote 2 (o banco só existe a partir de lá) |
 | A tela de Aulas e as 12 trilhas (Lote 3) | Lote 3 |
 | Rotinas inteligentes apontando para padrões (Lote 4) | Lote 4 |
 | Partituras de repertório (Lote 5) | Lote 5 |

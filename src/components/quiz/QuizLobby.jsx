@@ -52,6 +52,9 @@ export function QuizLobby({
   const dailyDone =
     quiz?.daily?.date === todayKey && quiz?.daily?.score !== null;
   const reviewCount = quiz?.review?.length ?? 0;
+  const reviewLabel = `${reviewCount} ${
+    reviewCount === 1 ? "pergunta" : "perguntas"
+  } na fila`;
 
   return (
     <div className="space-y-3">
@@ -99,7 +102,7 @@ export function QuizLobby({
                   Revisar erros
                 </p>
                 <h2 className="mt-1 text-sm font-bold text-slate-100">
-                  {reviewCount} pergunta(s) na fila
+                  {reviewLabel}
                 </h2>
               </div>
               <Badge tone="amber">{reviewCount}</Badge>

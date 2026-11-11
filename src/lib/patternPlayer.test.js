@@ -1,0 +1,235 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { advanceCheckpoint, createPatternTransport, matchCheckpoint } from "./patternPlayer.js";
+
+const PADRAO = {
+  id: "lev-teste",
+  title: "Bossa 1",
+  level: "intermediario",
+  tonic: "C",
+  mode: "major",
+  timeSignature: "4/4",
+  bpm: 120,
+  stepsPerBeat: 4,
+  bars: 1,
+  voices: [
+    { hand: "left", notes: [{ step: 0, dur: 4, midi: 48 }] },
+    { hand: "right", notes: [{ step: 2, dur: 2, midi: [60, 64, 67] }] },
+  ],
+  chords: [{ step: 0, dur: 4, symbol: "Cmaj7" }],
+};
+
+const CHECKPOINTS = [
+  { step: 0, midis: [60, 64, 67] },
+  { step: 4, midis: [65] },
+];
+
+test("matchCheckpoint só completa quando todas as alturas foram tocadas", () => {
+  const cp = { step: 0, midis: [60, 64, 67] };
+  assert.equal(matchCheckpoint(cp, new Set()).complete, false);
+  assert.equal(matchCheckpoint(cp, new Set([60])).complete, false);
+  assert.deepEqual(matchCheckpoint(cp, new Set([60])).missing, [64, 67]);
+  assert.equal(matchCheckpoint(cp, new Set([60, 64, 67])).complete, true);
+});
+
+test("matchCheckpoint ignora notas que não pedidas", () => {
+  const cp = { step: 0, midis: [60, 64] };
+  const r = matchCheckpoint(cp, new Set([60, 64, 72, 55]));
+  assert.equal(r.complete, true);
+  assert.deepEqual(r.missing, []);
+});
+
+test("acorde com altura repetida casa uma vez só", () => {
+  const cp = { step: 0, midis: [60, 60, 64] };
+  const r = matchCheckpoint(cp, new Set([60]));
+  assert.deepEqual(r.missing, [64]);
+  assert.equal(matchCheckpoint(cp, new Set([60, 64])).complete, true);
+});
+
+test("toque antecipado não conta para o checkpoint", () => {
+  // index 1 = o transporte está esperando o SEGUNDO checkpoint.
+  const antes = { checkpoints: CHECKPOINTS, index: 1, played: new Set() };
+  const r = advanceCheckpoint(antes, 60);
+  assert.equal(r.played.size, 0);
+  assert.equal(r.complete, false);
+  assert.equal(r.index, 1);
+});
+
+test("toque errado não completa o checkpoint nem avança o índice", () => {
+  const r = advanceCheckpoint({ checkpoints: CHECKPOINTS, index: 0, played: new Set() }, 72);
+  assert.equal(r.complete, false);
+  assert.equal(r.index, 0);
+  assert.deepEqual(r.missing, [60, 64, 67]);
+});
+
+test("completar o checkpoint avança o índice e limpa as alturas tocadas", () => {
+  let estado = { checkpoints: CHECKPOINTS, index: 0, played: new Set() };
+  for (const midi of [60, 64, 67]) {
+    estado = advanceCheckpoint(estado, midi);
+  }
+  assert.equal(estado.index, 1);
+  assert.equal(estado.played.size, 0);
+  assert.deepEqual(estado.missing, [65]);
+});
+
+test("tocar todos os checkpoints termina o padrão", () => {
+  let estado = { checkpoints: CHECKPOINTS, index: 0, played: new Set() };
+  for (const midi of [60, 64, 67, 65]) {
+    estado = advanceCheckpoint(estado, midi);
+  }
+  assert.equal(estado.index, CHECKPOINTS.length);
+  assert.equal(estado.complete, true);
+});
+
+class FakeContext {
+  constructor() {
+    this._t = 0;
+  }
+  get currentTime() {
+    return this._t;
+  }
+  advance(sec) {
+    this._t += sec;
+  }
+  async resume() {}
+}
+
+test("o transporte agenda as notas e respeita o BPM", () => {
+  const ctx = new FakeContext();
+  const tocadas = [];
+  const transporte = createPatternTransport({
+    pattern: PADRAO,
+    bpm: 120,
+    mode: "play",
+    context: ctx,
+    playNote: (midi, opts) => tocadas.push({ midi, when: opts.when }),
+  });
+  transporte.start();
+  transporte.tick();
+  assert.ok(tocadas.length > 0);
+  assert.equal(transporte.getState().bpm, 120);
+});
+
+test("mudar o BPM no meio não reinicia o padrão nem duplica o clique", () => {
+  const ctx = new FakeContext();
+  const tocadas = [];
+  const transporte = createPatternTransport({
+    pattern: PADRAO,
+    bpm: 120,
+    mode: "play",
+    context: ctx,
+    playNote: (midi, opts) => tocadas.push({ midi, when: opts.when }),
+  });
+  transporte.start();
+  transporte.tick();
+  const antes = tocadas.length;
+  const passoAntes = transporte.getState().step;
+
+  transporte.setBpm(60);
+  ctx.advance(0.5);
+  transporte.tick();
+
+  assert.equal(transporte.getState().bpm, 60);
+  assert.equal(transporte.getState().step, passoAntes);
+  // Nenhum evento antigo é reagendado: só entram os ainda não tocados.
+  const repetidos = tocadas.filter((t) => t.when < 0);
+  assert.equal(repetidos.length, 0);
+  assert.ok(tocadas.length >= antes);
+});
+
+test("no modo espera o transporte para no checkpoint", () => {
+  const ctx = new FakeContext();
+  const transporte = createPatternTransport({
+    pattern: PADRAO,
+    bpm: 120,
+    mode: "wait",
+    context: ctx,
+    playNote: () => {},
+  });
+  transporte.start();
+  ctx.advance(1);
+  transporte.tick();
+  const estado = transporte.getState();
+  assert.equal(estado.status, "paused");
+  assert.ok(estado.pending.length > 0);
+});
+
+test("o toque do aluno sempre soa, mesmo fora do checkpoint", () => {
+  const ctx = new FakeContext();
+  const tocadas = [];
+  const transporte = createPatternTransport({
+    pattern: PADRAO,
+    bpm: 120,
+    mode: "play",
+    context: ctx,
+    playNote: (midi, opts) => tocadas.push({ midi, when: opts.when }),
+  });
+  transporte.start();
+  transporte.pressMidi(72);
+  assert.equal(tocadas.length, 1);
+  assert.equal(tocadas[0].midi, 72);
+  assert.equal(tocadas[0].when, 0);
+});
+
+test("no modo espera a nota certa fecha o checkpoint e o padrão continua", () => {
+  const ctx = new FakeContext();
+  const transporte = createPatternTransport({
+    pattern: PADRAO,
+    bpm: 120,
+    mode: "wait",
+    context: ctx,
+    playNote: () => {},
+  });
+  transporte.start();
+  ctx.advance(1);
+  transporte.tick();
+  assert.equal(transporte.getState().status, "paused");
+  assert.deepEqual(transporte.getState().pending, [48]);
+
+  const r = transporte.pressMidi(48);
+  assert.equal(r.complete, true);
+  assert.equal(transporte.getState().status, "running");
+  assert.equal(transporte.getState().checkpointIndex, 1);
+});
+
+test("nota errada não pune: ela soa e o checkpoint continua esperando", () => {
+  const ctx = new FakeContext();
+  const tocadas = [];
+  const transporte = createPatternTransport({
+    pattern: PADRAO,
+    bpm: 120,
+    mode: "wait",
+    context: ctx,
+    playNote: (midi, opts) => tocadas.push({ midi, when: opts.when }),
+  });
+  transporte.start();
+  ctx.advance(1);
+  transporte.tick();
+
+  const r = transporte.pressMidi(72);
+  assert.equal(r.complete, false);
+  assert.equal(tocadas.at(-1).midi, 72);
+  assert.equal(transporte.getState().status, "paused");
+  assert.deepEqual(transporte.getState().pending, [48]);
+});
+
+test("toque adiantado não conta: o checkpoint continua esperando", () => {
+  const ctx = new FakeContext();
+  const transporte = createPatternTransport({
+    pattern: PADRAO,
+    bpm: 120,
+    mode: "wait",
+    context: ctx,
+    playNote: () => {},
+  });
+  transporte.start();
+  // O aluno toca antes de o transporte chegar no checkpoint: soa, mas não conta.
+  transporte.pressMidi(48);
+
+  ctx.advance(1);
+  transporte.tick();
+
+  assert.equal(transporte.getState().status, "paused");
+  assert.deepEqual(transporte.getState().pending, [48]);
+});

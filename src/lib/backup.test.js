@@ -186,3 +186,44 @@ test("o backup carrega o patternProgress", () => {
   const payload = createBackupPayload(estado);
   assert.equal(payload.data.patternProgress["esc-c-maior"].timesPlayed, 3);
 });
+
+test("backup leva e traz o progresso do jogo", () => {
+  const state = sampleState();
+  state.quiz.xp = 240;
+  state.quiz.unlocked = [
+    "armaduras",
+    "relativas",
+    "quintas",
+    "campos",
+    "qualidades",
+  ];
+  state.quiz.topics.campos.results = [true, true, false];
+
+  const payload = createBackupPayload(state);
+  assert.equal(payload.data.quiz.xp, 240);
+
+  const result = parseBackupFile(JSON.stringify(payload));
+  assert.equal(result.ok, true);
+  assert.equal(result.state.quiz.xp, 240);
+  assert.deepEqual(result.state.quiz.unlocked, state.quiz.unlocked);
+  assert.deepEqual(result.state.quiz.topics.campos.results, [true, true, false]);
+});
+
+test("o backup exporta o patternProgress e o quiz juntos", () => {
+  const estado = sampleState();
+  estado.patternProgress = {
+    "esc-c-maior": { lastStep: 5, timesPlayed: 2, completedAt: null },
+  };
+  estado.quiz.xp = 60;
+
+  const payload = createBackupPayload(estado);
+  assert.equal(payload.data.patternProgress["esc-c-maior"].timesPlayed, 2);
+  assert.equal(payload.data.quiz.xp, 60);
+
+  const result = parseBackupFile(JSON.stringify(payload));
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.state.patternProgress, {
+    "esc-c-maior": { lastStep: 5, timesPlayed: 2, completedAt: null },
+  });
+  assert.equal(result.state.quiz.xp, 60);
+});

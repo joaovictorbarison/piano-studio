@@ -313,7 +313,7 @@ quiz e treino de ouvido.
 | **F3-05** | Ciclo das quintas completo (12 tonalidades) | Concluída |
 | **F3-06** | Campos harmônicos maior e menor | Concluída |
 | **F3-07** | Escalas e acordes no teclado visual | Segue na próxima entrega |
-| **F3-08** | Quiz de teoria com temas, níveis, explicação e desafio diário | Concluída |
+| **F3-08** | Quiz de teoria com temas, níveis, explicação e desafio diário | Base concluída; evolução do jogo entregue em 09/11/2026 |
 | **F3-09** | Treino de ouvido: nota, intervalo, acorde, progressão e ritmo | Segue na próxima entrega |
 | **F3-10** | Ligação entre erro no quiz/ouvido e exercício sugerido | Segue na próxima entrega |
 
@@ -334,6 +334,10 @@ quiz e treino de ouvido.
 ---
 
 ## 8. Fase 4 — Rotinas inteligentes
+
+> **Jogo de teoria (evolução da F3-08) entregue em 09/11/2026.** A trilha de
+> domínio, o desafio diário congelado, a revisão de erros e o cartão no Hoje
+> estão implementados. O escopo abaixo (F4-01 a F4-05) segue como estava.
 
 **Objetivo:** ajudar o aluno a montar a rotina sem depender de conhecimento
 prévio, mantendo o controle nas mãos dele.
@@ -651,10 +655,12 @@ lendo o que já está salvo.
    local, ciclo das quintas, campos harmônicos e quiz estão prontos. O plano
    executado está em
    `docs/superpowers/plans/2026-11-08-fase-3-pratica-e-teoria.md`.
-3. **Próxima entrega:** F3-01 restante (tap tempo, subdivisões, sons e tela
+3. **Jogo de teoria entregue em 09/11/2026** como evolução da F3-08: trilha
+   por assunto, estrelas, XP, desafio do dia, revisão e cartão no Hoje.
+4. **Próxima entrega:** F3-01 restante (tap tempo, subdivisões, sons e tela
    cheia), F3-02, F3-07, F3-09 e F3-10.
-4. Repetir o roteiro manual no Samsung, em 390 px, antes de publicar.
-5. Registrar o que funcionou e o que travou no `docs/DIARIO.md`.
+5. Repetir o roteiro manual no Samsung, em 390 px, antes de publicar.
+6. Registrar o que funcionou e o que travou no `docs/DIARIO.md`.
 
 > **Regra de ouro do plano:** cada fase termina com o app funcionando, testado
 > no celular e com backup íntegro. Se não terminar assim, a fase não acabou.

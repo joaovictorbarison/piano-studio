@@ -228,9 +228,21 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 - F#/Gb alterna a grafia, e o campo harmônico usa a grafia escolhida;
 - campos maior e menor natural, com sete cards de grau romano, cifra, notas e
   qualidade; V e vi (ou III no menor) ganham destaque;
-- quiz com desafio do dia (10 perguntas, semente da data) e quiz livre por
-  tema; feedback imediato com ícone, texto e explicação; resultado com acertos,
-  lista das erradas, **Refazer** e **Voltar**;
+- **jogo de teoria** com lobby que mostra nível, barra de XP, sequência de quiz
+  e total de estrelas (de 25);
+- **desafio do dia** de 10 perguntas mistas, com plano congelado no primeiro
+  clique e bônus de XP uma vez por dia;
+- **trilha de cinco assuntos** (Armações, Relativas, Quintas, Campos e
+  Qualidades), cada um com 5 estrelas, dificuldade em três níveis e cadeado
+  com o requisito por extenso; assunto aberto nunca fecha;
+- **revisão de erros** com fila de até 30 perguntas; acertar remove, errar
+  mantém;
+- **rodada** com barra de progresso, combo de acertos, feedback imediato e
+  explicação;
+- **resultado** com XP ganho, bônus do dia, subida de nível, estrelas que
+  mudaram e lista das erradas;
+- **cartão no Hoje** com nível, XP, estrelas, sequência e estado do desafio,
+  com botão **Jogar** que abre a Teoria na aba Quiz;
 - escalas/acordes no teclado e treino de ouvido ficam para F3-07 e F3-09.
 
 ### 5.3 Aulas

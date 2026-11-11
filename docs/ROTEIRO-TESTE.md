@@ -97,6 +97,21 @@ endereço na rede local, se o Vite indicar um endereço `Network`.
 - [ ] Responder o desafio do dia e conferir explicações.
 - [ ] Testar em 390 px sem rolagem horizontal.
 
+### Fase 4 — jogo de teoria
+
+- [ ] Abrir o cartão “Jogo de teoria” no Hoje e tocar em **Jogar**.
+- [ ] Conferir que a Teoria abre já na aba **Quiz**.
+- [ ] Abrir também por Biblioteca → Teoria → Quiz.
+- [ ] Conferir os cadeados de Campos e Qualidades e o requisito por extenso.
+- [ ] Jogar um assunto básico e conferir combo, feedback e foco no enunciado.
+- [ ] Conferir estrelas, XP e sequência no lobby.
+- [ ] Refazer o desafio do dia e confirmar as mesmas 10 perguntas e o bônus
+  único.
+- [ ] Errar uma rodada, revisar acertando uma e errando outra, e conferir a
+  fila (acertar remove, errar mantém).
+- [ ] Recarregar e conferir XP, estrelas, sequência e revisão.
+- [ ] Navegar por teclado e conferir 390 px sem rolagem horizontal.
+
 ### Responsividade, console e build
 
 - [x] Sem rolagem horizontal em 390, 768 e 844×390.

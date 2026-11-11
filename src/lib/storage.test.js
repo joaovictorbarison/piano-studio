@@ -207,16 +207,59 @@ test("clearState apaga apenas o estado principal", () => {
   assert.equal(storage.raw(CORRUPT_STORAGE_KEY), "cópia");
 });
 
-test("estado da versão 3 migra para a 4 com patternProgress vazio", () => {
+test("estado da versão 3 migra para a 5 com patternProgress vazio e jogo zerado", () => {
   const antigo = { ...createEmptyState(), version: 3 };
   delete antigo.patternProgress;
   const migrado = migrateState(antigo);
-  assert.equal(migrado.version, 4);
+  assert.equal(migrado.version, APP_VERSION);
   assert.deepEqual(migrado.patternProgress, {});
+  assert.equal(migrado.quiz.xp, 0);
 });
 
 test("estado sem patternProgress continua válido", () => {
   const estado = createEmptyState();
   delete estado.patternProgress;
   assert.equal(isValidState(estado), true);
+});
+
+test("loadState migra estado v3 sem quiz nem patternProgress", () => {
+  const storage = createMemoryStorage({
+    [STORAGE_KEY]: JSON.stringify({
+      version: 3,
+      settings: { level: "avancado" },
+      routines: [],
+      sessions: [],
+    }),
+  });
+  const state = loadState(storage);
+  assert.equal(state.version, APP_VERSION);
+  assert.equal(state.quiz.unlocked.length, 5);
+  assert.deepEqual(state.patternProgress, {});
+});
+
+test("loadState traz um estado v4 do jogo para a 5 e cria patternProgress vazio", () => {
+  const estado = { ...createEmptyState(), version: 4 };
+  delete estado.patternProgress;
+  const storage = createMemoryStorage({ [STORAGE_KEY]: JSON.stringify(estado) });
+
+  const state = loadState(storage);
+  assert.equal(state.version, APP_VERSION);
+  assert.deepEqual(state.patternProgress, {});
+  assert.equal(state.quiz.xp, 0);
+});
+
+test("loadState traz um estado v4 de padrão para a 5 e cria o jogo vazio", () => {
+  const estado = { ...createEmptyState(), version: 4 };
+  delete estado.quiz;
+  estado.patternProgress = {
+    "esc-c-maior": { lastStep: 3, timesPlayed: 1, completedAt: null },
+  };
+  const storage = createMemoryStorage({ [STORAGE_KEY]: JSON.stringify(estado) });
+
+  const state = loadState(storage);
+  assert.equal(state.version, APP_VERSION);
+  assert.deepEqual(state.patternProgress, {
+    "esc-c-maior": { lastStep: 3, timesPlayed: 1, completedAt: null },
+  });
+  assert.equal(state.quiz.xp, 0);
 });

@@ -29,11 +29,12 @@ const EASY_THEMES = ["armaduras", "relativas", "quintas"];
 const ALL_THEMES = QUIZ_THEMES.map((theme) => theme.id);
 
 /**
- * Temas que fazem sentido para cada nível.
+ * Temas que fazem sentido no **quiz misto** de cada nível.
  *
  * O nível 1 fica nos três temas que não dependem do campo harmônico; campos e
- * qualidades entram a partir do nível 2. A interface usa esta lista para não
- * oferecer uma escolha que o gerador vai ignorar.
+ * qualidades entram a partir do nível 2. Um tema explícito passado para
+ * `createQuiz` é honrado em qualquer nível; esta lista só limita o sorteio
+ * misto.
  *
  * @param {1|2|3} level
  * @returns {string[]}
@@ -636,7 +637,7 @@ export function createQuiz({
   const keyIds =
     numericLevel === 1 ? EASY_KEY_IDS : CIRCLE_OF_FIFTHS.map((item) => item.id);
   const availableThemes = getAvailableThemes(numericLevel);
-  const fixedTheme = availableThemes.includes(theme) ? theme : null;
+  const fixedTheme = ALL_THEMES.includes(theme) ? theme : null;
   const themes = fixedTheme ? [fixedTheme] : availableThemes;
   const total = Math.max(0, Math.round(Number(count) || 0));
 
@@ -683,4 +684,27 @@ export function createQuiz({
       explanation: built.explanation,
     };
   });
+}
+
+/**
+ * Monta uma rodada a partir de um plano de assuntos.
+ *
+ * Cada entrada vira uma chamada ao gerador com semente própria, então a mesma
+ * semente do dia reproduz exatamente as mesmas perguntas. O plano vazio
+ * devolve uma rodada vazia.
+ *
+ * @param {{ plan?: Array<{ theme: string, level: 1|2|3, count: number }>, seed?: string }} [input]
+ * @returns {object[]}
+ */
+export function createAdaptiveQuiz({ plan = [], seed = "quiz" } = {}) {
+  if (!Array.isArray(plan)) return [];
+
+  return plan.flatMap((entry, index) =>
+    createQuiz({
+      theme: entry.theme,
+      level: entry.level,
+      count: entry.count,
+      seed: `${seed}:${index}:${entry.theme}`,
+    }),
+  );
 }

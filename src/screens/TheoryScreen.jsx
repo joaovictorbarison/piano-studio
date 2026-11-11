@@ -7,6 +7,9 @@
  *
  * A tonalidade escolhida na roda vale para os campos: o aluno seleciona a
  * posição uma vez e estuda as duas faces dela (maior e menor).
+ *
+ * `initialTab` permite abrir a tela já no Quiz, sem perder o estado das abas
+ * que ficam montadas.
  */
 
 import { useRef, useState } from "react";
@@ -42,8 +45,15 @@ function accidentalTypeFor(position, spelling) {
   return spelling === "flat" ? "flat" : "sharp";
 }
 
-export function TheoryScreen({ level, onBack }) {
-  const [tab, setTab] = useState("ciclo");
+export function TheoryScreen({
+  quiz,
+  onQuizChange,
+  initialTab = "ciclo",
+  onBack,
+}) {
+  const [tab, setTab] = useState(() =>
+    TABS.some((entry) => entry.id === initialTab) ? initialTab : "ciclo",
+  );
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [spelling, setSpelling] = useState("sharp");
   const [mode, setMode] = useState("major");
@@ -228,7 +238,7 @@ export function TheoryScreen({ level, onBack }) {
         className="mt-4"
         hidden={tab !== "quiz"}
       >
-        <TheoryQuiz level={level} />
+        <TheoryQuiz quiz={quiz} onQuizChange={onQuizChange} />
       </div>
     </div>
   );

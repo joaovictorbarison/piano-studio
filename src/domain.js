@@ -30,6 +30,7 @@ import {
   clampBpm,
   clampVolume,
 } from "./lib/metronome.js";
+import { createQuizProgress, normalizeQuizProgress } from "./lib/quizProgress.js";
 
 /**
  * Versão do formato dos dados.
@@ -37,7 +38,7 @@ import {
  * Por que isso existe? Porque um dia o formato pode mudar. Guardar a versão
  * permite que uma versão nova do app saiba ler dados antigos sem quebrar.
  */
-export const APP_VERSION = 4;
+export const APP_VERSION = 5;
 
 /** Como uma faixa enviada se comporta em relação ao metrônomo. */
 export const AUDIO_MODES = [
@@ -161,13 +162,14 @@ export const PIECE_STAGES = [
  * Estado completo do app: tudo o que precisa ser salvo.
  *
  * @typedef {Object} AppState
- * @property {number} version             Versão do formato (hoje: 4).
+ * @property {number} version             Versão do formato (hoje: 5).
  * @property {Settings} settings          Configurações.
  * @property {Routine[]} routines         Todas as rotinas.
  * @property {PracticeSession[]} sessions Todas as sessões concluídas.
  * @property {Piece[]} pieces             Repertório pessoal de peças.
  * @property {Record<string, { lastStep: number, timesPlayed: number, completedAt: string|null }>} patternProgress
  *           Até onde o aluno chegou em cada padrão tocável.
+ * @property {Object} quiz                Progresso do jogo de teoria.
  * @property {string} updatedAt           Última gravação em formato ISO.
  */
 
@@ -760,14 +762,17 @@ export function createSettings(input = {}) {
  * @returns {AppState}
  */
 export function createEmptyState() {
+  const settings = createSettings();
+
   return {
     version: APP_VERSION,
-    settings: createSettings(),
+    settings,
     routines: [],
     sessions: [],
     pieces: [],
     audioTracks: [],
     patternProgress: {},
+    quiz: createQuizProgress({ level: settings.level }),
     updatedAt: new Date().toISOString(),
   };
 }
@@ -862,6 +867,23 @@ export function isValidState(value) {
     if (!progressOk) return false;
   }
 
+  // `quiz` é opcional: dados v3 não têm o jogo e continuam válidos.
+  if (value.quiz !== undefined) {
+    const quiz = value.quiz;
+
+    if (!quiz || typeof quiz !== "object" || Array.isArray(quiz)) return false;
+    if (!Number.isFinite(Number(quiz.xp)) || Number(quiz.xp) < 0) return false;
+    if (!Array.isArray(quiz.days)) return false;
+    if (!Array.isArray(quiz.unlocked)) return false;
+    if (!Array.isArray(quiz.review)) return false;
+    if (!quiz.topics || typeof quiz.topics !== "object" || Array.isArray(quiz.topics)) {
+      return false;
+    }
+    if (!quiz.daily || typeof quiz.daily !== "object" || Array.isArray(quiz.daily)) {
+      return false;
+    }
+  }
+
   const routinesOk = value.routines.every((routine) => {
     if (!routine || typeof routine !== "object") return false;
     if (typeof routine.id !== "string" || typeof routine.title !== "string") return false;
@@ -948,9 +970,11 @@ function normalizePatternProgress(value) {
  * @returns {AppState}
  */
 export function normalizeState(state) {
+  const settings = createSettings(state.settings ?? {});
+
   return {
     version: APP_VERSION,
-    settings: createSettings(state.settings ?? {}),
+    settings,
     routines: (state.routines ?? []).map((routine) => createRoutine(routine)),
     sessions: (state.sessions ?? []).map((session) => createPracticeSession(session)),
     pieces: (state.pieces ?? []).map((piece) => createPiece(piece)),
@@ -958,6 +982,7 @@ export function normalizeState(state) {
       .map(normalizeAudioTrack)
       .filter(Boolean),
     patternProgress: normalizePatternProgress(state.patternProgress),
+    quiz: normalizeQuizProgress(state.quiz, { level: settings.level }),
     updatedAt: state.updatedAt || new Date().toISOString(),
   };
 }

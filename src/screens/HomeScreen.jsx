@@ -21,6 +21,7 @@ import {
   PageHeader,
   WeeklyChart,
 } from "../components/ui.jsx";
+import { QuizIdentity } from "../components/quiz/QuizIdentity.jsx";
 import {
   calculateStreak,
   formatMinutes,
@@ -28,7 +29,8 @@ import {
   getTotalMinutes,
   getWeekData,
 } from "../lib/stats.js";
-import { calculateRoutineMinutes } from "../domain.js";
+import { DAILY_QUESTIONS, totalStars } from "../lib/quizProgress.js";
+import { calculateRoutineMinutes, toDateKey } from "../domain.js";
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -57,7 +59,13 @@ function formatSessionDate(dateKey) {
   }).format(date);
 }
 
-export function HomeScreen({ state, onStartRoutine, onNavigate, onOpenSession }) {
+export function HomeScreen({
+  state,
+  onStartRoutine,
+  onNavigate,
+  onOpenSession,
+  onOpenQuiz,
+}) {
   const name = state.settings.userName || "pianista";
   const routines = state.routines.filter((routine) => !routine.archived);
   const suggested = routines[0] ?? null;
@@ -67,6 +75,9 @@ export function HomeScreen({ state, onStartRoutine, onNavigate, onOpenSession })
   const totalMinutes = getTotalMinutes(sessions);
   const streak = calculateStreak(sessions);
   const lastSession = getLastSession(sessions);
+  const todayKey = toDateKey();
+  const dailyDone =
+    state.quiz?.daily?.date === todayKey && state.quiz?.daily?.score !== null;
 
   return (
     <div>
@@ -117,6 +128,41 @@ export function HomeScreen({ state, onStartRoutine, onNavigate, onOpenSession })
           </div>
         </Card>
       </div>
+
+      <Card className="mt-4">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-400/80">
+              Jogo de teoria
+            </p>
+            <h2 className="mt-1 text-base font-bold text-slate-100">
+              Continue sua trilha
+            </h2>
+          </div>
+          <Badge tone="amber">
+            {totalStars(state.quiz)} de 25 estrelas
+          </Badge>
+        </div>
+
+        <QuizIdentity
+          quiz={state.quiz}
+          todayKey={todayKey}
+          compact
+          showStars={false}
+          className="mt-3"
+        />
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="text-xs leading-relaxed text-slate-400">
+            {dailyDone
+              ? `Desafio do dia: ${state.quiz.daily.score} de ${DAILY_QUESTIONS}`
+              : "Desafio do dia disponível"}
+          </p>
+          <Button className="shrink-0" onClick={onOpenQuiz}>
+            Jogar
+          </Button>
+        </div>
+      </Card>
 
       <Card className="mt-4">
         <div className="mb-4 flex items-center justify-between gap-3">

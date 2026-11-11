@@ -153,7 +153,10 @@ export function clearState(storage = getDefaultStorage()) {
  *
  * Versão 2 → 3: cria `audioTracks` e os campos novos do metrônomo.
  *
- * Versão 3 → 4: cria `patternProgress`, o progresso de cada padrão tocável.
+ * Versão 3 → 5: cria `quiz` (progresso do jogo de teoria) e
+ * `patternProgress` (progresso de cada padrão tocável). Os dois formatos
+ * vieram de ramificações diferentes sobre a versão 3 e, juntos, formam a
+ * versão 5.
  *
  * `normalizeState` preenche os campos que faltarem sem apagar o que já existe.
  * Por isso os dados antigos do usuário continuam funcionando.
@@ -167,6 +170,7 @@ export function migrateState(state) {
     pieces: state.pieces ?? [],
     audioTracks: state.audioTracks ?? [],
     patternProgress: state.patternProgress ?? {},
+    quiz: state.quiz,
   });
 }
 

@@ -15,10 +15,14 @@ import {
   Sparkles,
 } from "lucide-react";
 
-import { Card } from "../ui.jsx";
+import { Badge, Button, Card } from "../ui.jsx";
 import { classNames } from "../../lib/classNames.js";
 import { QUIZ_THEMES } from "../../lib/quiz.js";
-import { difficultyForStars, starsForTopic } from "../../lib/quizProgress.js";
+import {
+  DAILY_QUESTIONS,
+  difficultyForStars,
+  starsForTopic,
+} from "../../lib/quizProgress.js";
 import { QuizIdentity } from "./QuizIdentity.jsx";
 import { QuizStars } from "./QuizStars.jsx";
 
@@ -38,7 +42,10 @@ const REQUIREMENTS = {
   qualidades: "Abra com 10 respostas e 2 estrelas em Campos.",
 };
 
-export function QuizLobby({ quiz, todayKey, onStartTopic }) {
+export function QuizLobby({ quiz, todayKey, onStartDaily, onStartTopic }) {
+  const dailyDone =
+    quiz?.daily?.date === todayKey && quiz?.daily?.score !== null;
+
   return (
     <div className="space-y-3">
       <Card>
@@ -49,6 +56,31 @@ export function QuizLobby({ quiz, todayKey, onStartTopic }) {
           Sua trilha de domínio
         </h2>
         <QuizIdentity quiz={quiz} todayKey={todayKey} className="mt-3" />
+      </Card>
+
+      <Card>
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-400/80">
+              Desafio do dia
+            </p>
+            <h2 className="mt-1 text-base font-bold text-slate-100">
+              Dez perguntas para hoje
+            </h2>
+          </div>
+          {dailyDone && (
+            <Badge tone="green">
+              {quiz.daily.score} de {DAILY_QUESTIONS}
+            </Badge>
+          )}
+        </div>
+        <p className="mt-1 text-xs leading-relaxed text-slate-400">
+          Dez perguntas misturando os assuntos abertos. Usa a data de hoje como
+          semente.
+        </p>
+        <Button className="mt-3 w-full sm:w-auto" onClick={onStartDaily}>
+          {dailyDone ? "Refazer desafio do dia" : "Começar desafio do dia"}
+        </Button>
       </Card>
 
       <div role="group" aria-label="Trilha de assuntos" className="space-y-2">

@@ -12,10 +12,11 @@
 import { useRef, useState } from "react";
 
 import { toDateKey } from "../domain.js";
-import { QUIZ_THEMES, createQuiz } from "../lib/quiz.js";
+import { QUIZ_THEMES, createAdaptiveQuiz, createQuiz } from "../lib/quiz.js";
 import {
   applyQuizResult,
   difficultyForStars,
+  ensureDailyPlan,
   starsForTopic,
 } from "../lib/quizProgress.js";
 import { QuizLobby } from "./quiz/QuizLobby.jsx";
@@ -53,6 +54,37 @@ export function TheoryQuiz({ quiz, onQuizChange, todayKey = toDateKey() }) {
       theme: themeId,
       level,
       seed,
+      questions,
+      answers: Array(questions.length).fill(null),
+      index: 0,
+      selected: null,
+    });
+  }
+
+  /**
+   * Começa (ou recomeça) o desafio do dia.
+   *
+   * O plano é congelado no primeiro clique do dia; refazer usa o mesmo plano e
+   * a mesma semente, então as perguntas voltam iguais.
+   */
+  function startDaily() {
+    const prepared = ensureDailyPlan(quiz, todayKey);
+    if (prepared !== quiz) onQuizChange(prepared);
+
+    const questions = createAdaptiveQuiz({
+      plan: prepared.daily.plan,
+      seed: todayKey,
+    });
+    if (questions.length === 0) return;
+
+    finishingRef.current = false;
+    setResult(null);
+    setRun({
+      mode: "daily",
+      title: "Desafio do dia",
+      theme: null,
+      level: null,
+      seed: todayKey,
       questions,
       answers: Array(questions.length).fill(null),
       index: 0,
@@ -112,6 +144,11 @@ export function TheoryQuiz({ quiz, onQuizChange, todayKey = toDateKey() }) {
     const previous = result?.run;
     if (!previous) return;
 
+    if (previous.mode === "daily") {
+      startDaily();
+      return;
+    }
+
     const questions = createQuiz({
       theme: previous.theme,
       level: previous.level,
@@ -162,6 +199,11 @@ export function TheoryQuiz({ quiz, onQuizChange, todayKey = toDateKey() }) {
   }
 
   return (
-    <QuizLobby quiz={quiz} todayKey={todayKey} onStartTopic={startTopic} />
+    <QuizLobby
+      quiz={quiz}
+      todayKey={todayKey}
+      onStartDaily={startDaily}
+      onStartTopic={startTopic}
+    />
   );
 }

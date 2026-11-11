@@ -83,6 +83,7 @@ test("createPracticeSession guarda o tempo por exercício", () => {
     seconds: 240,
     completed: true,
     pieceIds: [],
+    patternId: null,
   });
   assert.equal(session.items[1].completed, false);
   // Item sem nome é descartado; item sem tempo vira 0, nunca negativo.
@@ -192,7 +193,7 @@ test("getSessionItems lê o formato novo", () => {
   });
 
   assert.deepEqual(getSessionItems(session), [
-    { name: "Escala", seconds: 120, completed: true, pieceIds: [] },
+    { name: "Escala", seconds: 120, completed: true, pieceIds: [], patternId: null },
   ]);
 });
 
@@ -204,8 +205,8 @@ test("getSessionItems usa completedItems quando a sessão é antiga", () => {
   };
 
   assert.deepEqual(getSessionItems(session), [
-    { name: "Improviso", seconds: null, completed: true, pieceIds: [] },
-    { name: "Intervalos", seconds: null, completed: true, pieceIds: [] },
+    { name: "Improviso", seconds: null, completed: true, pieceIds: [], patternId: null },
+    { name: "Intervalos", seconds: null, completed: true, pieceIds: [], patternId: null },
   ]);
 });
 
@@ -509,7 +510,7 @@ test("isValidState recusa peças malformadas", () => {
 });
 
 test("estado v3 cria e normaliza metadados de faixa de áudio", () => {
-  assert.equal(APP_VERSION, 3);
+  assert.equal(APP_VERSION, 4);
 
   const track = createAudioTrack({
     name: "  Playback do ensaio  ",
@@ -527,7 +528,7 @@ test("estado v3 cria e normaliza metadados de faixa de áudio", () => {
 
   const state = createEmptyState();
   assert.deepEqual(state.audioTracks, []);
-  assert.equal(state.version, 3);
+  assert.equal(state.version, 4);
 
   // Nome vazio não pode fazer a criação devolver `null`.
   assert.equal(
@@ -545,7 +546,7 @@ test("normalizeState migra v2 sem audioTracks e preserva a faixa", () => {
     pieces: [],
   });
   assert.deepEqual(migrated.audioTracks, []);
-  assert.equal(migrated.version, 3);
+  assert.equal(migrated.version, 4);
 
   const withTrack = normalizeState({
     version: 2,
@@ -625,4 +626,27 @@ test("normalizeMetronome guarda o acompanhamento e a contagem", () => {
   });
   assert.equal(legacy.metronome.grooveId, null);
   assert.equal(legacy.metronome.countInBars, 0);
+});
+
+test("createRoutineItem guarda o patternId quando informado", () => {
+  const item = createRoutineItem({ name: "Escala", patternId: "esc-c-maior" });
+  assert.equal(item.patternId, "esc-c-maior");
+  assert.equal(createRoutineItem({ name: "Escala" }).patternId, null);
+});
+
+test("duplicateRoutine preserva o patternId do item", () => {
+  const rotina = createRoutine({
+    title: "Teste",
+    items: [{ name: "Escala", minutes: 5, patternId: "esc-c-maior" }],
+  });
+  const copia = duplicateRoutine(rotina);
+  assert.equal(copia.items[0].patternId, "esc-c-maior");
+});
+
+test("getSessionItems devolve o patternId do item", () => {
+  const sessao = createPracticeSession({
+    items: [{ name: "Escala", seconds: 120, patternId: "esc-c-maior" }],
+  });
+  assert.equal(getSessionItems(sessao)[0].patternId, "esc-c-maior");
+  assert.equal(getSessionItems(createPracticeSession({ items: [{ name: "X", seconds: 5 }] }))[0].patternId, null);
 });

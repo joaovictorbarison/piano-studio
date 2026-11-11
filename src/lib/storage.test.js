@@ -6,12 +6,14 @@ import {
   createEmptyState,
   createPracticeSession,
   createRoutine,
+  isValidState,
 } from "../domain.js";
 import {
   CORRUPT_STORAGE_KEY,
   STORAGE_KEY,
   clearState,
   loadState,
+  migrateState,
   saveState,
 } from "./storage.js";
 
@@ -203,4 +205,18 @@ test("clearState apaga apenas o estado principal", () => {
   assert.equal(cleared, true);
   assert.equal(storage.has(STORAGE_KEY), false);
   assert.equal(storage.raw(CORRUPT_STORAGE_KEY), "cópia");
+});
+
+test("estado da versão 3 migra para a 4 com patternProgress vazio", () => {
+  const antigo = { ...createEmptyState(), version: 3 };
+  delete antigo.patternProgress;
+  const migrado = migrateState(antigo);
+  assert.equal(migrado.version, 4);
+  assert.deepEqual(migrado.patternProgress, {});
+});
+
+test("estado sem patternProgress continua válido", () => {
+  const estado = createEmptyState();
+  delete estado.patternProgress;
+  assert.equal(isValidState(estado), true);
 });

@@ -50,7 +50,7 @@ test("createBackupPayload inclui rotinas, sessões e configurações", () => {
   assert.equal(payload.data.routines.length, 1);
   assert.equal(payload.data.sessions.length, 1);
   assert.deepEqual(payload.data.sessions[0].items, [
-    { name: "Escala", seconds: 600, completed: true, pieceIds: [] },
+    { name: "Escala", seconds: 600, completed: true, pieceIds: [], patternId: null },
   ]);
 });
 
@@ -178,4 +178,11 @@ test("backup inclui metadados de áudio e informa a contagem", () => {
 
   const parsed = parseBackupFile(JSON.stringify(payload));
   assert.equal(parsed.audioTracks, 1);
+});
+
+test("o backup carrega o patternProgress", () => {
+  const estado = createEmptyState();
+  estado.patternProgress = { "esc-c-maior": { lastStep: 12, timesPlayed: 3, completedAt: null } };
+  const payload = createBackupPayload(estado);
+  assert.equal(payload.data.patternProgress["esc-c-maior"].timesPlayed, 3);
 });

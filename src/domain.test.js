@@ -509,7 +509,7 @@ test("isValidState recusa peças malformadas", () => {
 });
 
 test("estado v3 cria e normaliza metadados de faixa de áudio", () => {
-  assert.equal(APP_VERSION, 3);
+  assert.equal(APP_VERSION, 4);
 
   const track = createAudioTrack({
     name: "  Playback do ensaio  ",
@@ -527,7 +527,7 @@ test("estado v3 cria e normaliza metadados de faixa de áudio", () => {
 
   const state = createEmptyState();
   assert.deepEqual(state.audioTracks, []);
-  assert.equal(state.version, 3);
+  assert.equal(state.version, 4);
 
   // Nome vazio não pode fazer a criação devolver `null`.
   assert.equal(
@@ -545,7 +545,7 @@ test("normalizeState migra v2 sem audioTracks e preserva a faixa", () => {
     pieces: [],
   });
   assert.deepEqual(migrated.audioTracks, []);
-  assert.equal(migrated.version, 3);
+  assert.equal(migrated.version, 4);
 
   const withTrack = normalizeState({
     version: 2,
@@ -625,4 +625,66 @@ test("normalizeMetronome guarda o acompanhamento e a contagem", () => {
   });
   assert.equal(legacy.metronome.grooveId, null);
   assert.equal(legacy.metronome.countInBars, 0);
+});
+
+test("createEmptyState começa na versão 4 e com o jogo zerado", () => {
+  const state = createEmptyState();
+  assert.equal(state.version, 4);
+  assert.equal(state.quiz.xp, 0);
+  assert.deepEqual(state.quiz.unlocked, ["armaduras", "relativas", "quintas"]);
+  assert.equal(Object.keys(state.quiz.topics).length, 5);
+  assert.deepEqual(state.quiz.daily, {
+    date: null,
+    plan: [],
+    score: null,
+    bonusGiven: false,
+  });
+});
+
+test("normalizeState cria o jogo conforme o nível do estado antigo", () => {
+  const advanced = normalizeState({
+    version: 3,
+    settings: { level: "avancado" },
+    routines: [],
+    sessions: [],
+  });
+  assert.equal(advanced.quiz.unlocked.length, 5);
+
+  const starter = normalizeState({
+    version: 3,
+    settings: { level: "iniciante" },
+    routines: [],
+    sessions: [],
+  });
+  assert.deepEqual(starter.quiz.unlocked, [
+    "armaduras",
+    "relativas",
+    "quintas",
+  ]);
+});
+
+test("normalizeState preserva o progresso do jogo existente", () => {
+  const state = createEmptyState();
+  state.quiz.xp = 150;
+  state.quiz.topics.armaduras.results = [true, true, false];
+  state.quiz.unlocked = ["armaduras", "relativas", "quintas", "campos"];
+
+  const normalized = normalizeState({ ...state, version: 3 });
+  assert.equal(normalized.quiz.xp, 150);
+  assert.deepEqual(normalized.quiz.topics.armaduras.results, [
+    true,
+    true,
+    false,
+  ]);
+  assert.deepEqual(normalized.quiz.unlocked, state.quiz.unlocked);
+});
+
+test("isValidState aceita quiz opcional e recusa quiz malformado", () => {
+  const state = createEmptyState();
+  assert.equal(isValidState({ ...state, quiz: undefined }), true);
+  assert.equal(isValidState({ ...state, quiz: { xp: "muitos" } }), false);
+  assert.equal(
+    isValidState({ ...state, quiz: { ...state.quiz, days: "hoje" } }),
+    false,
+  );
 });

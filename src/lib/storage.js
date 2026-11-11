@@ -153,6 +153,8 @@ export function clearState(storage = getDefaultStorage()) {
  *
  * Versão 2 → 3: cria `audioTracks` e os campos novos do metrônomo.
  *
+ * Versão 3 → 4: cria `quiz`, o progresso do jogo de teoria.
+ *
  * `normalizeState` preenche os campos que faltarem sem apagar o que já existe.
  * Por isso os dados antigos do usuário continuam funcionando.
  *

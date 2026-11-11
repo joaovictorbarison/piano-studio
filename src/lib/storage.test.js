@@ -204,3 +204,17 @@ test("clearState apaga apenas o estado principal", () => {
   assert.equal(storage.has(STORAGE_KEY), false);
   assert.equal(storage.raw(CORRUPT_STORAGE_KEY), "cópia");
 });
+
+test("loadState migra estado v3 sem quiz", () => {
+  const storage = createMemoryStorage({
+    [STORAGE_KEY]: JSON.stringify({
+      version: 3,
+      settings: { level: "avancado" },
+      routines: [],
+      sessions: [],
+    }),
+  });
+  const state = loadState(storage);
+  assert.equal(state.version, APP_VERSION);
+  assert.equal(state.quiz.unlocked.length, 5);
+});

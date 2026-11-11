@@ -442,6 +442,45 @@ F3-02, F3-07, F3-09 e F3-10.
 
 ---
 
+## Fase 4 — jogo de teoria (09–10/11/2026)
+
+**O que mudou:** o quiz de teoria virou um jogo com progresso: cinco assuntos
+(Armações → Relativas → Quintas → Campos → Qualidades), estrelas por domínio,
+XP cosmético, sequência de dias, desafio do dia, revisão de erros e um cartão
+no Hoje.
+
+**Decisões:**
+
+1. O domínio é por assunto e as estrelas são **derivadas** dos últimos 10
+   resultados: não existe campo “estrelas” para ficar desatualizado.
+2. A dificuldade vem das estrelas (0–1★ nível 1; 2–3★ nível 2; 4–5★ nível 3),
+   e o gerador aceita tema explícito em qualquer nível.
+3. XP é cosmético: não abre assunto nem muda pergunta; serve para mostrar
+   evolução e comemorar a subida de nível.
+4. Campos e Qualidades abrem com 10 respostas e 2★ nos assuntos anteriores.
+   Depois de abertos, nunca fecham.
+5. O desafio do dia congela o plano no primeiro clique; refazer usa a mesma
+   semente e as mesmas 10 perguntas, e o bônus de 50 XP só sai uma vez.
+6. Erradas entram numa fila de revisão (máx. 30, sem repetir enunciado).
+   Acertar remove; errar mantém. Revisão conta como domínio e não cria
+   entradas novas.
+7. O estado ganhou `quiz` na versão 4, com migração e backup; áudio continua
+   só com metadados no JSON.
+
+**O que aprendi:** derivar estrelas, nível e sequência do histórico evita
+estado duplicado e bugs de sincronização. A migração v3 → v4 mostrou que
+`normalizeState` é o lugar certo para preencher campos novos, e que validar
+`quiz` de leve no `isValidState` protege o carregamento sem engessar o formato.
+
+**Como isso aparece no app:** o Hoje mostra o cartão “Jogo de teoria” com
+nível, XP, estrelas, sequência e o desafio do dia. A Teoria abre na aba Quiz,
+com o lobby da trilha, a revisão e o resultado da rodada.
+
+**Próximo passo:** F3-01 restante (tap tempo, subdivisões, sons e tela cheia),
+F3-02, F3-07, F3-09 e F3-10.
+
+---
+
 ## Resumo dos conceitos por sprint
 
 | Sprint | Conceitos principais |
@@ -453,6 +492,7 @@ F3-02, F3-07, F3-09 e F3-10.
 | 5 | Web Audio API, `Blob`, importação validada, responsividade, toast, Git, lint, build |
 | 6 | Migração de dados, catálogo somente leitura, IndexedDB, `Promise`/transação, licenças, vínculo por `id` |
 | 7 | Web Audio agendado, amostras CC0, `playbackRate` + `preservesPitch`, IndexedDB compartilhado, PRNG semeado, enarmonia, acessibilidade de roda e quiz |
+| 8 | Estado derivado (estrelas, nível, sequência), migração v3 → v4, plano diário congelado, fila de revisão, acessibilidade de jogo |
 
 ---
 

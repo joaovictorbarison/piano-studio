@@ -42,9 +42,16 @@ const REQUIREMENTS = {
   qualidades: "Abra com 10 respostas e 2 estrelas em Campos.",
 };
 
-export function QuizLobby({ quiz, todayKey, onStartDaily, onStartTopic }) {
+export function QuizLobby({
+  quiz,
+  todayKey,
+  onStartDaily,
+  onStartReview,
+  onStartTopic,
+}) {
   const dailyDone =
     quiz?.daily?.date === todayKey && quiz?.daily?.score !== null;
+  const reviewCount = quiz?.review?.length ?? 0;
 
   return (
     <div className="space-y-3">
@@ -81,6 +88,43 @@ export function QuizLobby({ quiz, todayKey, onStartDaily, onStartTopic }) {
         <Button className="mt-3 w-full sm:w-auto" onClick={onStartDaily}>
           {dailyDone ? "Refazer desafio do dia" : "Começar desafio do dia"}
         </Button>
+      </Card>
+
+      <Card padding="p-4">
+        {reviewCount > 0 ? (
+          <>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-400/80">
+                  Revisar erros
+                </p>
+                <h2 className="mt-1 text-sm font-bold text-slate-100">
+                  {reviewCount} pergunta(s) na fila
+                </h2>
+              </div>
+              <Badge tone="amber">{reviewCount}</Badge>
+            </div>
+            <p className="mt-1 text-xs leading-relaxed text-slate-400">
+              As perguntas que você errou voltam aqui até você acertar.
+            </p>
+            <Button
+              variant="secondary"
+              className="mt-3 w-full sm:w-auto"
+              onClick={onStartReview}
+            >
+              Revisar erros
+            </Button>
+          </>
+        ) : (
+          <>
+            <h2 className="text-sm font-bold text-slate-300">
+              Nenhum erro na fila
+            </h2>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">
+              As perguntas que você errar aparecem aqui.
+            </p>
+          </>
+        )}
       </Card>
 
       <div role="group" aria-label="Trilha de assuntos" className="space-y-2">

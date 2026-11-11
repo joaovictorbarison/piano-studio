@@ -92,6 +92,33 @@ export function TheoryQuiz({ quiz, onQuizChange, todayKey = toDateKey() }) {
     });
   }
 
+  /**
+   * Começa uma rodada de revisão com as perguntas erradas mais antigas.
+   *
+   * Acertar remove a pergunta da fila; errar mantém. A revisão conta como
+   * domínio e XP, mas nunca cria entradas novas.
+   */
+  function startReview() {
+    const questions = quiz.review
+      .slice(0, TOTAL_QUESTIONS)
+      .map((question) => ({ ...question }));
+    if (questions.length === 0) return;
+
+    finishingRef.current = false;
+    setResult(null);
+    setRun({
+      mode: "review",
+      title: "Revisão de erros",
+      theme: null,
+      level: null,
+      seed: null,
+      questions,
+      answers: Array(questions.length).fill(null),
+      index: 0,
+      selected: null,
+    });
+  }
+
   function choose(optionIndex) {
     setRun((previous) => {
       if (!previous || previous.selected !== null) return previous;
@@ -149,6 +176,11 @@ export function TheoryQuiz({ quiz, onQuizChange, todayKey = toDateKey() }) {
       return;
     }
 
+    if (previous.mode === "review") {
+      startReview();
+      return;
+    }
+
     const questions = createQuiz({
       theme: previous.theme,
       level: previous.level,
@@ -180,6 +212,9 @@ export function TheoryQuiz({ quiz, onQuizChange, todayKey = toDateKey() }) {
         summary={result}
         onReplay={playAgain}
         onBack={backToLobby}
+        onReview={
+          result.quiz.review.length > 0 ? startReview : undefined
+        }
       />
     );
   }
@@ -203,6 +238,7 @@ export function TheoryQuiz({ quiz, onQuizChange, todayKey = toDateKey() }) {
       quiz={quiz}
       todayKey={todayKey}
       onStartDaily={startDaily}
+      onStartReview={startReview}
       onStartTopic={startTopic}
     />
   );

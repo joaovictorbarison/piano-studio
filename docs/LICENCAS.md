@@ -65,6 +65,16 @@ Todos são orientações originais do catálogo interno:
 | `lei-primeira-vista` | Leitura à primeira vista |
 | `rep-trecho` | Trecho da música em estudo |
 
+## Conteúdo de referência
+
+| Conteúdo | Tipo | Fonte | Licença | Data |
+|---|---|---|---|---|
+| Acordes, fórmulas, símbolos, progressões e técnicas | Referência para texto próprio | pianochord.org | Uso educacional não-comercial com atribuição | 10/11/2026 |
+
+O conteúdo do pianochord.org foi usado **apenas como referência**: o texto foi
+escrito do zero, em português, e nenhum diagrama, áudio ou trecho literal foi
+copiado. Cada lição e cada dado de referência registra a fonte.
+
 ## Regras
 
 1. **Obra protegida não entra como partitura ou áudio.** Nada de melodia,

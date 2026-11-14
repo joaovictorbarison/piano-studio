@@ -68,6 +68,78 @@ function buildKeys(startMidi, octaves) {
   return { whiteKeys, blackKeys };
 }
 
+/**
+ * A geometria horizontal do teclado.
+ *
+ * Uma tecla preta fica **sobre a fronteira** entre duas brancas: ela é
+ * centrada nessa fronteira e invade metade de cada uma.
+ *
+ * Só que nem toda nota preta tem branca dos dois lados. Quando o
+ * intervalo começa (ou termina) numa nota preta, essa nota não tem
+ * vizinha de um dos lados — e ela **encosta na borda** do teclado, em vez
+ * de ficar centrada numa fronteira que não existe (metade dela ficaria
+ * fora do container) ou em cima da branca vizinha.
+ *
+ * Para caber, a fileira de brancas abre um **vão do tamanho da preta** na
+ * borda correspondente: a preta fica em cima do vão, sem cobrir nenhuma
+ * branca.
+ *
+ * @param {number[]} whiteKeys As alturas brancas, na ordem.
+ * @param {Array<{ midi: number, whitesBefore: number }>} blackKeys As pretas, na ordem.
+ * @returns {{
+ *   larguraPreta: number,
+ *   recuoEsquerdo: number,
+ *   recuoDireito: number,
+ *   posicaoPreta: (whitesBefore: number) => string,
+ * }}
+ */
+function geometriaDoTeclado(whiteKeys, blackKeys) {
+  const totalBrancas = whiteKeys.length;
+
+  // A preta é 60% da branca, e a branca é a cota do teclado dividida pelo
+  // número de brancas.
+  const larguraPreta =
+    totalBrancas > 0 ? (BLACK_KEY_WIDTH_RATIO / totalBrancas) * 100 : 0;
+
+  // A primeira preta não tem branca antes dela quando `whitesBefore` é
+  // zero: o intervalo começa nela. A última não tem branca depois quando
+  // `whitesBefore` é o total: o intervalo termina nela.
+  const primeiraPreta = blackKeys[0];
+  const ultimaPreta = blackKeys[blackKeys.length - 1];
+
+  const recuoEsquerdo = primeiraPreta?.whitesBefore === 0 ? larguraPreta : 0;
+  const recuoDireito =
+    ultimaPreta?.whitesBefore === totalBrancas ? larguraPreta : 0;
+
+  // A largura de cada branca: o que sobra depois dos vãos das bordas,
+  // dividido entre as brancas.
+  const larguraBranca =
+    totalBrancas > 0 ? (100 - recuoEsquerdo - recuoDireito) / totalBrancas : 0;
+
+  /**
+   * A posição horizontal de uma nota preta, em `left` de CSS.
+   *
+   * @param {number} whitesBefore Quantas brancas vêm antes dela.
+   * @returns {string}
+   */
+  function posicaoPreta(whitesBefore) {
+    // Borda esquerda: encostada no começo do teclado.
+    if (whitesBefore === 0) return "0%";
+
+    // Borda direita: encostada no fim do teclado.
+    if (whitesBefore === totalBrancas) {
+      return `calc(100% - ${larguraPreta}%)`;
+    }
+
+    // Caso normal: centrada na fronteira entre duas brancas.
+    const fronteira = recuoEsquerdo + whitesBefore * larguraBranca;
+
+    return `calc(${fronteira}% - ${larguraPreta / 2}%)`;
+  }
+
+  return { larguraPreta, recuoEsquerdo, recuoDireito, posicaoPreta };
+}
+
 export function PianoKeyboard({
   startMidi = 48,
   octaves = 2,
@@ -82,6 +154,8 @@ export function PianoKeyboard({
   const [active, setActive] = useState([]);
 
   const { whiteKeys, blackKeys } = buildKeys(startMidi, octaves);
+  const { larguraPreta, recuoEsquerdo, recuoDireito, posicaoPreta } =
+    geometriaDoTeclado(whiteKeys, blackKeys);
 
   /**
    * Aperta a tecla.
@@ -176,59 +250,71 @@ export function PianoKeyboard({
       role="group"
       aria-label="Teclado virtual"
       className={classNames(
-        "relative flex w-full touch-none select-none overflow-hidden rounded-xl border border-slate-700 bg-slate-950",
+        "relative w-full touch-none select-none overflow-hidden rounded-xl border border-slate-700 bg-slate-950",
         className,
       )}
     >
-      {whiteKeys.map((midi) => {
-        const { ligada, pendente, eventos } = tecla(midi);
+      {/* A fileira de brancas abre um vão nas bordas quando o intervalo
+          começa ou termina numa nota preta: a preta encosta na borda do
+          teclado, sem cobrir nenhuma branca. */}
+      <div
+        className="relative flex w-full"
+        style={{
+          paddingLeft: `${recuoEsquerdo}%`,
+          paddingRight: `${recuoDireito}%`,
+        }}
+      >
+        {whiteKeys.map((midi) => {
+          const { ligada, pendente, eventos } = tecla(midi);
 
-        return (
-          <button
-            key={midi}
-            type="button"
-            role="button"
-            aria-label={noteName(midi)}
-            aria-pressed={ligada}
-            {...eventos}
-            className={classNames(
-              "flex min-h-24 flex-1 flex-col items-center justify-end border-r border-slate-400 pb-1 text-[9px] font-bold leading-none transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400",
-              ligada
-                ? "bg-amber-400 text-slate-950"
-                : "bg-slate-100 text-slate-500 hover:bg-slate-200",
-              pendente && "ring-2 ring-inset ring-amber-300",
-            )}
-          >
-            {noteName(midi)}
-          </button>
-        );
-      })}
+          return (
+            <button
+              key={midi}
+              type="button"
+              role="button"
+              aria-label={noteName(midi)}
+              aria-pressed={ligada}
+              {...eventos}
+              className={classNames(
+                "flex min-h-24 flex-1 flex-col items-center justify-end border-r border-slate-400 pb-1 text-[9px] font-bold leading-none transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400",
+                ligada
+                  ? "bg-amber-400 text-slate-950"
+                  : "bg-slate-100 text-slate-500 hover:bg-slate-200",
+                pendente && "ring-2 ring-inset ring-amber-300",
+              )}
+            >
+              {noteName(midi)}
+            </button>
+          );
+        })}
 
-      {blackKeys.map(({ midi, whitesBefore }) => {
-        const { ligada, pendente, eventos } = tecla(midi);
+        {blackKeys.map(({ midi, whitesBefore }) => {
+          const { ligada, pendente, eventos } = tecla(midi);
 
-        return (
-          <button
-            key={midi}
-            type="button"
-            role="button"
-            aria-label={noteName(midi)}
-            aria-pressed={ligada}
-            {...eventos}
-            style={{
-              // A nota preta fica no meio da fronteira entre duas brancas.
-              left: `${(whitesBefore / whiteKeys.length) * 100}%`,
-              width: `${(BLACK_KEY_WIDTH_RATIO / whiteKeys.length) * 100}%`,
-              height: `${BLACK_KEY_HEIGHT_RATIO * 100}%`,
-            }}
-            className={classNames(
-              "absolute top-0 z-10 -translate-x-1/2 rounded-b-md border border-slate-800 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400",
-              ligada ? "bg-amber-400" : "bg-slate-900 hover:bg-slate-800",
-              pendente && "ring-2 ring-inset ring-amber-300",
-            )}
-          />
-        );
-      })}
+          return (
+            <button
+              key={midi}
+              type="button"
+              role="button"
+              aria-label={noteName(midi)}
+              aria-pressed={ligada}
+              {...eventos}
+              style={{
+                // A preta fica sobre a fronteira entre duas brancas — ou
+                // encostada na borda, quando é a primeira ou a última.
+                left: posicaoPreta(whitesBefore),
+                width: `${larguraPreta}%`,
+                height: `${BLACK_KEY_HEIGHT_RATIO * 100}%`,
+              }}
+              className={classNames(
+                "absolute top-0 z-10 rounded-b-md border border-slate-800 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400",
+                ligada ? "bg-amber-400" : "bg-slate-900 hover:bg-slate-800",
+                pendente && "ring-2 ring-inset ring-amber-300",
+              )}
+            />
+          );
+        })}
+      </div>
     </div>
   );
 }

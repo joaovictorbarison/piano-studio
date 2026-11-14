@@ -12,3 +12,6 @@ dist-ssr/
 
 # worktrees de feature
 .worktrees/
+
+# spikes descartáveis (provas de conceito fora do app)
+spike/

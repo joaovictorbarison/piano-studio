@@ -31,7 +31,8 @@ conferido na fonte.
 - **4 links MPB:** Garota de Ipanema (já no catálogo — manter,
   `trailOrder` 91 na Fase 1), Carinhoso (link MB verificado),
   Chôros nº 1 (link IMSLP; **não** embutir — DP no Brasil só em 2030),
-  Modinha para Gabriela (MB/IMSLP **não hospedam**; ver §Links MPB).
+  Marina (link MB verificado — decisão do controlador, Opção B; ver
+  §Links MPB).
 
 ## Tabela final — Módulo A (embutir)
 
@@ -40,7 +41,7 @@ conferido na fonte.
 | 1 | Ciranda Cirandinha | Tradicional (sem autor; cantiga de roda) | 2/4¹ | Dó maior | 100 | pt.wikisource.org/wiki/Ciranda_cirandinha | — (tradicional) | Domínio público (obra tradicional) | **EMBUTIR** (arranjo próprio) |
 | 2 | Atirei o pau no gato | Tradicional (sem autor; cantiga de roda) | 2/4¹ | Dó maior | 104 | pt.wikisource.org/wiki/Atirei_o_pau_no_gato | — (tradicional) | Domínio público (obra tradicional) | **EMBUTIR** (arranjo próprio) |
 | 3 | Hino Nacional Brasileiro | Música: Francisco Manuel da Silva (1795–1865); letra: Joaquim Osório Duque-Estrada (1870–1927) — letra **não** embutida; arranjo vocal oficial de Alberto Nepomuceno (1864–1920) | 4/4 (C) | Fá maior | 88 | MB: musicabrasilis.org.br/pt-br/partituras/francisco-manuel-da-silva-hino-nacional-0/ — **edição MB CC BY-SA 4.0** (ISMN 979-0-802309-59-3); alternativa PD: IMSLP "PMLP55326-fms_hinonacionalcantopiano.pdf" (Vitale, s/n; escaneo Musica Brasilis), PD | MB: musicabrasilis.org.br/pt-br/compositores/francisco-manuel-da-silva/; IMSLP: imslp.org/wiki/Hino_nacional_brasileiro_(Silva,_Francisco_Manuel_da) | DP no Brasil (Silva †1865; Duque-Estrada †1927; Nepomuceno †1920 — todos ≤1956) | **EMBUTIR** (regravar da edição Vitale PD, ou MB com atribuição) |
-| 4 | Lua Branca (canção da opereta *Forrobodó*, 1912) | Música: Chiquinha Gonzaga (1847–1935); libreto de *Forrobodó*: Luiz Peixoto (1889–1973) e Carlos Bettencourt (1890–1941) — **letra não embutida**; harmonização J. Octaviano (1892–1962) **não usada** | 3/4 | Ré menor | 72 | MB: musicabrasilis.org.br/pt-br/partituras/chiquinha-gonzaga-lua-branca/ — **edição MB CC BY-SA 4.0** (ISMN 979-0-69651-031-0); original: Irmãos Vitale 1940 (sobre Ernesto Augusto de Mattos, s./d.), scan no IMSLP (Casa do Choro, `score_3738.pdf`, “Public Domain – Non-PD EU”) | MB: musicabrasilis.org.br/pt-br/compositores/chiquinha-gonzaga/; IMSLP: imslp.org/wiki/Lua_Branca_(Gonzaga,_Chiquinha) (“Key: D minor”) | Obra: DP no Brasil (Gonzaga †1935). Edição MB: CC BY-SA 4.0 + atribuição. Harmonização Octaviano: **protegida no Brasil até 2033** — não copiar | **EMBUTIR** (melodia PD + cifra própria; se usar a edição MB, anotar CC BY-SA + atribuição) |
+| 4 | Lua Branca² (canção da opereta *Forrobodó*) | Música: Chiquinha Gonzaga (1847–1935); libreto de *Forrobodó*: Luiz Peixoto (1889–1973) e Carlos Bettencourt (1890–1941) — **letra não embutida**; harmonização J. Octaviano (1892–1962) **não usada** | 3/4 | Ré menor | 72 | MB: musicabrasilis.org.br/pt-br/partituras/chiquinha-gonzaga-lua-branca/ — **edição MB CC BY-SA 4.0** (ISMN 979-0-69651-031-0); original: Irmãos Vitale 1940 (sobre Ernesto Augusto de Mattos, s./d.), scan no IMSLP (Casa do Choro, `score_3738.pdf`, “Public Domain – Non-PD EU”) | MB: musicabrasilis.org.br/pt-br/compositores/chiquinha-gonzaga/; IMSLP: imslp.org/wiki/Lua_Branca_(Gonzaga,_Chiquinha) (“Key: D minor”) | Obra: DP no Brasil (Gonzaga †1935). Edição MB: CC BY-SA 4.0 + atribuição. Harmonização Octaviano: **protegida no Brasil até 2033** — não copiar | **EMBUTIR** (melodia PD + cifra própria; se usar a edição MB, anotar CC BY-SA + atribuição) |
 | 5 | Atraente (polca, 1877) | Chiquinha Gonzaga (1847–1935) | 2/4 | Fá maior | 126 | IMSLP: imslp.org/wiki/Atraente_(Gonzaga,_Chiquinha) — scans Viúva Canongia (1877), PD (Biblioteca Nacional do Brasil — acervo.bndigital.bn.br, arquivos mas559498/mas579817 — e Casa do Choro, `score_3625.pdf`) — **MB não hospeda** (busca 15/11/2026) | MB: musicabrasilis.org.br/pt-br/compositores/chiquinha-gonzaga/ (Wikidata Q465902) | Obra: DP no Brasil (Gonzaga †1935); edição original Viúva Canongia 1877: DP (scan PD) | **EMBUTIR** (regravar do original IMSLP, PD limpo) |
 
 ¹ Compasso escolhido no arranjo próprio (cantigas de roda, melodia de
@@ -49,6 +50,14 @@ binário/quaternário — ver "Fontes consultadas". Registrado como 2/4 por
 coerência com o caráter de dança e com o “Da Capo – Percussão/Sax Alto”
 (faixa 104, 2/4). Sendo arranjo próprio de obra sem autor, o app pode
 escolher o compasso; qualquer um dos três permitidos serve.
+
+² Datas duplas (composta ≠ estreada): **1910** = ano de composição
+registrado pelo IMSLP (General Information: "Composition Year 1910";
+catálogo ICG da compositora); **1912** = estreia do Forrobodó no Rio de
+Janeiro e data usada pelo Musica Brasilis ("Data da primeira
+manifestação: 1912") e pelo spec. As duas estão certas: a canção foi
+composta para a opereta e estreou em 1912. Nenhuma fonte única dá as duas;
+atribuir só "1912" apagaria a gestação de 1910.
 
 **BPM** sugerido = andamento inicial para a Fase 1 (iniciante); não é
 algo exigido pelo motor, só ponto de partida.
@@ -76,16 +85,18 @@ Brasil desde 2006.
 | Garota de Ipanema | Antônio Carlos Jobim (1927–1994); letra: Vinicius de Moraes (1913–1980) | Protegida (Jobim †1994 → PD 2065; Vinicius †1980 → PD 2051) | jobim.org (catálogo do app, “Instituto Antônio Carlos Jobim”; manter; `trailOrder` 91 na Fase 1) | **LINK** (já no catálogo) |
 | Carinhoso | Pixinguinha — Alfredo da Rocha Vianna Filho (1897–1973); letra: João de Barro — Braguinha (1907–1966) | Protegida (João de Barro †1966 → PD 2037; Pixinguinha †1973 → PD 2044) | Musica Brasilis: musicabrasilis.org.br/pt-br/partituras/pixinguinha-carinhoso/ (obra hospedada com autorização; a página existe — verificada) | **LINK** |
 | Chôros nº 1 (W161, violão, 1920) | Heitor Villa-Lobos (1887–1959) | **Não** é DP no Brasil (vida+70 → só em 2030) | IMSLP: imslp.org/wiki/Chôros_No.1,_W161_(Villa-Lobos,_Heitor) (página existe — verificada; aviso “not in the public domain in countries where the copyright term is life+70”) | **LINK** (jamais embutir antes de 2030) |
-| Modinha para Gabriela (1975) | Dorival Caymmi (1914–2008) | Protegida (†2008 → PD 2079) | **Nenhuma partitura hospedada legalmente encontrada**: MB lista 10 partituras do Caymmi (Acalanto, Marina, Maracangalha etc.), mas não esta; IMSLP não tem categoria de Caymmi. Link proposto: Dicionário Cravo Albin — dicionariompb.com.br/artista/dorival-caymmi/ (página existe — verificada; documenta o autor e cita a obra) | **LINK** *com ressalva* — ver proposta abaixo |
+| Marina (1947) | Dorival Caymmi (1914–2008) | Protegida (†2008 → PD 2079) | Musica Brasilis (hospedada com autorização do Instituto Antonio Carlos Jobim): musicabrasilis.org.br/pt-br/partituras/dorival-caymmi-marina/ (página existe — verificada) | **LINK** |
 
-### Proposta para Modinha para Gabriela (decisão do aluno, Fase 1)
+### Decisão aplicada (controlador, pós-review): Marina
 
-1. **Opção A (sugerida):** manter “Modinha para Gabriela” com o link acima
-   (metadados + referência legal, mesmo padrão do Garota de Ipanema).
-2. **Opção B:** trocar por “Marina” (Caymmi), que o MB hospeda com
-   autorização — musicabrasilis.org.br/pt-br/partituras/dorival-caymmi-marina/
-   (página existe — verificada). Link direto para partitura, mesmo espírito do Carinhoso.
-3. Não usar cifras de sites não oficiais (ex.: blogs de acordes) — sem licença clara.
+O spec pedia “Modinha para Gabriela” (Caymmi) como link MPB; MB e IMSLP
+não hospedam essa obra. Decisão do controlador (Opção B): **trocar por
+Marina (Caymmi)** — o Musica Brasilis hospeda a partitura com autorização
+do Instituto Antonio Carlos Jobim —
+musicabrasilis.org.br/pt-br/partituras/dorival-caymmi-marina/
+(p. 1947; página existe — verificada em 15/11/2026). O link vai para o
+MB; a obra permanece protegida (Caymmi †2008) e **nunca** será embutida.
+Não usar cifras de sites não oficiais (ex.: blogs de acordes) — sem licença clara.
 
 ## Decisões registradas
 
@@ -124,7 +135,7 @@ Brasil desde 2006.
 | Lua Branca “modinha” | MB cataloga como **Valsa** (Popular (Valsa)); gênero de Forrobodó é burleta/canção de cena | Registrar gênero como “modinha/valsa” na Fase 1 |
 | Atraente “[MB] piano, CC BY-SA” | MB **não hospeda** Atraente (só Aurélio Cavalcanti homônima) | Fonte = IMSLP/Viúva Canongia 1877 (PD) |
 | Lua Branca “IMSLP scan PD” | Scan da harmonização Octaviano (Casa do Choro) existe, mas a **harmonização** é protegida no Brasil até 2033; o scan em si está no IMSLP como “Public Domain – Non-PD EU” | Só a melodia entra; harmonização descartada |
-| Modinha para Gabriela (link MPB) | MB e IMSLP não hospedam | Link proposto (Cravo Albin) ou troca por “Marina” (MB) — decisão do aluno |
+| Modinha para Gabriela (link MPB) | MB e IMSLP não hospedam a obra | Decisão do controlador (pós-review, Opção B): trocar por Marina (Caymmi) — MB hospeda com autorização do Instituto Antonio Carlos Jobim |
 
 ## Fontes consultadas (acesso em 15/11/2026)
 
@@ -151,9 +162,7 @@ Brasil desde 2006.
 - Ciranda — compasso binário: "Da Capo – Percussão/Sax Alto" (tabela; faixa 104, 2/4) — https://pt.slideshare.net/slideshow/da-capo-percussao/71263190 (HTTP 200)
 - Carinhoso — MB: https://musicabrasilis.org.br/pt-br/partituras/pixinguinha-carinhoso/ (HTTP 200)
 - Chôros nº 1 — IMSLP: https://imslp.org/wiki/Chôros_No.1%2C_W161_(Villa-Lobos%2C_Heitor) (HTTP 200)
-- Modinha para Gabriela — MB compositor Caymmi (HTTP 200; 10 partituras hospedadas, **não** esta): https://musicabrasilis.org.br/pt-br/compositores/dorival-caymmi/
-- Modinha para Gabriela — Dicionário Cravo Albin (documenta autor †2008 e a obra de 1975): https://dicionariompb.com.br/artista/dorival-caymmi/ (HTTP 200)
-- Modinha para Gabriela — alternativa Opção B "Marina" (MB): https://musicabrasilis.org.br/pt-br/partituras/dorival-caymmi-marina/ (HTTP 200)
+- Marina — MB: https://musicabrasilis.org.br/pt-br/partituras/dorival-caymmi-marina/ (HTTP 200 em 15/11/2026; 1947; Direitos: Instituto Antonio Carlos Jobim)
 - Garota de Ipanema — catálogo do app (`src/data/pieceCatalog.js`, link `https://www.jobim.org/`)
 
 **Aviso:** nenhuma URL acima foi inventada; todas foram abertas em

@@ -7,7 +7,10 @@ a genealogia da MPB — para o 12 Notas, com conteúdo reescrito para o
 formato do app e curadoria dentro do **Repertório**.
 **Relação:** complementa `docs/superpowers/specs/2026-11-10-trilhas-aprendizagem-design.md`
 (as 12 trilhas de Aulas, Lote 3) e o catálogo de peças (`src/data/pieceCatalog.js`).
-**Não toca** em `APP_VERSION`, telas novas, estado ou no motor de partitura.
+**Não toca** em `APP_VERSION`, telas novas ou no modelo de estado.
+**Usa** o motor de partitura existente (`ScoreView`/`FallingNotes`/
+`patternPlayer`, no `main`) e exige dele apenas conteúdo — não mudança
+de arquitetura.
 
 ---
 
@@ -45,8 +48,9 @@ vida+70 (Lei 9.610/98), conferida obra a obra.
 - Criar a trilha **Brasil de Raiz**: coleção ordenada de peças brasileiras
   em domínio público, do nível iniciante ao avançado, com contexto
   histórico curto por peça.
-- Tudo que for embutido: **reescrito por nós no formato do app**
-  (notação em texto na Fase 1; VexFlow quando o motor de partitura chegar).
+- Tudo que for embutido: **`Pattern`s do motor de partitura** (Decisão 7) —
+  partitura exibida no app e **entendida** pelo app (notas caindo,
+  modo espera).
 - Obras protegidas que o aluno queira estudar: **metadados + link**
   para o Musica Brasilis/IMSLP (regra já existente no app).
 - Registrar cada fonte e licença em `docs/LICENCAS.md` antes de qualquer commit.
@@ -55,7 +59,8 @@ vida+70 (Lei 9.610/98), conferida obra a obra.
 
 - Implementar qualquer coisa agora (o aluno pediu só o plano/desenho).
 - Tela nova: a trilha vive como curadoria ordenada dentro do Repertório.
-- Tocar no currículo de Aulas (Lote 3), no motor de partitura ou no modelo de estado.
+- Modificar o motor de partitura em si (só criar conteúdo com ele).
+- Tocar no currículo de Aulas (Lote 3) ou no modelo de estado.
 - Embutir gravações (fonogramas têm direito próprio, 70 anos).
 - Embutir arranjos modernos de obras protegidas.
 
@@ -81,8 +86,10 @@ vida+70 (Lei 9.610/98), conferida obra a obra.
    - **Protegidas (autorização do Instituto, não PD):** **só metadados + link**.
      Reescrever/embutir no app redistribuiria a obra e não está coberto por
      "download gratuito do site". Ex.: Jobim, Pixinguinha, Villa-Lobos, Caymmi.
-2. **Formato:** reescrita no app (como Ode à Alegria e Brilha Brilha),
-   com link para a fonte como referência de estudo.
+2. **Formato:** `Pattern`s do motor de partitura (ver Decisão 7
+   revisada) — lead sheet para todas; peça a duas mãos inteira via
+   pipeline MusicXML→`Pattern` para as âncoras. Com link para a fonte
+   como referência de estudo.
 3. **Onde vive:** curadoria no **Repertório** (não nas Aulas).
 4. **Escopo:** piano solo **e** voz+piano/cifra (ex.: Jura do Sinhô).
 5. **Nada entra no aplicativo nesta fase.** Este documento é o 1º artefato;
@@ -92,14 +99,27 @@ vida+70 (Lei 9.610/98), conferida obra a obra.
    de onde o aluno adiciona ao repertório. "Meu repertório" (`state.pieces`)
    não muda; cópias pessoais carregam a etiqueta de coleção como as demais
    peças de catálogo. Sem mudança em estado/domínio.
-7. **Completude da notação:** as peças embutidas entram **inteiras**
-   (não trechos/incipits). Consequência assumida: volume grande de
-   transcrição, sobretudo nas avançadas (Tico-Tico, Odeon, Escorregando);
-   a Fase 1 pode precisar entregar módulo a módulo, e a Fase 2 (VexFlow)
-   pode virar pré-requisito para os textos longos ficarem legíveis no app.
-   Se uma peça inteira se mostrar impossível de manter em notação texto
-   na Fase 1, isso é reportado ao aluno no plano — nunca rebaixada para
-   trecho em silêncio.
+7. **Completude da notação (revisada em 15/11/2026):** as peças da
+   trilha são **`Pattern`s do motor de partitura** — nunca a notação
+   texto provisória do catálogo antigo. Antes era "peça inteira em
+   texto"; o aluno esclareceu que quer exibir a partitura no app **e
+   que o app entenda a partitura** para as notas caindo — ou seja, o
+   modelo `Pattern` (passo + duração + MIDI), que já alimenta as quatro
+   vistas (pentagrama VexFlow, notas caindo, grade, áudio com modo
+   espera). Escopo **híbrido**, escolhido pelo aluno:
+   - **Todas as ~18 peças:** lead sheet (melodia + cifra, usando
+     `chords[]` do modelo), tocável e com notas caindo da melodia,
+     acompanhada por levada de estilo.
+   - **2–3 âncoras a duas mãos, inteiras** — Brejeiro ou Odeon primeiro,
+     Tico-Tico por último — via **pipeline MusicXML→`Pattern`**
+     (regravar a peça no MuseScore a partir da fonte PD → exportar
+     MusicXML → conversor próprio, em Node).
+   - **Consequência:** a Fase 2 (motor/VexFlow) deixa de ser "futuro" e
+     vira **pré-requisito** da trilha; o texto provisório não existe
+     neste conteúdo. Se uma âncora a duas mãos se mostrar inviável pelo
+     pipeline, isso é reportado ao aluno — nunca rebaixada em silêncio.
+   - Notação texto provisória (`notation` em string) continua existindo
+     só para as peças legadas (Ode à Alegria etc.); a trilha não a usa.
 8. **Falha na verificação (Fase 0):** cada peça que não confirmar PD
    (ou CC BY-SA, pela regra da Seção 3) é **substituída por candidata de
    reserva**: outras obras confirmadas de Nazareth/Gonzaga, ou eruditos PD
@@ -109,10 +129,9 @@ vida+70 (Lei 9.610/98), conferida obra a obra.
 ### Chamada do construtor (minha, marcada para conferência)
 
 - **Letra das peças voz+piano (Hino, Lua Branca, Jura):** o app embute
-  **melodia + cifra**, não a letra integral — o modelo de notação atual é
-  um único campo de texto de 1–2 linhas, e a letra PD completa fica
-  disponível via link da fonte. Impacto: conteúdo menor, mesma prática
-  das peças atuais do catálogo.
+  **melodia + cifra**, não a letra integral. Impacto: conteúdo menor e
+  coerente com o escopo voz+cifra que o aluno escolheu; a letra PD
+  completa fica disponível via link da fonte.
 
 ---
 
@@ -180,25 +199,29 @@ observar se a edição existe no Musica Brasilis para piano solo ou redução.
 
 ## 5. Como entra no app (desenho de dados, sem implementar ainda)
 
-- **Fase 1 (texto):** as peças PD embutidas entram no catálogo (lista
-  estática `PIECE_CATALOG` ou equivalente), expostas como coleção
-  **navegável e ordenada** — filtro por gênero/coleção no catálogo
-  existente, sem tela nova e sem tocar `state.pieces`:
-  `source: "public-domain"`, `notation` em texto **com a peça inteira**
-  (ver Decisão 7), `externalUrl`/`externalLabel` apontando para a fonte
-  como referência. Campos novos por entrada: `collection: "brasil-de-raiz"`
-  e `trailOrder: <n>` (ordem da trilha). Gênero sugerido: `"Brasil"`
-  (novo valor em `PIECE_GENRES`) ou reuso de `"Folk"`/`"Bossa Nova"` —
-  a definir no plano de execução; não é decisão de arquitetura.
-- **Notação completa:** por ser a peça inteira, o campo `notation` deixa
-  de ser 1–2 linhas; na Fase 1 o entregável passa a ser **por módulo**
-  (A → B → C), verificando cada peça contra a edição-fonte. Textos
-  longos/densos demais para notação texto são reportados ao aluno no
-  plano — a peça pode ir para a Fase 2 (VexFlow) sem rebaixar o conteúdo.
-- **Voz+piano/cifra (Sinhô, Lua Branca, Hino):** notação traz a linha
-  melódica + cifra (`notation` em texto, ex.: `"Mi Mi Fá Sol | ..."` +
-  campo `chords` opcional, ou convenção de cifra inline no texto —
-  detalhe fino fica para o plano de execução).
+- **Toda peça entra como `Pattern`** (nunca `notation` em texto).
+  Exposta no catálogo como coleção **navegável e ordenada** — filtro por
+  gênero/coleção no catálogo existente, sem tela nova e sem tocar
+  `state.pieces`:
+  `source: "public-domain"`, `externalUrl`/`externalLabel` apontando
+  para a fonte como referência. Campos novos por entrada do catálogo:
+  `collection: "brasil-de-raiz"` + `trailOrder: <n>` (ordem da trilha) e
+  o `patternId` que amarra a peça ao `Pattern`. Gênero sugerido:
+  `"Brasil"` (novo valor em `PIECE_GENRES`) — a definir no plano de
+  execução; não é decisão de arquitetura.
+- **Formato por peça (Decisão 7, híbrido):**
+  - *Lead sheet* (todas as ~18): `Pattern` com a voz da melodia e
+    `chords[]` com as cifras (o `ScoreView` já renderiza símbolo de
+    acorde acima do pentagrama). As notas caindo mostram a melodia; uma
+    levada de estilo acompanha via `grooveId`/padrão de acompanhamento.
+  - *A duas mãos, inteira* (2–3 âncoras: Brejeiro ou Odeon primeiro,
+    Tico-Tico por último): regravadas no **MuseScore** a partir da
+    edição PD → exportação **MusicXML** → **conversor próprio em Node
+    MusicXML→`Pattern`** (projeto à parte, com testes; não copia nada
+    além das alturas/ritmos — a re-gravação é nossa).
+- **Entregável por módulo** (A → B → C): cada módulo fecha só quando
+  suas peças renderizam no `ScoreView`, tocam no modo espera e passam
+  pelo conferimento nota a nota contra a edição-fonte.
 - **Peças link:** `source: "link"`, `externalUrl` = página da partitura no
   Musica Brasilis (e/ou IMSLP), licença descrita em `license`.
 - **Ordenação da trilha = `trailOrder`**: a tela do Repertório passa a
@@ -229,15 +252,16 @@ observar se a edição existe no Musica Brasilis para piano solo ou redução.
 - **Fase 0 — Curadoria e verificação (sem código):** fechar a lista de
   15–18 peças com status de licença confirmado (incluindo os itens
   "[a verificar]"); preencher a tabela-final; atualizar `docs/LICENCAS.md`.
-- **Fase 1 — Catálogo (sem tela nova):** peças PD no catálogo com
-  notação texto + coleção ordenada; peças protegidas como link;
-  filtro "Brasil" no catálogo existente.
-- **Fase 2 — VexFlow (futuro, depende do motor de partitura):**
-  notação renderizada para as peças-âncora (Tico-Tico, Brejeiro, Odeon,
-  Ó Abre Alas) + reprodução pelo motor.
-- **Fase 3 — Integração (futuro):** vínculo peça ↔ levada de estilo;
-  progresso de trilha (peças estudadas) reaproveitando o modelo do
-  repertório.
+- **Fase 1 — Módulo A + lead sheets (código, depende do motor no main):**
+  coleção ordenada no catálogo (`collection` + `trailOrder` + filtro);
+  Módulo A completo como `Pattern` (lead sheets); peças protegidas como
+  link. Entrega o caminho inteiro (catálogo → peça → ScoreView → notas
+  caindo → modo espera) com conteúdo pequeno antes de escalar.
+- **Fase 2 — Módulos B e C:** idem para o intermediário/avançado;
+  inclui o pipeline MusicXML→`Pattern` e a primeira âncora a duas mãos
+  (Brejeiro ou Odeon). Tico-Tico fica para o fim desta fase.
+- **Fase 3 — Integração (futuro):** vínculo peça ↔ levada de estilo no
+  estudo; progresso de trilha reaproveitando o modelo do repertório.
 
 ---
 
@@ -249,39 +273,52 @@ observar se a edição existe no Musica Brasilis para piano solo ou redução.
 | Obra com 2+ autores, um protegido | Regra: todos os autores PD; CC BY-SA só se a fonte for o Musica Brasilis e a atribuição for feita |
 | Copiar edição CC BY-SA sem atribuir | Campo `license` obrigatório no catálogo + `docs/LICENCAS.md`; revisão antes do commit |
 | Transcrição com erro (grafia antiga, B♯ etc.) | Conferir contra a edição-fonte; marcar `[verificada]` só após comparação |
-| Trabalho grande demais | Fases pequenas; fechar 18 peças na Fase 0; Fase 2/3 dependem de aprovação separada |
+| Regravar do Musica Brasilis CC BY-SA cria derivado compartilhado | Preferir IMSLP/edições originais (PD limpo); se derivar do MB, manter `CC BY-SA` + atribuição no app e no `docs/LICENCAS.md` |
+| Conversor MusicXML→`Pattern` atrasa/quebra | Âncora a duas mãos é a última coisa da Fase 2; lead sheets não dependem do pipeline; falhando, a peça vai para a lista de links e o aluno decide reativar |
+| Regravação no MuseScore custa muito por peça | Só as 2–3 âncoras; revisar contra a fonte; prazo próprio por âncora; nunca rebaixar em silêncio (Decisão 7) |
+| Trabalho grande demais | Fases pequenas; Módulo A primeiro; Fases 2 e 3 dependem de aprovação separada |
 | Usuário de fora do Brasil | Nota fixa: PD conforme a regra brasileira; fora daqui, verificar a lei local |
 
 ## 8. Critérios de aceite (quando for executado)
 
 1. Lista fechada e verificada de peças (Fase 0), com fonte e licença de cada uma.
-2. Nenhuma obra sem PD (ou CC BY-SA explicitado) tem notação embutida.
+2. Nenhuma obra sem PD (ou CC BY-SA explicitado) entra como `Pattern`
+   embutida; protegidas só como metadados + link.
 3. `docs/LICENCAS.md` atualizado; cada commit de conteúdo traz a entrada.
 4. Coleção ordenada, navegável no catálogo, sem tela nova;
    `state.pieces` (Meu repertório) inalterado.
-5. Peças protegidas só como metadados + link.
+5. Toda peça embutida abre no `ScoreView`, toca no modo espera e tem
+   notas caindo funcionando — com conferência nota a nota contra a
+   edição-fonte.
 6. `npm test`, `npm run lint`, `npm run build` passam (fases com código).
 
 ## 9. Em aberto para o plano de execução
 
 - Nome exibido da coleção ("Brasil de Raiz" proposto) e gênero
   (`"Brasil"` vs reuso de `"Folk"`).
-- Formato da cifra na notação texto (convenção inline vs campo próprio).
 - Se `trailOrder`/`collection` entram no catálogo existente ou em
   `src/data/brazilCatalog.js` novo que o catálogo mescla.
 - Quais peças protegidas entram na lista de links (currículo de "ouvir").
-- Sequenciamento da Fase 1 por módulo e o que migra para a Fase 2,
-  dado que as peças entram inteiras (Decisão 7).
+- Sequenciamento fino da Fase 1 por módulo (A primeiro) e qual âncora
+  entra primeiro na Fase 2.
+- Formato do MusicXML→`Pattern` do pipeline (escopo e testes) — projeto
+  próprio, com plano próprio.
 
-### Decisões do aluno (respostas ao builder check, 15/11/2026)
+### Decisões do aluno (15/11/2026)
 
 - Coleção navegável no catálogo; Meu repertório inalterado (Decisão 6).
-- Notação inteira (Decisão 7).
+- Notação **`Pattern`**, nunca texto provisório; híbrido (lead sheet
+  para todas + âncoras a duas mãos via pipeline; Tico-Tico por último)
+  (Decisão 7 revisada).
 - Substituição por lista-reserva (Decisão 8).
 - Chamada minha confirmada: melodia + cifra, letra fica no link (acima).
 
 ## 10. Base e dependência
 
-- Nenhuma dependência técnica das Aulas/Lote 3;
-- Fase 2 depende do motor de partitura (`2026-11-10-motor-de-partitura-tocavel-design`);
-- Fase 3 depende das levadas (já implementadas).
+- Nenhuma dependência das Aulas/Lote 3;
+- **Motor de partitura é pré-requisito** (`2026-11-10-motor-de-partitura-tocavel-design`):
+  `ScoreView`, `FallingNotes`, `PatternGrid`, `patternPlayer` e a tela
+  `partitura` já existem no `main` (piloto: 1 escala + 1 levada);
+- **Pipeline MusicXML→`Pattern` é trabalho novo** da Fase 2 (projeto à
+  parte, com plano próprio);
+- Fase 3 depende das levadas e do modelo de repertório (já existem).

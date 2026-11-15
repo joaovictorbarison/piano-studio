@@ -65,6 +65,12 @@ Todos são orientações originais do catálogo interno:
 | `lei-primeira-vista` | Leitura à primeira vista |
 | `rep-trecho` | Trecho da música em estudo |
 
+## Bibliotecas de terceiros
+
+| Conteúdo | Tipo | Fonte | Licença | Data |
+|---|---|---|---|---|
+| VexFlow + fonte Bravura | Biblioteca de notação musical (pentagrama) | vexflow.com | MIT | 14/11/2026 |
+
 ## Regras
 
 1. **Obra protegida não entra como partitura ou áudio.** Nada de melodia,

@@ -38,7 +38,7 @@ import { createQuizProgress, normalizeQuizProgress } from "./lib/quizProgress.js
  * Por que isso existe? Porque um dia o formato pode mudar. Guardar a versão
  * permite que uma versão nova do app saiba ler dados antigos sem quebrar.
  */
-export const APP_VERSION = 4;
+export const APP_VERSION = 5;
 
 /** Como uma faixa enviada se comporta em relação ao metrônomo. */
 export const AUDIO_MODES = [
@@ -80,6 +80,7 @@ export const PIECE_STAGES = [
  * @property {string|null} category    Categoria do exercício, quando conhecida.
  * @property {string[]} pieceIds       Peças do repertório ligadas a este exercício.
  * @property {string|null} levadaId    Levada do catálogo, quando for uma levada.
+ * @property {string|null} patternId   Padrão tocável do item (null = sem partitura).
  */
 
 /**
@@ -109,7 +110,7 @@ export const PIECE_STAGES = [
  * @property {string} endedAt            Fim em formato ISO.
  * @property {number} minutes            Duração em minutos (mínimo 1).
  * @property {string[]} completedItems   Nomes dos exercícios concluídos (formato antigo).
- * @property {Array<{name: string, seconds: number, completed: boolean, pieceIds: string[]}>} items
+ * @property {Array<{name: string, seconds: number, completed: boolean, pieceIds: string[], patternId: string|null}>} items
  *           Detalhe por exercício (formato novo; vazio em sessões antigas).
  * @property {{ bpm: number, signature: string, volume: number }|null} metronome
  *           Ajustes usados no metrônomo (null quando ele não foi usado).
@@ -161,11 +162,13 @@ export const PIECE_STAGES = [
  * Estado completo do app: tudo o que precisa ser salvo.
  *
  * @typedef {Object} AppState
- * @property {number} version             Versão do formato (hoje: 4).
+ * @property {number} version             Versão do formato (hoje: 5).
  * @property {Settings} settings          Configurações.
  * @property {Routine[]} routines         Todas as rotinas.
  * @property {PracticeSession[]} sessions Todas as sessões concluídas.
  * @property {Piece[]} pieces             Repertório pessoal de peças.
+ * @property {Record<string, { lastStep: number, timesPlayed: number, completedAt: string|null }>} patternProgress
+ *           Até onde o aluno chegou em cada padrão tocável.
  * @property {Object} quiz                Progresso do jogo de teoria.
  * @property {string} updatedAt           Última gravação em formato ISO.
  */
@@ -425,6 +428,7 @@ export function updatePiece(piece, changes = {}) {
  *
  * `exerciseId` e `category` são opcionais de propósito: exercícios digitados
  * à mão continuam válidos, e dados antigos (sem esses campos) seguem legíveis.
+ * O `patternId` segue a mesma regra: um item pode não ter partitura tocável.
  *
  * @param {Partial<RoutineItem>} [input]
  * @returns {RoutineItem}
@@ -441,6 +445,7 @@ export function createRoutineItem(input = {}) {
     category: input.category ? String(input.category) : null,
     pieceIds: normalizeIdList(input.pieceIds),
     levadaId: input.levadaId ? String(input.levadaId) : null,
+    patternId: input.patternId ? String(input.patternId) : null,
   };
 }
 
@@ -515,6 +520,9 @@ export function duplicateRoutine(routine) {
       category: item.category,
       pieceIds: item.pieceIds,
       levadaId: item.levadaId,
+      // A lista é explícita de propósito. Um campo esquecido aqui não dá
+      // erro: ele some em silêncio e a cópia perde o vínculo com a partitura.
+      patternId: item.patternId,
     })),
     archived: false,
     level: routine.level,
@@ -562,7 +570,7 @@ export function validateRoutineDraft(draft = {}) {
  * lista quando o aluno avança de fato.
  *
  * @param {unknown} input
- * @returns {{ name: string, seconds: number, completed: boolean, pieceIds: string[] }|null}
+ * @returns {{ name: string, seconds: number, completed: boolean, pieceIds: string[], patternId: string|null }|null}
  */
 function normalizeSessionItem(input) {
   if (!input || typeof input !== "object") return null;
@@ -577,6 +585,7 @@ function normalizeSessionItem(input) {
     seconds: Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds) : 0,
     completed: input.completed !== false,
     pieceIds: normalizeIdList(input.pieceIds),
+    patternId: input.patternId ? String(input.patternId) : null,
   };
 }
 
@@ -670,7 +679,7 @@ export function createPracticeSession(input = {}) {
  * `seconds: null` para a tela poder dizer "tempo não registrado".
  *
  * @param {PracticeSession|null|undefined} session
- * @returns {Array<{ name: string, seconds: number|null, completed: boolean, pieceIds: string[] }>}
+ * @returns {Array<{ name: string, seconds: number|null, completed: boolean, pieceIds: string[], patternId: string|null }>}
  */
 export function getSessionItems(session) {
   if (Array.isArray(session?.items) && session.items.length > 0) {
@@ -679,6 +688,7 @@ export function getSessionItems(session) {
       seconds: Number.isFinite(Number(item.seconds)) ? Number(item.seconds) : null,
       completed: item.completed !== false,
       pieceIds: normalizeIdList(item.pieceIds),
+      patternId: item.patternId ? String(item.patternId) : null,
     }));
   }
 
@@ -688,6 +698,7 @@ export function getSessionItems(session) {
     seconds: null,
     completed: true,
     pieceIds: [],
+    patternId: null,
   }));
 }
 
@@ -760,6 +771,7 @@ export function createEmptyState() {
     sessions: [],
     pieces: [],
     audioTracks: [],
+    patternProgress: {},
     quiz: createQuizProgress({ level: settings.level }),
     updatedAt: new Date().toISOString(),
   };
@@ -824,6 +836,37 @@ export function isValidState(value) {
     if (!tracksOk) return false;
   }
 
+  // `patternProgress` é opcional: dados v3 não têm esse campo e continuam
+  // válidos. Mas, se ele existe, precisa ser um dicionário de progresso.
+  if (value.patternProgress !== undefined) {
+    const progress = value.patternProgress;
+
+    if (!progress || typeof progress !== "object" || Array.isArray(progress)) {
+      return false;
+    }
+
+    const progressOk = Object.values(progress).every((entry) => {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) return false;
+      if (entry.lastStep !== undefined && !Number.isFinite(Number(entry.lastStep))) {
+        return false;
+      }
+      if (
+        entry.timesPlayed !== undefined &&
+        !Number.isFinite(Number(entry.timesPlayed))
+      ) {
+        return false;
+      }
+
+      return (
+        entry.completedAt === undefined ||
+        entry.completedAt === null ||
+        typeof entry.completedAt === "string"
+      );
+    });
+
+    if (!progressOk) return false;
+  }
+
   // `quiz` é opcional: dados v3 não têm o jogo e continuam válidos.
   if (value.quiz !== undefined) {
     const quiz = value.quiz;
@@ -871,6 +914,53 @@ export function isValidState(value) {
 }
 
 /**
+ * Normaliza o progresso de cada padrão tocável.
+ *
+ * O progresso é um "dicionário": a chave é o id do padrão e o valor diz até
+ * onde o aluno chegou (`lastStep`), quantas vezes ele tocou (`timesPlayed`) e
+ * quando terminou (`completedAt`).
+ *
+ * Como esses dados podem vir de um arquivo importado, garantimos a forma
+ * (números não negativos, data em ISO ou `null`) e descartamos as entradas
+ * malformadas: uma entrada pela metade é pior do que nenhuma.
+ *
+ * @param {unknown} value
+ * @returns {Record<string, { lastStep: number, timesPlayed: number, completedAt: string|null }>}
+ */
+function normalizePatternProgress(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return {};
+
+  const entries = [];
+
+  for (const [patternId, entry] of Object.entries(value)) {
+    const id = String(patternId ?? "").trim();
+    if (!id) continue;
+
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+
+    const lastStep = Number(entry.lastStep ?? 0);
+    const timesPlayed = Number(entry.timesPlayed ?? 0);
+    if (!Number.isFinite(lastStep) || !Number.isFinite(timesPlayed)) continue;
+
+    const completedAt =
+      typeof entry.completedAt === "string" && entry.completedAt.trim()
+        ? entry.completedAt
+        : null;
+
+    entries.push([
+      id,
+      {
+        lastStep: Math.max(0, Math.round(lastStep)),
+        timesPlayed: Math.max(0, Math.round(timesPlayed)),
+        completedAt,
+      },
+    ]);
+  }
+
+  return Object.fromEntries(entries);
+}
+
+/**
  * Deixa um estado válido com todos os campos esperados.
  *
  * Isso é diferente de "validar": validar diz sim/não; normalizar completa o
@@ -891,6 +981,7 @@ export function normalizeState(state) {
     audioTracks: (state.audioTracks ?? [])
       .map(normalizeAudioTrack)
       .filter(Boolean),
+    patternProgress: normalizePatternProgress(state.patternProgress),
     quiz: normalizeQuizProgress(state.quiz, { level: settings.level }),
     updatedAt: state.updatedAt || new Date().toISOString(),
   };

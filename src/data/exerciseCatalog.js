@@ -29,6 +29,7 @@ export const EXERCISE_CATEGORIES = [
  * @property {string} category    Uma das categorias acima.
  * @property {number} minutes     Duração sugerida em minutos.
  * @property {string} guidance    Uma linha de orientação prática.
+ * @property {string} [patternId] Padrão do motor de partitura (opcional).
  */
 
 /** @type {CatalogExercise[]} */
@@ -70,6 +71,7 @@ export const EXERCISE_CATALOG = [
     category: "tecnica",
     minutes: 8,
     guidance: "Escolha a tonalidade do dia e mantenha o tempo estável.",
+    patternId: "esc-c-maior",
   },
   {
     id: "tec-escala-menor",

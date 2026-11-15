@@ -27,6 +27,7 @@
  * @property {number} suggestedMinutes
  * @property {string} description
  * @property {boolean} handsTogether
+ * @property {string} [patternId] Padrão do motor de partitura (opcional).
  */
 
 /** Estilos disponíveis no filtro. */
@@ -76,6 +77,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 5,
     description: "Estabilidade rítmica, coordenação básica.",
     handsTogether: true,
+    patternId: "lev-bossa-1",
   },
   {
     id: "levada-02",
@@ -268,6 +270,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 8,
     description: "Ritmo brasileiro autêntico, harmonia estendida.",
     handsTogether: true,
+    patternId: "lev-bossa-1",
   },
   {
     id: "levada-14",

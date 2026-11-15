@@ -99,6 +99,7 @@ function normalizeDaily(value) {
   const date = isValidDateKey(value.date) ? value.date : null;
   const plan = Array.isArray(value.plan)
     ? value.plan
+        .slice(0, DAILY_QUESTIONS)
         .map((entry) => {
           if (!entry || typeof entry !== "object") return null;
 
@@ -112,7 +113,8 @@ function normalizeDaily(value) {
             !theme ||
             ![1, 2, 3].includes(level) ||
             !Number.isInteger(count) ||
-            count <= 0
+            count <= 0 ||
+            count > DAILY_QUESTIONS
           ) {
             return null;
           }
@@ -121,8 +123,9 @@ function normalizeDaily(value) {
         })
         .filter(Boolean)
     : [];
+  const planTotal = plan.reduce((total, entry) => total + entry.count, 0);
 
-  if (!date || plan.length === 0) return empty;
+  if (!date || plan.length === 0 || planTotal > DAILY_QUESTIONS) return empty;
 
   const score = Number(value.score);
 

@@ -9,6 +9,9 @@
 > `docs/PLANO-DESENVOLVIMENTO.md` como Fases 2, 3, 4 e 5. Este documento continua
 > sendo o **banco de ideias** e a justificativa de cada uma; o plano é quem define
 > ordem, dependências e critérios de aceite.
+>
+> **Atualização de 15/11/2026:** nova seção 15 — lembrete de repertório parado
+> ("há X dias sem tocar") e lembretes de retomada.
 
 ---
 
@@ -691,6 +694,112 @@ Uma seção dedicada ao **desenvolvimento auditivo**, imitando apps como Functio
 ### Integração com o app
 
 O treino de ouvido pode sugerir exercícios de rotina com base na dificuldade — se o aluno erra muito intervalos de terça, o app sugere praticar escalas que enfatizam terças.
+
+---
+
+## 15. Lembrete de repertório parado ("há X dias sem tocar")
+
+### O que é
+
+Um aviso, no card de cada partitura do repertório, de **quanto tempo aquela peça
+está sem ser praticada** — por exemplo, "há 5 dias sem tocar". Junto, a
+possibilidade de **criar lembretes/alertas** para retomar uma peça que está
+parada há muito tempo.
+
+### Por que importa
+
+O repertório cresce: o aluno cadastra várias músicas e acaba tocando sempre as
+mesmas. As outras ficam paradas e, quando ele abre o app, não percebe que há
+semanas não toca "Garota de Ipanema". O aviso de idade torna o abandono visível
+e o lembrete transforma isso em ação.
+
+### Como funciona
+
+**1. O aviso de idade no card da peça**
+
+- No card da peça (tela "Meu repertório") e no detalhe da peça aparece uma
+  linha com a idade:
+  - **0–4 dias:** nada aparece (abaixo do limite, para não poluir).
+  - **5 dias ou mais:** "há N dias sem tocar".
+  - **Nunca praticada:** "nunca praticada" (ou "sem registro de prática").
+- O limite é configurável em `Settings.repertoireReminderDays`, padrão **5**.
+- O cálculo é **derivado**: a última prática vem das sessões
+  (`PracticeSession.items[].pieceIds`). Não se guarda `lastPracticedAt` — se o
+  histórico mudar, o cálculo acompanha.
+
+**2. Lembretes/alertas**
+
+- Na peça, um botão **"+ Lembrete"** abre um campo simples: texto + data
+  (opcional).
+- O lembrete aparece:
+  - no detalhe da peça;
+  - na tela "Hoje" (seção "Repertório parado" / "Lembretes"), quando pendente;
+  - (futuro, com PWA) como notificação.
+- O aluno marca o lembrete como **feito** após retomar a peça.
+
+**Exemplo de tela (Hoje):**
+
+```
+Repertório parado
+  🎵 Garota de Ipanema — há 9 dias sem tocar   [Retomar]
+  🎵 Yesterday — há 6 dias sem tocar           [Retomar]
+
+Lembretes
+  ⏰ "Retomar a segunda parte da Garota" — hoje   [Feito]
+```
+
+### Estrutura de dados sugerida
+
+```js
+// Settings
+{
+  repertoireReminderDays: 5, // limite para o aviso aparecer
+}
+
+// AppState
+reminders: [
+  {
+    id: "rem_...",
+    pieceId: "pec_...",
+    text: "Retomar a segunda parte",
+    date: "2026-11-20",   // opcional
+    doneAt: null,         // ISO quando concluído
+    createdAt: "2026-11-15T...",
+  },
+]
+```
+
+- `diasSemPraticar(piece, sessions, hoje)` → `number | null`:
+  - `null` se nunca houve sessão com a peça (mostra "nunca praticada");
+  - senão, a diferença em dias entre `hoje` e a data da última sessão que
+    contém a peça.
+- Campos opcionais não quebram dados antigos (o app continua lendo o que já está
+  salvo).
+
+### Ordem de implementação sugerida
+
+| Parte | O que | Complexidade | Depende de |
+|---|---|---|---|
+| 1 | Calcular os dias sem tocar (derivado das sessões) e mostrar no card | Baixa | Fase 2 (repertório) |
+| 2 | `Settings.repertoireReminderDays` (padrão 5) e o limite do aviso | Baixa | Parte 1 |
+| 3 | Lembretes: criar, listar, marcar como feito | Média | Parte 1 |
+| 4 | Seção "Repertório parado" e lembretes na tela Hoje | Média | Partes 2–3 |
+| 5 | Notificação (push) | Média/alta | PWA (Fase 8) |
+
+### Perguntas em aberto
+
+1. O limite de 5 dias é o ideal, ou o aluno prefere 7 / 10?
+2. O aviso deve aparecer para peças "aprendendo" e "memorizada", ou só
+   "aprendendo"?
+3. O lembrete precisa de data ou basta o texto?
+4. Um lembrete vencido deve aparecer em destaque na Hoje?
+
+### O que NÃO prometer
+
+- Notificação push antes da Fase 8 (PWA).
+- Que o app exija configuração: o padrão de 5 dias já deve servir.
+- Que o aviso corrija a prática: ele é um lembrete, não um tutor.
+- Punição ou gamificação por peças paradas.
 
 ---
 

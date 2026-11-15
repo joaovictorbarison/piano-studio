@@ -123,6 +123,29 @@ test("normalizeQuizProgress completa, limita e descarta lixo", () => {
   );
 });
 
+test("normalizeQuizProgress descarta plano diário absurdo", () => {
+  const emptyDaily = { date: null, plan: [], score: null, bonusGiven: false };
+
+  const hugeCount = normalizeQuizProgress({
+    daily: {
+      date: "2026-11-09",
+      plan: [{ theme: "armaduras", level: 1, count: 999999 }],
+    },
+  });
+  assert.deepEqual(hugeCount.daily, emptyDaily);
+
+  const longPlan = normalizeQuizProgress({
+    daily: {
+      date: "2026-11-09",
+      plan: [
+        { theme: "armaduras", level: 1, count: 6 },
+        { theme: "relativas", level: 2, count: 6 },
+      ],
+    },
+  });
+  assert.deepEqual(longPlan.daily, emptyDaily);
+});
+
 const ten = (correct) => results(correct, 10);
 
 function withResults(entries) {

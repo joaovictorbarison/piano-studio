@@ -6,6 +6,7 @@ import {
   cadencePattern,
   chordTones,
   levadaPattern,
+  progressionPattern,
   rhythmPattern,
   scalePattern,
 } from "./patternBuilders.js";
@@ -93,4 +94,69 @@ test("rhythmPattern sem altura não inventa pitch", () => {
   const p = rhythmPattern({ id: "rit-1", title: "Leitura", figures: [1, 2, 4], bars: 1, hand: "right" });
   assert.ok(p.voices[0].notes.length >= 3);
   assert.equal(p.voices[0].notes[0].midi.length, 0);
+});
+
+test("chordTones continua com a mesma saída após a integração", () => {
+  assert.deepEqual(chordTones(60, "maj"), [60, 64, 67]);
+  assert.deepEqual(chordTones(60, "min"), [60, 63, 67]);
+  assert.deepEqual(chordTones(60, "dom7"), [60, 64, 67, 70]);
+  assert.deepEqual(chordTones(60, "m7b5"), [60, 63, 66, 70]);
+  assert.deepEqual(chordTones(60, "sus2"), [60, 62, 67]);
+});
+
+test("progressionPattern monta uma progressão da biblioteca", () => {
+  const p = progressionPattern({
+    id: "prog-teste",
+    title: "I–V–vi–IV em Dó",
+    progressionId: "p-1-5-6-4",
+    tonic: "C",
+    mode: "major",
+    bars: 4,
+  });
+  assert.equal(p.voices.length, 2);
+  assert.deepEqual(p.chords.map((c) => c.symbol), ["C", "G", "Am", "F"]);
+});
+
+test("chordTones preserva a oitava das extensões", () => {
+  assert.deepEqual(chordTones(60, "add9"), [60, 64, 67, 74]);
+  assert.deepEqual(chordTones(60, "dom13"), [60, 64, 67, 70, 74, 77, 81]);
+});
+
+test("progressionPattern sem 'bars' distribui um acorde por compasso", () => {
+  const p = progressionPattern({
+    id: "prog-teste",
+    title: "I–V–vi–IV em Dó",
+    progressionId: "p-1-5-6-4",
+    tonic: "C",
+    mode: "major",
+  });
+  assert.deepEqual(p.chords.map((c) => c.step), [0, 16, 32, 48]);
+  assert.equal(p.bars, 4);
+});
+
+test("progressionPattern com mais compassos que acordes reparte sem sobrepor", () => {
+  const p = progressionPattern({
+    id: "prog-teste",
+    title: "I–V–vi–IV em Dó",
+    progressionId: "p-1-5-6-4",
+    tonic: "C",
+    mode: "major",
+    bars: 2,
+  });
+  assert.deepEqual(p.chords.map((c) => c.step), [0, 8, 16, 24]);
+});
+
+test("progressionPattern: esquerda na fundamental, direita nas demais notas", () => {
+  const p = progressionPattern({
+    id: "prog-teste",
+    title: "I–V–vi–IV em Dó",
+    progressionId: "p-1-5-6-4",
+    tonic: "C",
+    mode: "major",
+    bars: 4,
+  });
+  const left = p.voices.find((v) => v.hand === "left");
+  const right = p.voices.find((v) => v.hand === "right");
+  assert.deepEqual(left.notes.map((n) => n.midi), [48, 55, 57, 53]);
+  assert.deepEqual(right.notes[0].midi, [64, 67]);
 });

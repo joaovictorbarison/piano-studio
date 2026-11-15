@@ -41,6 +41,22 @@ export const NOTE_TO_PC = {
   B: 11,
   Cb: 11,
   "B#": 0,
+  // Bemóis e sustenidos duplos: aparecem na grafia de acordes como Cdim7
+  // (C–Eb–Gb–Bbb) e em empréstimos modais.
+  Cbb: 10,
+  Dbb: 0,
+  Ebb: 2,
+  Fbb: 3,
+  Gbb: 5,
+  Abb: 7,
+  Bbb: 9,
+  "C##": 2,
+  "D##": 4,
+  "E##": 6,
+  "F##": 7,
+  "G##": 9,
+  "A##": 11,
+  "B##": 1,
 };
 
 /**

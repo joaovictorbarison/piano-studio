@@ -78,3 +78,16 @@ test("todas as categorias têm pelo menos um exercício", () => {
     );
   }
 });
+
+test("os 15 exercícios novos do pianochord estão no catálogo", () => {
+  const ids = [
+    "tec-dedilhado-triades", "tec-escala-dol-polegar", "tec-arpejo-setima",
+    "tec-baixo-alberti", "tec-valsa-34", "tec-voice-leading",
+    "tec-shell-voicing", "tec-rootless-voicing", "tec-acorde-quebrado-pedal",
+    "tec-passing-chord", "teo-reconhecer-qualidades", "teo-reconhecer-inversoes",
+    "teo-montar-progressao", "teo-substituir-acordes", "cri-tocar-por-ouvido",
+  ];
+  for (const id of ids) {
+    assert.ok(getCatalogExercise(id), `falta o exercício: ${id}`);
+  }
+});

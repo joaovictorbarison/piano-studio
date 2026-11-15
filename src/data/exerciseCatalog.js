@@ -122,6 +122,76 @@ export const EXERCISE_CATALOG = [
     minutes: 5,
     guidance: "Olhe o destino antes de saltar; sem tensão.",
   },
+  {
+    id: "tec-dedilhado-triades",
+    name: "Dedilhado de tríades",
+    category: "tecnica",
+    minutes: 6,
+    guidance: "1-3-5 na direita, 5-3-1 na esquerda; evite o polegar nas teclas pretas.",
+  },
+  {
+    id: "tec-escala-dol-polegar",
+    name: "Escala de dó com polegar",
+    category: "tecnica",
+    minutes: 8,
+    guidance: "O polegar passa por baixo após o 3º dedo; suba e desça sem tensão.",
+  },
+  {
+    id: "tec-arpejo-setima",
+    name: "Arpejo de sétima",
+    category: "tecnica",
+    minutes: 8,
+    guidance: "Tônica, terça, quinta e sétima, subindo e descendo.",
+  },
+  {
+    id: "tec-baixo-alberti",
+    name: "Baixo de Alberti",
+    category: "tecnica",
+    minutes: 6,
+    guidance: "Baixo, agudo, médio, agudo — em colcheias, com a mão em arco.",
+  },
+  {
+    id: "tec-valsa-34",
+    name: "Valsa (3/4)",
+    category: "tecnica",
+    minutes: 6,
+    guidance: "Baixo no 1, acorde no 2 e no 3; sinta a acentuação da valsa.",
+  },
+  {
+    id: "tec-voice-leading",
+    name: "Voice leading",
+    category: "tecnica",
+    minutes: 8,
+    guidance: "Mova o mínimo entre dois acordes; use inversões para economizar.",
+  },
+  {
+    id: "tec-shell-voicing",
+    name: "Shell voicing",
+    category: "tecnica",
+    minutes: 6,
+    guidance: "Root + 3ª + 7ª; omita a 5ª e ouça o som \"aberto\".",
+  },
+  {
+    id: "tec-rootless-voicing",
+    name: "Rootless voicing",
+    category: "tecnica",
+    minutes: 6,
+    guidance: "3ª + 7ª + 9ª; sem a fundamental, como um baixista cobre a raiz.",
+  },
+  {
+    id: "tec-acorde-quebrado-pedal",
+    name: "Acorde quebrado com pedal",
+    category: "tecnica",
+    minutes: 6,
+    guidance: "Use o pedal de sustain para ligar as notas sem buracos.",
+  },
+  {
+    id: "tec-passing-chord",
+    name: "Passing chord",
+    category: "tecnica",
+    minutes: 6,
+    guidance: "Um acorde cromático entre dois acordes da tonalidade.",
+  },
 
   // Leitura
   {
@@ -212,6 +282,34 @@ export const EXERCISE_CATALOG = [
     minutes: 5,
     guidance: "Relacione a tonalidade com seus sustenidos ou bemóis.",
   },
+  {
+    id: "teo-reconhecer-qualidades",
+    name: "Reconhecer qualidades",
+    category: "teoria",
+    minutes: 5,
+    guidance: "Ouça e identifique maior, menor, diminuto e aumentado.",
+  },
+  {
+    id: "teo-reconhecer-inversoes",
+    name: "Reconhecer inversões",
+    category: "teoria",
+    minutes: 5,
+    guidance: "Ouça e identifique a posição do baixo.",
+  },
+  {
+    id: "teo-montar-progressao",
+    name: "Montar progressão",
+    category: "teoria",
+    minutes: 5,
+    guidance: "Dados os numerais, monte os acordes no tom pedido.",
+  },
+  {
+    id: "teo-substituir-acordes",
+    name: "Substituir acordes",
+    category: "teoria",
+    minutes: 5,
+    guidance: "Troque um acorde por um substituto válido.",
+  },
 
   // Criatividade
   {
@@ -234,6 +332,13 @@ export const EXERCISE_CATALOG = [
     category: "criatividade",
     minutes: 8,
     guidance: "Leve a mesma frase para outra tonalidade.",
+  },
+  {
+    id: "cri-tocar-por-ouvido",
+    name: "Tocar por ouvido",
+    category: "criatividade",
+    minutes: 8,
+    guidance: "Melodia simples com a mão direita, sem partitura.",
   },
 ];
 

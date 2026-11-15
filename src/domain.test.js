@@ -2,6 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  createPieceFromCatalog,
+  getCatalogPiece,
+} from "./data/pieceCatalog.js";
+
+import {
   APP_VERSION,
   calculateRoutineMinutes,
   createAudioTrack,
@@ -386,6 +391,19 @@ test("createPiece recusa fonte, nível e estágio desconhecidos", () => {
   assert.equal(piece.level, null);
   assert.equal(piece.stage, "aprendendo");
   assert.equal(piece.bpm, null);
+});
+
+test("createPieceFromCatalog preserva patternId na peça pessoal", () => {
+  const comPattern = createPieceFromCatalog({
+    ...getCatalogPiece("ode-a-alegria"),
+    patternId: "pat-x",
+  });
+
+  assert.equal(comPattern.patternId, "pat-x");
+
+  const semPattern = createPieceFromCatalog(getCatalogPiece("ode-a-alegria"));
+
+  assert.equal(semPattern.patternId, null);
 });
 
 test("updatePiece mantém id e data de criação", () => {

@@ -153,6 +153,7 @@ export const PIECE_STAGES = [
  * @property {string} notes
  * @property {string} notation
  * @property {string} description
+ * @property {string|null} patternId   Padrão tocável da partitura (null = sem partitura).
  * @property {{ id: string, name: string, type: string, size: number }|null} attachment
  * @property {string} createdAt
  * @property {string} updatedAt
@@ -400,6 +401,7 @@ export function createPiece(input = {}) {
     notes: String(input.notes ?? "").trim(),
     notation: String(input.notation ?? "").trim(),
     description: String(input.description ?? "").trim(),
+    patternId: input.patternId ? String(input.patternId) : null,
     attachment: normalizeAttachment(input.attachment),
     createdAt: input.createdAt || now,
     updatedAt: input.updatedAt || now,

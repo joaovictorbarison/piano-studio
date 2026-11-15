@@ -9,6 +9,58 @@ import {
   getCatalogPiece,
 } from "./pieceCatalog.js";
 
+/**
+ * Entradas de trilha só para teste: o catálogo ainda não tem peças da
+ * trilha (entram na Fase 1, Task 4). Empurra as fixtures no catálogo
+ * durante o teste e remove no final, mesmo se o teste falhar.
+ */
+function trailFixture(overrides) {
+  return {
+    id: "trilha-fixture",
+    title: "Peça da trilha",
+    composer: "Ernesto Nazareth",
+    genre: "Brasil",
+    level: "iniciante",
+    key: "Dó maior",
+    bpm: 80,
+    timeSignature: "2/4",
+    source: "public-domain",
+    externalUrl: "",
+    externalLabel: "",
+    license: "Domínio público",
+    notation: "",
+    description: "Fixture de teste da trilha.",
+    collection: "brasil-de-raiz",
+    ...overrides,
+  };
+}
+
+// A ordem de push é proposital: fora de ordem e com a entrada sem
+// trailOrder no meio, para provar que o filtro ordena de verdade.
+const TRILHA_FIXTURES = [
+  trailFixture({ id: "trilha-fixture-02", title: "Segunda da trilha", trailOrder: 2 }),
+  trailFixture({ id: "trilha-fixture-sem-ordem", title: "Sem ordem na trilha" }),
+  trailFixture({ id: "trilha-fixture-01", title: "Primeira da trilha", trailOrder: 1 }),
+  trailFixture({
+    id: "trilha-fixture-03",
+    title: "Terceira da trilha",
+    composer: "Chiquinha Gonzaga",
+    trailOrder: 3,
+  }),
+];
+
+function withTrailFixtures(run) {
+  PIECE_CATALOG.push(...TRILHA_FIXTURES);
+  try {
+    run();
+  } finally {
+    for (const fixture of TRILHA_FIXTURES) {
+      const index = PIECE_CATALOG.indexOf(fixture);
+      if (index !== -1) PIECE_CATALOG.splice(index, 1);
+    }
+  }
+}
+
 test("catálogo inicial tem 10 peças com ids únicos", () => {
   assert.equal(PIECE_CATALOG.length, 10);
   assert.equal(new Set(PIECE_CATALOG.map((p) => p.id)).size, 10);
@@ -47,6 +99,53 @@ test("filterPieces busca por título e compositor sem acento", () => {
     filterPieces({ query: "ALEGRIA" }).map((p) => p.id),
     ["ode-a-alegria"],
   );
+});
+
+test("filterPieces com collection devolve só a trilha em ordem crescente de trailOrder", () => {
+  withTrailFixtures(() => {
+    const result = filterPieces({ collection: "brasil-de-raiz" });
+
+    assert.deepEqual(
+      result.map((piece) => piece.id),
+      [
+        "trilha-fixture-01",
+        "trilha-fixture-02",
+        "trilha-fixture-03",
+        "trilha-fixture-sem-ordem",
+      ],
+    );
+    assert.ok(result.every((piece) => piece.collection === "brasil-de-raiz"));
+  });
+});
+
+test("filterPieces com collection e busca mantém a ordem por trailOrder", () => {
+  withTrailFixtures(() => {
+    const result = filterPieces({ collection: "brasil-de-raiz", query: "nazareth" });
+
+    assert.deepEqual(
+      result.map((piece) => piece.id),
+      ["trilha-fixture-01", "trilha-fixture-02", "trilha-fixture-sem-ordem"],
+    );
+  });
+});
+
+test("filterPieces com collection deixa entradas sem trailOrder por último, com ordem estável", () => {
+  withTrailFixtures(() => {
+    const result = filterPieces({ collection: "brasil-de-raiz" });
+    const ids = result.map((piece) => piece.id);
+
+    assert.equal(ids[ids.length - 1], "trilha-fixture-sem-ordem");
+    for (const orderedId of [
+      "trilha-fixture-01",
+      "trilha-fixture-02",
+      "trilha-fixture-03",
+    ]) {
+      assert.ok(
+        ids.indexOf(orderedId) < ids.indexOf("trilha-fixture-sem-ordem"),
+        `${orderedId} deveria vir antes de trilha-fixture-sem-ordem`,
+      );
+    }
+  });
 });
 
 test("filterPieces combina gênero, nível e tom", () => {

@@ -24,6 +24,7 @@ export const PIECE_GENRES = [
   "Bossa Nova",
   "Ragtime",
   "Infantil",
+  "Brasil",
 ];
 
 /**
@@ -44,6 +45,8 @@ export const PIECE_GENRES = [
  *   license: string,
  *   notation: string,
  *   description: string,
+ *   collection?: string,
+ *   trailOrder?: number,
  * }>}
  */
 export const PIECE_CATALOG = [
@@ -247,12 +250,14 @@ export function normalizePieceSearch(value) {
 }
 
 /**
- * Filtra o catálogo por busca, gênero, nível e tom.
+ * Filtra o catálogo por busca, gênero, nível, tom e coleção.
  *
  * Todos os filtros são opcionais e se combinam: passar gênero e nível devolve
- * só as peças que atendem aos dois.
+ * só as peças que atendem aos dois. Quando `collection` está presente, o
+ * resultado sai ordenado por `trailOrder` crescente; entradas sem `trailOrder`
+ * vão para o fim, mantendo entre si a ordem original do catálogo.
  *
- * @param {{ query?: string, genre?: string, level?: string, key?: string }} [filters]
+ * @param {{ query?: string, genre?: string, level?: string, key?: string, collection?: string }} [filters]
  * @returns {typeof PIECE_CATALOG}
  */
 export function filterPieces(filters = {}) {
@@ -260,11 +265,13 @@ export function filterPieces(filters = {}) {
   const genre = String(filters.genre ?? "").trim();
   const level = String(filters.level ?? "").trim();
   const key = String(filters.key ?? "").trim();
+  const collection = String(filters.collection ?? "").trim();
 
-  return PIECE_CATALOG.filter((piece) => {
+  const matches = PIECE_CATALOG.filter((piece) => {
     if (genre && piece.genre !== genre) return false;
     if (level && piece.level !== level) return false;
     if (key && piece.key !== key) return false;
+    if (collection && piece.collection !== collection) return false;
 
     if (!query) return true;
 
@@ -274,6 +281,25 @@ export function filterPieces(filters = {}) {
 
     return haystack.includes(query);
   });
+
+  if (!collection) return matches;
+
+  return [...matches].sort(compareTrailOrder);
+}
+
+/**
+ * Ordena por `trailOrder` crescente. Entradas sem `trailOrder` finito vão
+ * para o fim; o `sort` do JS é estável, então essas entradas mantêm entre si
+ * a ordem em que aparecem no catálogo.
+ *
+ * @param {(typeof PIECE_CATALOG)[number]} a
+ * @param {(typeof PIECE_CATALOG)[number]} b
+ * @returns {number}
+ */
+function compareTrailOrder(a, b) {
+  const aOrder = Number.isFinite(a.trailOrder) ? a.trailOrder : Infinity;
+  const bOrder = Number.isFinite(b.trailOrder) ? b.trailOrder : Infinity;
+  return aOrder - bOrder;
 }
 
 /**

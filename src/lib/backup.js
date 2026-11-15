@@ -11,9 +11,9 @@
  * {
  *   "app": "12-notas",
  *   "type": "backup",
- *   "appVersion": 4,
+ *   "appVersion": 5,
  *   "exportedAt": "2026-11-04T...",
- *   "data": { "version", "settings", "routines", "sessions", "pieces", "audioTracks", "quiz", "updatedAt" }
+ *   "data": { "version", "settings", "routines", "sessions", "pieces", "audioTracks", "patternProgress", "quiz", "updatedAt" }
  * }
  *
  * O campo `data` é o estado completo. A "capa" (app/type/exportedAt) serve
@@ -58,6 +58,7 @@ export function createBackupPayload(state, exportedAt = new Date()) {
       sessions: state.sessions,
       pieces: state.pieces ?? [],
       audioTracks: state.audioTracks ?? [],
+      patternProgress: state.patternProgress ?? {},
       quiz: state.quiz,
       updatedAt: state.updatedAt,
     },

@@ -196,7 +196,8 @@ test("effectiveStep desloca a colcheia quando há swing", () => {
   const reto = { ...ESCALA, stepsPerBeat: 4, swing: 0 };
   assert.equal(effectiveStep(reto, 2), 2);
   const swing = { ...ESCALA, stepsPerBeat: 4, swing: 0.66 };
-  assert.equal(effectiveStep(swing, 2), 2.66);
+  assert.equal(effectiveStep(swing, 2), 2.64);
+  assert.equal(effectiveStep(swing, 6), 6.64);
 });
 
 test("swing em grade de tercina não desloca nada e não come o passo", () => {
@@ -225,7 +226,11 @@ Escreva o módulo com os exports da seção Interfaces. Decisões fixadas:
 - `isValidPattern`: exige objeto, `id` string não vazia, `title` string, `timeSignature` em `PATTERN_TIME_SIGNATURES`, `stepsPerBeat` inteiro ≥ 1, `bars` inteiro ≥ 1, `voices` array. **Não** valida `midi` (uma leitura rítmica pode não ter altura).
 - `patternNotes`: percorre as vozes na ordem, achata cada `midi` em uma entrada por altura, ordena por `step` e depois por `midi[0]`.
 - `patternCheckpoints`: agrupa as notas de `patternNotes` por `step`; dentro de cada grupo, `midis` é o conjunto de alturas **sem repetição**, ordenado crescente.
-- `effectiveStep(pattern, step)`: se `pattern.swing <= 0`, devolve `step`. Senão, o swing só existe na **colcheia**: com `stepsPerBeat === 4`, o passo `step % 4 === 2` (a segunda colcheia do tempo) é deslocado de `0.5` batida para `pattern.swing` batida — ou seja, `step + (pattern.swing - 0.5) / pattern.stepsPerBeat` passos. Com `stepsPerBeat !== 4`, não há colcheia na grade e o passo **não** é deslocado.
+- `effectiveStep(pattern, step)`: devolve a **posição do passo em unidades de passo, podendo ser fracionária**. Só serve para calcular tempo — **nunca** para indexar a grade (a grade usa o passo inteiro, sem swing).
+  - Se `pattern.swing <= 0`, devolve `step`.
+  - O swing só existe na **colcheia**, que existe só em `stepsPerBeat === 4`. Nesse caso, o passo **2** de cada grupo de 4 é a segunda colcheia do tempo: ele deixa a posição `0.5` do tempo e passa para a posição `pattern.swing` do tempo.
+  - Fórmula: `baseStep = step - 2` (o início do tempo) e o resultado é `baseStep + pattern.swing * pattern.stepsPerBeat`. Com `swing = 0.66` e `stepsPerBeat = 4`, o passo 2 vai de `2` para `2.64` — ou seja, de 0,5 tempo para 0,66 tempo.
+  - Com `stepsPerBeat !== 4` (tercina, semínima) **não há colcheia na grade**: o swing não se aplica e o passo não é deslocado. Deslocar a tercina daria um "vaivém" que não existe na notação real.
 
   > Justificativa do `stepsPerBeat !== 4`: em `stepsPerBeat = 4` a grade é de semicolcheias, e a colcheia é o passo `2` de cada grupo de 4. Em `stepsPerBeat = 3` (tercina) e `stepsPerBeat = 2` (semínima) não existe colcheia; deslocar qualquer passo com a lógica da tercina faria a grade "dançar". O swing não se aplica e a partitura marca "Swing" só quando há swing efetivo.
 
@@ -366,8 +371,8 @@ test("patternToEvents converte passo em tempo, uma entrada por altura", () => {
   assert.equal(baixo.midi, 48);
   const acorde = eventos.filter((e) => e.hand === "right");
   assert.equal(acorde.length, 3);
-  // passo 2 de semicolcheia = meio tempo
-  assert.equal(acorde[0].timeSec, 0.5);
+  // passo 2 de semicolcheia: 2 passos x (60/120)/4 s = 0,25 s
+  assert.equal(acorde[0].timeSec, 0.25);
 });
 
 test("patternToStaff devolve as duas vozes e as cifres", () => {
@@ -385,7 +390,7 @@ test("patternToFalling devolve milissegundos", () => {
   const baixo = caindo.find((n) => n.midi === 48);
   assert.equal(baixo.startMs, 0);
   const acorde = caindo.find((n) => n.midi === 60);
-  assert.equal(acorde.startMs, 500);
+  assert.equal(acorde.startMs, 250);
 });
 
 test("patternToGrid lista as alturas por passo", () => {
@@ -425,8 +430,9 @@ test("as quatro vistas derivam do mesmo dado", () => {
 });
 
 test("stepTimeSeconds escala linearmente com o BPM", () => {
-  assert.equal(stepTimeSeconds(LEVADA, 4, 120), 2);
-  assert.equal(stepTimeSeconds(LEVADA, 4, 60), 4);
+  // passo 4 com stepsPerBeat 4 = 1 tempo
+  assert.equal(stepTimeSeconds(LEVADA, 4, 120), 0.5);
+  assert.equal(stepTimeSeconds(LEVADA, 4, 60), 1);
   assert.equal(stepTimeSeconds(LEVADA, 0, 120), 0);
 });
 ```
@@ -586,7 +592,7 @@ Expected: FAIL — `Cannot find module './patternBuilders.js'`.
 
 - `chordTones(rootMidi, type)`: tabela de intervalos em semitons — `maj [0,4,7]`, `min [0,3,7]`, `dim [0,3,6]`, `aug [0,4,8]`, `maj7 [0,4,7,11]`, `min7 [0,3,7,10]`, `dom7 [0,4,7,10]`, `m7b5 [0,3,6,10]`, `sus2 [0,2,7]`, `sus4 [0,5,7]`, `add9 [0,4,7,14]`. Tipo desconhecido → `maj`.
 - `scalePattern`: usa `getScale(tonic, mode)` de `src/data/theory.js` para pegar as 7 alturas; converte nome → MIDI com `NOTE_TO_PC` (nota sem sustain = 0, sustenido = 1). `startOctave: 4` significa que a tônica sai em C4 (MIDI 60) — a fórmula é `12 * (startOctave + 1) + NOTE_TO_PC[tonic]`. `shape: "asc"` → 7 × `octaves` alturas; `"asc-desc"` → sobe e volta **sem repetir a última nota**; `"asc-desc-3"` → sobe 3 oitavas e volta. `hands: "right"` só mão direita; `"left"` só esquerda; `"both"` as duas, com a esquerda uma oitava abaixo. `stepsPerBeat: 4` → cada nota dura 2 passos (colcheia).
-- `arpeggioPattern`: monta o acorde com `chordTones` e aplica a inversão (rotaciona a lista de alturas), replicando por `octaves`.
+- `arpeggioPattern`: monta o acorde com `chordTones` e aplica a **inversão clássica** — as `k` alturas mais graves sobem uma oitava e vão para o fim da lista, mantendo a ordem das restantes. Para C maior (60, 64, 67), a 1ª inversão é **E-G-C = 64, 67, 72** (a fundamental vai para cima de uma oitava, não uma rotação simples que daria 64, 67, 60). Depois da inversão, replica por `octaves`.
 - `levadaPattern`: **uma função por família de estilo**, com o mesmo esqueleto — uma grade de `bars × 16` passos por compasso em 4/4. Mínimo obrigatório: `bossa` (baixo no 1 e no 3, acorde no contratempo), `samba` (baixo no 1 e no 2 com ligadura de colcheia, acorde nos contratempos), `blues` (shuffle, `swing: 0.66`), `pop` (baixo nas semínimas, acorde nos tempos 2 e 4), `stride` (baixo e acorde alternados). Cada estilo: mão esquerda com a fundamental e a quinta, mão direita com o acorde em bloco.
 - `cadencePattern`: tipos `"I-IV-V-I"`, `"ii-V-I"`, `"V-I"`, `"plagal"`, `"deceptiva"`. Devolve os acordes em `chords` **e** as vozes com as alturas.
 - `rhythmPattern`: `figures` é uma lista de durações em **semínimas** (1 = semínima, 2 = mínima). Cada figura vira uma nota com `midi: []` (sem altura) e `dur` em passos = `figura * stepsPerBeat / 2`. `stepsPerBeat: 4` → semínima = 2 passos.
@@ -601,6 +607,120 @@ Expected: PASS.
 ```bash
 git add src/data/patternBuilders.js src/data/patternBuilders.test.js
 git commit -m "feat: construtores paramétricos de conteúdo"
+```
+
+---
+
+### Task 4b: Nota sem altura sobrevive às quatro vistas
+
+**Files:**
+- Modify: `src/lib/pattern.js` (`patternNotes`)
+- Modify: `src/lib/patternViews.js` (`patternToStaff`, `patternToGrid`, `patternToEvents`)
+- Modify: `src/lib/pattern.test.js`
+- Modify: `src/lib/patternViews.test.js`
+
+**Interfaces:**
+- Consumes: nada novo.
+- Produces:
+  - `patternNotes(pattern)` passa a devolver **uma entrada** para uma nota sem altura, com `midi: []` — antes ela sumia (o `for (const midi of note.midi)` não iterava nenhuma vez).
+  - A ordenação de `patternNotes` passa a ser segura quando alguma nota não tem altura (`midi[0]` é `undefined`).
+  - `patternToStaff` devolve `midi: null` na nota sem altura (o pentagrama desenha a **linha rítmica**, sem cabeça de nota).
+  - `patternToGrid` devolve `midi: null` na célula sem altura (a grade mostra o **traço**, sem linha de altura).
+  - `patternToEvents` **ignora** a nota sem altura (não há altura para soar) — e `patternToFalling` herda o mesmo.
+
+- [ ] **Step 1: Write the failing tests**
+
+Em `src/lib/pattern.test.js`, acrescentar:
+
+```js
+const SEM_ALTURA = {
+  ...ESCALA,
+  id: "rit-1",
+  voices: [{ hand: "right", notes: [{ step: 0, dur: 2, midi: [] }] }],
+};
+
+test("patternNotes devolve uma entrada para a nota sem altura", () => {
+  const notas = patternNotes(SEM_ALTURA);
+  assert.equal(notas.length, 1);
+  assert.deepEqual(notas[0].midi, []);
+  assert.equal(notas[0].step, 0);
+});
+
+test("patternNotes ordena sem quebrar quando há nota sem altura", () => {
+  const notas = patternNotes({
+    ...ESCALA,
+    voices: [
+      { hand: "right", notes: [{ step: 0, dur: 2, midi: [] }] },
+      { hand: "right", notes: [{ step: 0, dur: 2, midi: 72 }] },
+      { hand: "right", notes: [{ step: 4, dur: 2, midi: 60 }] },
+    ],
+  });
+  assert.equal(notas.length, 3);
+  assert.equal(notas[0].step, 0);
+  assert.equal(notas[1].step, 0);
+  assert.equal(notas[2].step, 4);
+});
+```
+
+Em `src/lib/patternViews.test.js`, acrescentar:
+
+```js
+const SEM_ALTURA = {
+  ...LEVADA,
+  id: "rit-1",
+  voices: [{ hand: "right", notes: [{ step: 0, dur: 4, midi: [] }] }],
+};
+
+test("patternToStaff devolve midi nulo na nota sem altura", () => {
+  const staff = patternToStaff(SEM_ALTURA);
+  assert.equal(staff.staves[1].notes.length, 1);
+  assert.equal(staff.staves[1].notes[0].midi, null);
+});
+
+test("patternToGrid devolve midi nulo na célula sem altura", () => {
+  const grade = patternToGrid(SEM_ALTURA);
+  assert.equal(grade.columns[0].length, 1);
+  assert.equal(grade.columns[0][0].midi, null);
+});
+
+test("patternToEvents ignora a nota sem altura", () => {
+  assert.deepEqual(patternToEvents(SEM_ALTURA, 120), []);
+});
+```
+
+- [ ] **Step 2: Run tests to verify they fail**
+
+Run: `export PATH="$HOME/.local/node/bin:$PATH" && npm test`
+Expected: FAIL — `patternNotes` devolve 0 entradas para a nota sem altura.
+
+- [ ] **Step 3: Implement the fix**
+
+Em `src/lib/pattern.js`, `patternNotes`:
+- quando `note.midi` está **vazio**, devolve **uma** entrada com `midi: []` no lugar de nenhuma;
+- a ordenação passa a tratar altura ausente como `-1`, para que a comparação não vire `NaN` (o `Array.prototype.sort` com `NaN` é indeterminado).
+
+Em `src/lib/patternViews.js`:
+- `patternToStaff`: quando a nota não tem altura, a entrada sai com `midi: null`;
+- `patternToGrid`: idem, `midi: null` na célula;
+- `patternToEvents`: **pula** a nota sem altura (não há o que tocar) — o resto do evento não muda.
+
+> **Por que isso importa:** o `rhythmPattern` da Task 4 (leitura rítmica) produz notas **sem altura**, e o spec §9 exige que elas apareçam: *"Pattern sem altura (leitura rítmica): a altura é `null` e a vista de pentagrama usa apenas a linha rítmica; a grade mostra traços sem altura."* Sem esta task, o construtor de leitura rítmica existiria mas seria **invisível** nas quatro vistas — conteúdo morto.
+
+- [ ] **Step 4: Run tests to verify they pass**
+
+Run: `export PATH="$HOME/.local/node/bin:$PATH" && npm test`
+Expected: PASS — e os testes anteriores da Task 1 e da Task 3 continuam verdes (a contagem de notas com altura não muda).
+
+- [ ] **Step 5: Run lint and build**
+
+Run: `export PATH="$HOME/.local/node/bin:$PATH" && npm run lint && npm run build`
+Expected: sem erros.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add src/lib/pattern.js src/lib/patternViews.js src/lib/pattern.test.js src/lib/patternViews.test.js
+git commit -m "fix: nota sem altura sobrevive as quatro vistas"
 ```
 
 ---
@@ -703,7 +823,7 @@ Expected: FAIL — `Cannot find module './audioContext.js'`.
 
 Em `src/lib/metronome.js`:
 - `ensureContext()` passa a ser `return resumeAudioContext();` — **removendo** o bloco que criava `new AudioContextClass()` e o `this.context = null` no `dispose`. `this.context` continua sendo preenchido, para o resto do arquivo não mudar.
-- `dispose()` continua chamando `this.stop()` e passa a chamar `closeAudioContext()` em vez de `context.close()`.
+- `dispose()` continua chamando `this.stop()` e **zera `this.context`**, mas **NÃO fecha o contexto compartilhado**. O contexto é do app, não do metrônomo: fechá-lo ao sair da tela mataria o áudio do piano (que usa o mesmo singleton) e obrigaria a recriar um contexto suspenso, que só voltaria a soar com um novo gesto do usuário. `closeAudioContext()` fica disponível para um encerramento do app e é exercitado pelo teste.
 
 > **Por que um só contexto:** o navegador móvel limita quantos `AudioContext` podem existir e exige `resume()` por gesto do usuário. Se a tela de partitura criasse o seu, haveria dois.
 
@@ -761,7 +881,7 @@ test("synthVoice tem três parciais e decaimento que cai com a altura", () => {
 
 test("a frequência segue a afinação padrão", () => {
   const voz = synthVoice(69);
-  assert.ok(Math.abs(voiz.frequency - 440) < 0.001);
+  assert.ok(Math.abs(voz.frequency - 440) < 0.001);
 });
 ```
 
@@ -917,6 +1037,8 @@ git commit -m "feat: player de piano com fallback no sintetizador"
 **Files:**
 - Create: `src/lib/patternPlayer.js`
 - Create: `src/lib/patternPlayer.test.js`
+- Modify: `src/lib/pattern.js` (`patternCheckpoints`)
+- Modify: `src/lib/pattern.test.js`
 
 **Interfaces:**
 - Consumes: `src/lib/pattern.js` (`patternCheckpoints`), `src/lib/patternViews.js` (`patternToEvents`, `stepTimeSeconds`), `src/lib/pianoPlayer.js` (`playPianoNote`), `src/lib/audioContext.js` (`getAudioContext`).
@@ -1102,6 +1224,7 @@ Expected: FAIL — `Cannot find module './patternPlayer.js'`.
 
 - [ ] **Step 3: Implement `src/lib/patternPlayer.js`**
 
+- **Antes de tudo, corrija `patternCheckpoints` em `src/lib/pattern.js`.** Hoje, para uma nota sem altura (`midi: []`), a linha `group.midis.push(note.midi[0])` empurra `undefined`, e a ordenação do grupo (`(a, b) => a - b`) vira `NaN` — ordenação indeterminada. Como o transporte do modo espera casa o aluno com `checkpoint.midis`, um `undefined` ali corromperia o casamento. **Correção:** uma nota sem altura **não** entra no `midis` do checkpoint (não há altura para casar), e a ordenação deixa de poder produzir `NaN`. Acrescente o teste correspondente em `src/lib/pattern.test.js`: um padrão com uma nota sem altura e uma com altura **no mesmo passo** produz um checkpoint cujo `midis` contém **só** as alturas com som, ordenado.
 - `matchCheckpoint(checkpoint, played)`: `missing` = as alturas de `checkpoint.midis` que **não** estão em `played`; `complete` = `missing.length === 0`.
 - `advanceCheckpoint({ checkpoints, index, played }, midi)`:
   - se `index >= checkpoints.length`, o padrão acabou — devolve o estado como está, com `complete: true` e `missing: []`;
@@ -1425,6 +1548,10 @@ git commit -m "docs: resultado do spike do pentagrama"
 Run: `export PATH="$HOME/.local/node/bin:$PATH" && npm install vexflow@^5.0.0`
 Expected: `package.json` e `package-lock.json` com `vexflow` em `dependencies`.
 
+> O spike (`docs/superpowers/specs/2026-11-10-vexflow-spike-resultado.md`) decidiu pelo **caminho A** e mediu o custo: `vexflow/bravura` traz **+719 kB brutos / +388 kB gzip**. A mitigação é usar **`vexflow/core`** (**327 kB / 90 kB gzip**) mais a fonte **Bravura em `.woff2`** (241 kB) servida de `public/`. Se a importação com `bravura` for mais simples e o bundle aceitável, use-a — mas **meça o resultado** e reporte o número.
+>
+> **Acrescente também uma linha no `docs/LICENCAS.md`** para o VexFlow (MIT, com a fonte Bravura) — é uma regra do projeto: nenhuma fonte de terceiros entra sem linha na tabela.
+
 > No caminho B, este passo é **pulado** e o `ScoreView` é escrito com HTML/CSS.
 
 - [ ] **Step 2: Implement the component**
@@ -1433,10 +1560,19 @@ Expected: `package.json` e `package-lock.json` com `vexflow` em `dependencies`.
 - **Caminho B**: as cinco linhas de cada pentagrama com `repeating-linear-gradient`; a cabeça da nota é um `div` de 13×10 px com `border-radius: 50%` e `transform: rotate(-18deg)`, posicionada por índice de altura relativa à clave; a haste é um `div` de 1,5 px. A afinação da clave (sol ou fá) vem de `staff.staves[].hand`.
 - Nos dois caminhos, a assinatura é idêntica e a tela (Task 15) não muda.
 
+**Quatro armadilhas do VexFlow 5 que o spike descobriu — as evite:**
+
+1. **A fonte Bravura carrega de forma assíncrona.** Desenhar antes de `document.fonts.ready` sai com glifos de fallback no primeiro quadro. O componente tem de **esperar a fonte** antes de desenhar (e redesenhar quando ela chegar).
+2. **A clave só pode ser dada na criação da nota** — não existe `setClef()`. Crie a nota já com a clave do pentagrama em que ela vai.
+3. **O VexFlow 5 tirou o `Formatter.draw()`** — desenhe chamando `stave.draw()` e `note.draw()`.
+4. **`note.getBoundingBox()` inclui os modificadores** (a cifra). Para alinhar a cabeça da nota com as notas caindo, use **`note.noteHeads[0].getBoundingBox()`**.
+
+**E uma conversão que é sua:** `patternToStaff()` devolve `dur` em **passos**, e o VexFlow quer uma **duração** e um **ticks**. A conversão `dur` → duração notada é sua (passos → semicolcheias → o valor do VexFlow, respeitando `stepsPerBeat`).
+
 - [ ] **Step 3: Verify build and lint**
 
 Run: `export PATH="$HOME/.local/node/bin:$PATH" && npm run lint && npm run build`
-Expected: sem erros; o bundle não passa de **+400 kB** em cima do atual (o VexFlow com Bravura é o grosso do peso — se passar, avisar o dono).
+Expected: sem erros. **Meça o bundle** (`npm run build` mostra o tamanho) e reporte o quanto o pentagrama acrescentou. O plano apontava um teto de **+400 kB**: se o caminho com `bravura` estourar, migre para `vexflow/core` + Bravura em `.woff2` servida de `public/`.
 
 - [ ] **Step 4: Commit**
 
@@ -1457,7 +1593,7 @@ git commit -m "feat: pentagrama do padrão"
 - Consumes: `src/lib/patternPlayer.js` (`createPatternTransport`), `src/lib/patternViews.js`, `src/lib/pianoPlayer.js` (`playPianoNote`), `src/components/*` (Task 10–14), `src/components/ui.jsx` (`PageHeader`, `Badge`, `Button`, `Card`).
 - Produces:
   - `PartituraScreen({ pattern, onBack, onFinish })`
-    - `pattern`: o `Pattern` aberto
+    - `pattern`: o `Pattern` **pronto**, recebido por prop. A tela **não** busca por id — o `App.jsx` faz o lookup e passa o objeto. (O lookup por id, via `getPattern`, só existe a partir da Task 16.)
     - `onFinish({ patternId, seconds })`: devolve o tempo praticado quando o aluno sai
 
 - [ ] **Step 1: Implement the screen**
@@ -1634,6 +1770,8 @@ git commit -m "feat: piloto com uma levada e uma escala tocaveis"
 |---|---|
 | As 30 levadas com `patternId` (Lote 2) | `docs/superpowers/plans/2026-11-…-lote-2-conteudo.md` |
 | O banco de samples de piano de verdade (Meta Piano CC0) | Lote 2, com a linha no `docs/LICENCAS.md` |
+| **Reconciliar a grafia do nome do arquivo** — `noteName` é **sustenido apenas** (`A#4`, `C#4`), convenção travada pelo teste da Task 7; o banco Meta Piano nomeia os arquivos pela altura com **bemol** (`Bb4`). O script de preparo do Lote 2 **tem de renomear** os arquivos para `{noteName}_v{layer}.wav` e gerar as **duas camadas** por nota (o banco tem 4 camadas de velocity, não 2). | Lote 2, dentro de `scripts/prepare-piano-samples.mjs` |
+| **Pré-carregar as amostras do padrão** — `playPianoNote` é síncrono: sem amostra em cache ele toca o sintetizador e busca a amostra em segundo plano. Para que a **primeira** ocorrência de cada altura use a amostra real, a tela de partitura precisa **pré-carregar** as alturas do padrão antes de começar. | Lote 2 (o banco só existe a partir de lá) |
 | A tela de Aulas e as 12 trilhas (Lote 3) | Lote 3 |
 | Rotinas inteligentes apontando para padrões (Lote 4) | Lote 4 |
 | Partituras de repertório (Lote 5) | Lote 5 |

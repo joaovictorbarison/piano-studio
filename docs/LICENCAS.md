@@ -75,6 +75,12 @@ O conteúdo do pianochord.org foi usado **apenas como referência**: o texto foi
 escrito do zero, em português, e nenhum diagrama, áudio ou trecho literal foi
 copiado. Cada lição e cada dado de referência registra a fonte.
 
+## Bibliotecas de terceiros
+
+| Conteúdo | Tipo | Fonte | Licença | Data |
+|---|---|---|---|---|
+| VexFlow + fonte Bravura | Biblioteca de notação musical (pentagrama) | vexflow.com | MIT | 14/11/2026 |
+
 ## Regras
 
 1. **Obra protegida não entra como partitura ou áudio.** Nada de melodia,

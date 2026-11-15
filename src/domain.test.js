@@ -83,6 +83,7 @@ test("createPracticeSession guarda o tempo por exercício", () => {
     seconds: 240,
     completed: true,
     pieceIds: [],
+    patternId: null,
   });
   assert.equal(session.items[1].completed, false);
   // Item sem nome é descartado; item sem tempo vira 0, nunca negativo.
@@ -192,7 +193,7 @@ test("getSessionItems lê o formato novo", () => {
   });
 
   assert.deepEqual(getSessionItems(session), [
-    { name: "Escala", seconds: 120, completed: true, pieceIds: [] },
+    { name: "Escala", seconds: 120, completed: true, pieceIds: [], patternId: null },
   ]);
 });
 
@@ -204,8 +205,8 @@ test("getSessionItems usa completedItems quando a sessão é antiga", () => {
   };
 
   assert.deepEqual(getSessionItems(session), [
-    { name: "Improviso", seconds: null, completed: true, pieceIds: [] },
-    { name: "Intervalos", seconds: null, completed: true, pieceIds: [] },
+    { name: "Improviso", seconds: null, completed: true, pieceIds: [], patternId: null },
+    { name: "Intervalos", seconds: null, completed: true, pieceIds: [], patternId: null },
   ]);
 });
 
@@ -509,7 +510,7 @@ test("isValidState recusa peças malformadas", () => {
 });
 
 test("estado v3 cria e normaliza metadados de faixa de áudio", () => {
-  assert.equal(APP_VERSION, 4);
+  assert.equal(APP_VERSION, 5);
 
   const track = createAudioTrack({
     name: "  Playback do ensaio  ",
@@ -527,7 +528,7 @@ test("estado v3 cria e normaliza metadados de faixa de áudio", () => {
 
   const state = createEmptyState();
   assert.deepEqual(state.audioTracks, []);
-  assert.equal(state.version, 4);
+  assert.equal(state.version, APP_VERSION);
 
   // Nome vazio não pode fazer a criação devolver `null`.
   assert.equal(
@@ -545,7 +546,7 @@ test("normalizeState migra v2 sem audioTracks e preserva a faixa", () => {
     pieces: [],
   });
   assert.deepEqual(migrated.audioTracks, []);
-  assert.equal(migrated.version, 4);
+  assert.equal(migrated.version, APP_VERSION);
 
   const withTrack = normalizeState({
     version: 2,
@@ -627,9 +628,33 @@ test("normalizeMetronome guarda o acompanhamento e a contagem", () => {
   assert.equal(legacy.metronome.countInBars, 0);
 });
 
-test("createEmptyState começa na versão 4 e com o jogo zerado", () => {
+test("createRoutineItem guarda o patternId quando informado", () => {
+  const item = createRoutineItem({ name: "Escala", patternId: "esc-c-maior" });
+  assert.equal(item.patternId, "esc-c-maior");
+  assert.equal(createRoutineItem({ name: "Escala" }).patternId, null);
+});
+
+test("duplicateRoutine preserva o patternId do item", () => {
+  const rotina = createRoutine({
+    title: "Teste",
+    items: [{ name: "Escala", minutes: 5, patternId: "esc-c-maior" }],
+  });
+  const copia = duplicateRoutine(rotina);
+  assert.equal(copia.items[0].patternId, "esc-c-maior");
+});
+
+test("getSessionItems devolve o patternId do item", () => {
+  const sessao = createPracticeSession({
+    items: [{ name: "Escala", seconds: 120, patternId: "esc-c-maior" }],
+  });
+  assert.equal(getSessionItems(sessao)[0].patternId, "esc-c-maior");
+  assert.equal(getSessionItems(createPracticeSession({ items: [{ name: "X", seconds: 5 }] }))[0].patternId, null);
+});
+
+test("createEmptyState começa na versão 5, sem progresso de padrão e com o jogo zerado", () => {
   const state = createEmptyState();
-  assert.equal(state.version, 4);
+  assert.equal(state.version, 5);
+  assert.deepEqual(state.patternProgress, {});
   assert.equal(state.quiz.xp, 0);
   assert.deepEqual(state.quiz.unlocked, ["armaduras", "relativas", "quintas"]);
   assert.equal(Object.keys(state.quiz.topics).length, 5);
@@ -648,7 +673,9 @@ test("normalizeState cria o jogo conforme o nível do estado antigo", () => {
     routines: [],
     sessions: [],
   });
+  assert.equal(advanced.version, 5);
   assert.equal(advanced.quiz.unlocked.length, 5);
+  assert.deepEqual(advanced.patternProgress, {});
 
   const starter = normalizeState({
     version: 3,
@@ -661,6 +688,7 @@ test("normalizeState cria o jogo conforme o nível do estado antigo", () => {
     "relativas",
     "quintas",
   ]);
+  assert.deepEqual(starter.patternProgress, {});
 });
 
 test("normalizeState preserva o progresso do jogo existente", () => {
@@ -670,6 +698,7 @@ test("normalizeState preserva o progresso do jogo existente", () => {
   state.quiz.unlocked = ["armaduras", "relativas", "quintas", "campos"];
 
   const normalized = normalizeState({ ...state, version: 3 });
+  assert.equal(normalized.version, 5);
   assert.equal(normalized.quiz.xp, 150);
   assert.deepEqual(normalized.quiz.topics.armaduras.results, [
     true,
@@ -677,6 +706,39 @@ test("normalizeState preserva o progresso do jogo existente", () => {
     false,
   ]);
   assert.deepEqual(normalized.quiz.unlocked, state.quiz.unlocked);
+  assert.deepEqual(normalized.patternProgress, {});
+});
+
+test("normalizeState preserva o progresso de padrão existente e cria o jogo vazio", () => {
+  const estado = {
+    ...createEmptyState(),
+    version: 4,
+  };
+  delete estado.quiz;
+  estado.patternProgress = {
+    "esc-c-maior": { lastStep: 7, timesPlayed: 2, completedAt: null },
+  };
+
+  const normalized = normalizeState(estado);
+  assert.equal(normalized.version, 5);
+  assert.deepEqual(normalized.patternProgress, {
+    "esc-c-maior": { lastStep: 7, timesPlayed: 2, completedAt: null },
+  });
+  assert.equal(normalized.quiz.xp, 0);
+  assert.deepEqual(normalized.quiz.unlocked, ["armaduras", "relativas", "quintas"]);
+});
+
+test("normalizeState traz um estado v4 do jogo para a 5 e cria progresso de padrão vazio", () => {
+  const estado = {
+    ...createEmptyState(),
+    version: 4,
+  };
+  delete estado.patternProgress;
+
+  const normalized = normalizeState(estado);
+  assert.equal(normalized.version, 5);
+  assert.deepEqual(normalized.patternProgress, {});
+  assert.equal(normalized.quiz.xp, 0);
 });
 
 test("isValidState aceita quiz opcional e recusa quiz malformado", () => {

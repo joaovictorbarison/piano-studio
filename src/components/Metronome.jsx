@@ -113,9 +113,16 @@ export function Metronome({
   /**
    * Cria o motor de áudio uma vez por montagem.
    *
-   * O `cleanup` fecha o `AudioContext` quando o painel sai da tela — por
-   * exemplo, ao fechar o metrônomo ou concluir a sessão. Sem isso, o som
-   * continuaria tocando "fantasma".
+   * O `cleanup` para o motor quando o painel sai da tela — por exemplo, ao
+   * fechar o metrônomo ou concluir a sessão. Ele cancela os cliques já
+   * agendados e encerra os osciladores que ainda iam tocar, e solta a
+   * referência local do contexto. Sem isso, o clique continuaria tocando
+   * "fantasma".
+   *
+   * O `AudioContext` em si não é fechado aqui: ele é compartilhado com o app
+   * inteiro (`src/lib/audioContext.js`) e só é fechado por
+   * `closeAudioContext()`, no encerramento do app. Fechá-lo aqui mataria o
+   * áudio das outras telas.
    */
   useEffect(() => {
     const engine = new MetronomeEngine({

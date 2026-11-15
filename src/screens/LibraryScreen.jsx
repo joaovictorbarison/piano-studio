@@ -38,6 +38,13 @@ const LIBRARY_ITEMS = [
     phase: "Fase 2",
   },
   {
+    id: "partituras",
+    title: "Partituras",
+    description: "Exercícios, levadas e progressões em partitura tocável.",
+    icon: FileText,
+    phase: "Fase 3.5",
+  },
+  {
     id: "backing",
     title: "Backing tracks",
     description: "Baterias prontas e suas faixas com BPM.",
@@ -66,7 +73,7 @@ export function LibraryScreen({ onNavigate }) {
       <PageHeader
         eyebrow="Biblioteca"
         title="Tudo do seu estudo"
-        subtitle="Repertório, levadas, áudio, teoria e aulas em um só lugar."
+        subtitle="Repertório, levadas, partituras, áudio, teoria e aulas em um só lugar."
       />
 
       <div className="space-y-2.5">
@@ -103,9 +110,10 @@ export function LibraryScreen({ onNavigate }) {
           Cada área entra em uma fase
         </p>
         <p className="mt-1 text-xs leading-relaxed text-slate-500">
-          Repertório, levadas e backing tracks já estão disponíveis. Teoria
-          chega com o ciclo das quintas e os campos harmônicos; aulas vêm
-          depois, com licenças e privacidade resolvidas antes.
+          Repertório, levadas, partituras e backing tracks já estão
+          disponíveis. Teoria chega com o ciclo das quintas e os campos
+          harmônicos; aulas vêm depois, com licenças e privacidade resolvidas
+          antes.
         </p>
       </Card>
     </div>

@@ -50,7 +50,7 @@ test("createBackupPayload inclui rotinas, sessões e configurações", () => {
   assert.equal(payload.data.routines.length, 1);
   assert.equal(payload.data.sessions.length, 1);
   assert.deepEqual(payload.data.sessions[0].items, [
-    { name: "Escala", seconds: 600, completed: true, pieceIds: [] },
+    { name: "Escala", seconds: 600, completed: true, pieceIds: [], patternId: null },
   ]);
 });
 
@@ -180,7 +180,14 @@ test("backup inclui metadados de áudio e informa a contagem", () => {
   assert.equal(parsed.audioTracks, 1);
 });
 
-test("backup v4 leva e traz o progresso do jogo", () => {
+test("o backup carrega o patternProgress", () => {
+  const estado = createEmptyState();
+  estado.patternProgress = { "esc-c-maior": { lastStep: 12, timesPlayed: 3, completedAt: null } };
+  const payload = createBackupPayload(estado);
+  assert.equal(payload.data.patternProgress["esc-c-maior"].timesPlayed, 3);
+});
+
+test("backup leva e traz o progresso do jogo", () => {
   const state = sampleState();
   state.quiz.xp = 240;
   state.quiz.unlocked = [
@@ -200,4 +207,23 @@ test("backup v4 leva e traz o progresso do jogo", () => {
   assert.equal(result.state.quiz.xp, 240);
   assert.deepEqual(result.state.quiz.unlocked, state.quiz.unlocked);
   assert.deepEqual(result.state.quiz.topics.campos.results, [true, true, false]);
+});
+
+test("o backup exporta o patternProgress e o quiz juntos", () => {
+  const estado = sampleState();
+  estado.patternProgress = {
+    "esc-c-maior": { lastStep: 5, timesPlayed: 2, completedAt: null },
+  };
+  estado.quiz.xp = 60;
+
+  const payload = createBackupPayload(estado);
+  assert.equal(payload.data.patternProgress["esc-c-maior"].timesPlayed, 2);
+  assert.equal(payload.data.quiz.xp, 60);
+
+  const result = parseBackupFile(JSON.stringify(payload));
+  assert.equal(result.ok, true);
+  assert.deepEqual(result.state.patternProgress, {
+    "esc-c-maior": { lastStep: 5, timesPlayed: 2, completedAt: null },
+  });
+  assert.equal(result.state.quiz.xp, 60);
 });

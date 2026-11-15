@@ -240,13 +240,15 @@ Exemplo de referência (Ciranda Cirandinha, 2/4, D menor-anacruse adaptada):
 - Modificar: `src/data/pieceCatalog.js` (+`PIECE_CATALOG`, JSDoc)
 - Modificar: `src/data/pieceCatalog.test.js`
 
-**Conteúdo (Módulo A, lista final da Fase 0):** 5 entradas com
-`genre: "Brasil"`, `collection: "brasil-de-raiz"`, `trailOrder: 1..5`,
-`source: "public-domain"`, `license` (ex.:
-`"Domínio público — Brasil (vida+70); re-grafado por nós"` ou
-`"CC BY-SA 4.0 — Instituto Musica Brasilis (derivada da edição)"`),
-`externalUrl`/`externalLabel` apontando para a fonte, `patternId` →
-`pat-brasil-...` da Task 3. Descrição: 1–2 frases de contexto histórico.
+**Conteúdo (Módulo A, lista final da Fase 0, ajustada na execução):**
+3 entradas embutidas com `genre: "Brasil"`, `collection:
+"brasil-de-raiz"`, `trailOrder: 1..3`, `source: "public-domain"`,
+`license` (ex.: `"Domínio público — Brasil (vida+70); re-grafado por
+nós"`), `externalUrl`/`externalLabel` apontando para a fonte,
+`patternId` → `pat-brasil-...` da Task 3 (Ciranda 1, Atirei 2, Hino 3;
+slots 4–5 reservados para Lua Branca e Atraente na Fase 2 — decisão do
+dono, 15/11). Lua Branca/Atraente NÃO entram nesta task. Descrição: 1–2
+frases de contexto histórico.
 
 **Links MPB (metadados, nunca notação):** adicionar/ajustar 4 entradas
 com `source: "link"`, `genre: "Brasil"`, `collection: "brasil-de-raiz"`,
@@ -262,7 +264,7 @@ saem da Fase 0.
      tem `patternId` que resolve `getPattern()`, `license` não vazio e
      `externalUrl` não vazio.
   2. Ordem: `filterPieces({ collection: "brasil-de-raiz" })` devolve
-     `[1..5, 91..94]` por `trailOrder`.
+     `[1..3, 91..94]` por `trailOrder`.
   3. Nenhum link (`source: "link"`) da coleção tem `patternId`.
 - [ ] **Passo 2:** rodar — falha.
 - [ ] **Passo 3 (GREEN):** escrever as entradas; `notation: ""` (a trilha

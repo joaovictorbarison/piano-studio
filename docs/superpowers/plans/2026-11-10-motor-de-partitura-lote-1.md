@@ -1548,6 +1548,10 @@ git commit -m "docs: resultado do spike do pentagrama"
 Run: `export PATH="$HOME/.local/node/bin:$PATH" && npm install vexflow@^5.0.0`
 Expected: `package.json` e `package-lock.json` com `vexflow` em `dependencies`.
 
+> O spike (`docs/superpowers/specs/2026-11-10-vexflow-spike-resultado.md`) decidiu pelo **caminho A** e mediu o custo: `vexflow/bravura` traz **+719 kB brutos / +388 kB gzip**. A mitigação é usar **`vexflow/core`** (**327 kB / 90 kB gzip**) mais a fonte **Bravura em `.woff2`** (241 kB) servida de `public/`. Se a importação com `bravura` for mais simples e o bundle aceitável, use-a — mas **meça o resultado** e reporte o número.
+>
+> **Acrescente também uma linha no `docs/LICENCAS.md`** para o VexFlow (MIT, com a fonte Bravura) — é uma regra do projeto: nenhuma fonte de terceiros entra sem linha na tabela.
+
 > No caminho B, este passo é **pulado** e o `ScoreView` é escrito com HTML/CSS.
 
 - [ ] **Step 2: Implement the component**
@@ -1556,10 +1560,19 @@ Expected: `package.json` e `package-lock.json` com `vexflow` em `dependencies`.
 - **Caminho B**: as cinco linhas de cada pentagrama com `repeating-linear-gradient`; a cabeça da nota é um `div` de 13×10 px com `border-radius: 50%` e `transform: rotate(-18deg)`, posicionada por índice de altura relativa à clave; a haste é um `div` de 1,5 px. A afinação da clave (sol ou fá) vem de `staff.staves[].hand`.
 - Nos dois caminhos, a assinatura é idêntica e a tela (Task 15) não muda.
 
+**Quatro armadilhas do VexFlow 5 que o spike descobriu — as evite:**
+
+1. **A fonte Bravura carrega de forma assíncrona.** Desenhar antes de `document.fonts.ready` sai com glifos de fallback no primeiro quadro. O componente tem de **esperar a fonte** antes de desenhar (e redesenhar quando ela chegar).
+2. **A clave só pode ser dada na criação da nota** — não existe `setClef()`. Crie a nota já com a clave do pentagrama em que ela vai.
+3. **O VexFlow 5 tirou o `Formatter.draw()`** — desenhe chamando `stave.draw()` e `note.draw()`.
+4. **`note.getBoundingBox()` inclui os modificadores** (a cifra). Para alinhar a cabeça da nota com as notas caindo, use **`note.noteHeads[0].getBoundingBox()`**.
+
+**E uma conversão que é sua:** `patternToStaff()` devolve `dur` em **passos**, e o VexFlow quer uma **duração** e um **ticks**. A conversão `dur` → duração notada é sua (passos → semicolcheias → o valor do VexFlow, respeitando `stepsPerBeat`).
+
 - [ ] **Step 3: Verify build and lint**
 
 Run: `export PATH="$HOME/.local/node/bin:$PATH" && npm run lint && npm run build`
-Expected: sem erros; o bundle não passa de **+400 kB** em cima do atual (o VexFlow com Bravura é o grosso do peso — se passar, avisar o dono).
+Expected: sem erros. **Meça o bundle** (`npm run build` mostra o tamanho) e reporte o quanto o pentagrama acrescentou. O plano apontava um teto de **+400 kB**: se o caminho com `bravura` estourar, migre para `vexflow/core` + Bravura em `.woff2` servida de `public/`.
 
 - [ ] **Step 4: Commit**
 

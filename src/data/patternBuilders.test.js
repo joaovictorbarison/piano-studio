@@ -6,6 +6,7 @@ import {
   cadencePattern,
   chordTones,
   levadaPattern,
+  progressionPattern,
   rhythmPattern,
   scalePattern,
 } from "./patternBuilders.js";
@@ -93,4 +94,25 @@ test("rhythmPattern sem altura não inventa pitch", () => {
   const p = rhythmPattern({ id: "rit-1", title: "Leitura", figures: [1, 2, 4], bars: 1, hand: "right" });
   assert.ok(p.voices[0].notes.length >= 3);
   assert.equal(p.voices[0].notes[0].midi.length, 0);
+});
+
+test("chordTones continua com a mesma saída após a integração", () => {
+  assert.deepEqual(chordTones(60, "maj"), [60, 64, 67]);
+  assert.deepEqual(chordTones(60, "min"), [60, 63, 67]);
+  assert.deepEqual(chordTones(60, "dom7"), [60, 64, 67, 70]);
+  assert.deepEqual(chordTones(60, "m7b5"), [60, 63, 66, 70]);
+  assert.deepEqual(chordTones(60, "sus2"), [60, 62, 67]);
+});
+
+test("progressionPattern monta uma progressão da biblioteca", () => {
+  const p = progressionPattern({
+    id: "prog-teste",
+    title: "I–V–vi–IV em Dó",
+    progressionId: "p-1-5-6-4",
+    tonic: "C",
+    mode: "major",
+    bars: 4,
+  });
+  assert.equal(p.voices.length, 2);
+  assert.deepEqual(p.chords.map((c) => c.symbol), ["C", "G", "Am", "F"]);
 });

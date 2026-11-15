@@ -33,7 +33,9 @@
  * três formas convivem.
  */
 
+import { getChordType } from "./chords.js";
 import { NOTE_TO_PC, getScale } from "./theory.js";
+import { buildProgressionChords, getProgression } from "./progressions.js";
 import {
   PATTERN_LEVELS,
   PATTERN_TIME_SIGNATURES,
@@ -65,24 +67,8 @@ const DEFAULT_OCTAVE = 4;
 /** As mãos que uma voz pode ter. */
 const HANDS = ["left", "right", "extra"];
 
-/**
- * Os intervalos, em semitons, de cada tipo de acorde.
- *
- * @type {Record<string, number[]>}
- */
-const CHORD_INTERVALS = {
-  maj: [0, 4, 7],
-  min: [0, 3, 7],
-  dim: [0, 3, 6],
-  aug: [0, 4, 8],
-  maj7: [0, 4, 7, 11],
-  min7: [0, 3, 7, 10],
-  dom7: [0, 4, 7, 10],
-  m7b5: [0, 3, 6, 10],
-  sus2: [0, 2, 7],
-  sus4: [0, 5, 7],
-  add9: [0, 4, 7, 14],
-};
+/** Intervalos de um acorde maior, usados quando o tipo é desconhecido. */
+const DEFAULT_CHORD_SEMITONES = [0, 4, 7];
 
 /**
  * A grafia de cada classe de altura.
@@ -111,8 +97,9 @@ const PC_TO_NAME = {
 /**
  * As alturas de um acorde, a partir da fundamental.
  *
- * Tipo fora da tabela cai em maior: um acorde desconhecido é um acorde
- * maior, não um erro.
+ * A fórmula vem do dicionário de acordes (`chords.js`), que é a fonte única
+ * dos intervalos. Tipo fora da tabela cai em maior: um acorde desconhecido é
+ * um acorde maior, não um erro.
  *
  * @param {number} rootMidi Altura da fundamental.
  * @param {string} type Tipo do acorde ("maj", "dom7", "sus4"…).
@@ -120,9 +107,10 @@ const PC_TO_NAME = {
  */
 export function chordTones(rootMidi, type) {
   const root = Math.round(Number(rootMidi) || 0);
-  const intervals = CHORD_INTERVALS[String(type ?? "")] ?? CHORD_INTERVALS.maj;
+  const chordType = getChordType(String(type ?? ""));
+  const semitones = chordType ? chordType.semitones : DEFAULT_CHORD_SEMITONES;
 
-  return intervals.map((interval) => root + interval);
+  return semitones.map((interval) => root + interval);
 }
 
 /**
@@ -818,5 +806,105 @@ export function rhythmPattern({
     chords: [],
     tags: ["leitura"],
     description: "Leitura rítmica.",
+  });
+}
+
+/**
+ * As alturas MIDI de um acorde a partir dos nomes das notas.
+ *
+ * As notas de uma tríade ou tétrade ficam na mesma oitava da fundamental,
+ * exceto quando a nota é mais grave que a fundamental (a 7ª de um acorde de
+ * sétima, por exemplo) — nesse caso ela sobe uma oitava.
+ *
+ * @param {string[]} notes Nomes das notas, da fundamental para cima.
+ * @param {number} octave Oitava da fundamental (4 = a do meio).
+ * @returns {number[]}
+ */
+function chordMidiFromNames(notes, octave) {
+  if (!Array.isArray(notes) || notes.length === 0) return [];
+
+  const rootPc = NOTE_TO_PC[notes[0]] ?? 0;
+
+  return notes.map((name) => {
+    const pc = NOTE_TO_PC[name] ?? 0;
+    const noteOctave = pc < rootPc ? octave + 1 : octave;
+    return midiOf(name, noteOctave);
+  });
+}
+
+/**
+ * Uma progressão da biblioteca na grade.
+ *
+ * Cada acorde ocupa um compasso (ou uma fração dele, quando há mais compassos
+ * que acordes). A mão esquerda toca a fundamental uma oitava abaixo; a direita
+ * toca as demais notas do acorde. O símbolo vai em `chords`.
+ *
+ * @param {Object} options
+ * @param {string} options.id
+ * @param {string} options.title
+ * @param {string} [options.progressionId] Id da progressão na biblioteca.
+ * @param {string} [options.tonic="C"]
+ * @param {"major"|"minor"} [options.mode="major"]
+ * @param {number} [options.bars=1]
+ * @param {string} [options.level]
+ * @param {number} [options.bpm]
+ * @param {string} [options.timeSignature="4/4"]
+ * @param {number} [options.stepsPerBeat=4]
+ * @returns {Object} O padrão da progressão.
+ */
+export function progressionPattern({
+  id,
+  title,
+  progressionId,
+  tonic = "C",
+  mode = "major",
+  bars = 1,
+  level,
+  bpm,
+  timeSignature = "4/4",
+  stepsPerBeat = 4,
+} = {}) {
+  const progression = getProgression(progressionId);
+  const chords = buildProgressionChords(progression, tonic, mode);
+  const barLength = beatsPerBar(timeSignature) * stepsPerBeat;
+  const count = Math.max(1, Math.trunc(Number(bars) || 1));
+  const total = Math.max(chords.length, 1);
+
+  const left = [];
+  const right = [];
+  const symbols = [];
+
+  chords.forEach((chord, index) => {
+    const measure = Math.min(count - 1, Math.floor((index * count) / total));
+    const step = measure * barLength;
+    const rootName = chord.notes[0] ?? tonic;
+    const rootMidi = midiOf(rootName, DEFAULT_OCTAVE);
+
+    left.push({ step, dur: barLength, midi: rootMidi - OCTAVE });
+    right.push({
+      step,
+      dur: barLength,
+      midi: chordMidiFromNames(chord.notes, DEFAULT_OCTAVE),
+    });
+    symbols.push({ step, dur: barLength, symbol: chord.symbol });
+  });
+
+  return makePattern({
+    id,
+    title,
+    level,
+    tonic,
+    mode,
+    timeSignature,
+    bpm,
+    stepsPerBeat,
+    bars: count,
+    voices: [
+      { hand: "left", notes: left },
+      { hand: "right", notes: right },
+    ],
+    chords: symbols,
+    tags: ["progressão"],
+    description: `Progressão ${progression?.name ?? progressionId ?? ""}.`,
   });
 }

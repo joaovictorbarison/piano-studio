@@ -11,7 +11,9 @@
 
 import { useEffect, useState } from "react";
 import {
+  ArrowLeft,
   BarChart3,
+  ChevronRight,
   Home,
   Library,
   MoreHorizontal,
@@ -20,9 +22,18 @@ import {
   Settings as SettingsIcon,
 } from "lucide-react";
 
-import { ConfirmDialog, SaveErrorBanner, Toast } from "./components/ui.jsx";
+import {
+  Badge,
+  Button,
+  Card,
+  ConfirmDialog,
+  PageHeader,
+  SaveErrorBanner,
+  Toast,
+} from "./components/ui.jsx";
 import { classNames } from "./lib/classNames.js";
 import {
+  LEVELS,
   createAudioTrack,
   createEmptyState,
   createPiece,
@@ -36,6 +47,11 @@ import {
   updateRoutine,
 } from "./domain.js";
 import { createPieceFromCatalog } from "./data/pieceCatalog.js";
+import {
+  PATTERN_CATALOG,
+  PATTERN_FAMILIES,
+  getPattern,
+} from "./data/patterns/index.js";
 import { clearAttachments, deleteAttachment } from "./lib/attachments.js";
 import {
   clearAudioTracks,
@@ -44,6 +60,7 @@ import {
   validateAudioMetadata,
 } from "./lib/audioTracks.js";
 import { suggestGrooveForLevada } from "./lib/groove.js";
+import { formatKey } from "./lib/keys.js";
 import { clearState, loadState, saveState } from "./lib/storage.js";
 import { downloadBackup, parseBackupFile } from "./lib/backup.js";
 import { AboutScreen } from "./screens/AboutScreen.jsx";
@@ -92,6 +109,7 @@ const SCREEN_TO_TAB = {
   peca: "biblioteca",
   levadas: "biblioteca",
   levada: "biblioteca",
+  partituras: "biblioteca",
   partitura: "biblioteca",
   backing: "biblioteca",
   teoria: "biblioteca",
@@ -103,6 +121,11 @@ const SCREEN_TO_TAB = {
   config: "mais",
   sobre: "mais",
 };
+
+/** Rótulo de cada nível de padrão, em português. */
+const PATTERN_LEVEL_LABELS = Object.fromEntries(
+  LEVELS.map((level) => [level.id, level.label]),
+);
 
 /**
  * Rotina criada no primeiro uso.
@@ -469,6 +492,22 @@ export default function App() {
   const closePattern = () => {
     setViewingPattern(null);
     setScreen("biblioteca");
+    window.scrollTo(0, 0);
+  };
+
+  /**
+   * Abre a tela de partitura de um padrão do catálogo.
+   *
+   * O `patternId` vem da lista de partituras, da levada ou do exercício. Se
+   * o id não existir no catálogo, **nada abre**: é melhor o aluno ficar
+   * onde está do que cair numa partitura quebrada.
+   */
+  const openPattern = (patternId) => {
+    const pattern = getPattern(patternId);
+    if (!pattern) return;
+
+    setViewingPattern(pattern);
+    setScreen("partitura");
     window.scrollTo(0, 0);
   };
 
@@ -1143,6 +1182,14 @@ export default function App() {
           />
         ) : null;
 
+      case "partituras":
+        return (
+          <PatternListScreen
+            onOpenPattern={openPattern}
+            onBack={() => navigate("biblioteca")}
+          />
+        );
+
       case "partitura":
         return viewingPattern ? (
           <PartituraScreen
@@ -1169,6 +1216,7 @@ export default function App() {
             audioTracks={state.audioTracks}
             onBack={closeLevada}
             onStartPractice={startLevadaPractice}
+            onOpenPattern={openPattern}
           />
         ) : null;
 
@@ -1404,5 +1452,93 @@ function MobileNav({ activeTab, onNavigate }) {
         })}
       </div>
     </nav>
+  );
+}
+
+/**
+ * Tela "Partituras": a lista de partituras tocáveis, agrupada por família.
+ *
+ * Um padrão pertence a uma família por causa das suas `tags` — o id da
+ * família está na lista. As famílias sem padrão não viram seção: a tela
+ * mostra só o que o aluno pode tocar agora.
+ */
+function PatternListScreen({ onOpenPattern, onBack }) {
+  return (
+    <div>
+      <Button variant="ghost" onClick={onBack} className="mb-4">
+        <ArrowLeft className="h-4 w-4" />
+        Biblioteca
+      </Button>
+
+      <PageHeader
+        eyebrow="Biblioteca"
+        title="Partituras"
+        subtitle="Exercícios, levadas e progressões em partitura tocável."
+      />
+
+      <div className="space-y-6">
+        {PATTERN_FAMILIES.map((family) => {
+          const patterns = PATTERN_CATALOG.filter((pattern) =>
+            pattern.tags.includes(family.id),
+          );
+
+          if (patterns.length === 0) return null;
+
+          return (
+            <section key={family.id}>
+              <h2 className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                {family.label}
+              </h2>
+
+              <div className="space-y-2.5">
+                {patterns.map((pattern) => (
+                  <button
+                    key={pattern.id}
+                    type="button"
+                    onClick={() => onOpenPattern(pattern.id)}
+                    className="group block w-full rounded-2xl text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60"
+                  >
+                    <Card className="flex items-start gap-3 transition group-hover:border-slate-700 group-hover:bg-slate-900">
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-sm font-bold text-slate-100">
+                          {pattern.title}
+                        </h3>
+
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          <Badge tone="amber">
+                            {PATTERN_LEVEL_LABELS[pattern.level] ?? pattern.level}
+                          </Badge>
+                          {pattern.tonic && (
+                            <Badge tone="blue">
+                              {formatKey({
+                                tonic: pattern.tonic,
+                                mode: pattern.mode,
+                              })}
+                            </Badge>
+                          )}
+                          <Badge>{pattern.timeSignature}</Badge>
+                          <Badge>{pattern.bpm} BPM</Badge>
+                        </div>
+
+                        <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                          {pattern.description}
+                        </p>
+                      </div>
+
+                      <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-slate-600 transition group-hover:text-slate-300" />
+                    </Card>
+                  </button>
+                ))}
+              </div>
+            </section>
+          );
+        })}
+      </div>
+
+      <p className="mt-4 text-center text-[11px] leading-relaxed text-slate-600">
+        Piloto do motor de partitura: {PATTERN_CATALOG.length} partituras
+        tocáveis. As demais entram aos poucos.
+      </p>
+    </div>
   );
 }

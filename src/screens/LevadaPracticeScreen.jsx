@@ -7,7 +7,7 @@
  */
 
 import { useCallback, useRef, useState } from "react";
-import { ArrowLeft, Minus, Plus } from "lucide-react";
+import { ArrowLeft, FileText, Minus, Plus } from "lucide-react";
 
 import { Metronome } from "../components/Metronome.jsx";
 import { Badge, Button, Card, PageHeader } from "../components/ui.jsx";
@@ -26,6 +26,7 @@ export function LevadaPracticeScreen({
   audioTracks = [],
   onBack,
   onStartPractice,
+  onOpenPattern,
 }) {
   const [repetitions, setRepetitions] = useState(4);
   const suggestedGrooveId = suggestGrooveForLevada(levada);
@@ -106,6 +107,20 @@ export function LevadaPracticeScreen({
           </p>
         </Card>
       </div>
+
+      {/* O botão só existe quando a levada tem partitura no catálogo: sem
+          `patternId` não há o que abrir, e a tela não ficaria com um botão
+          morto. */}
+      {levada.patternId && (
+        <Button
+          variant="secondary"
+          className="mt-4 w-full"
+          onClick={() => onOpenPattern?.(levada.patternId)}
+        >
+          <FileText className="h-4 w-4" />
+          Ver partitura tocável
+        </Button>
+      )}
 
       <Card className="mt-4">
         <div className="flex items-center justify-between gap-3">

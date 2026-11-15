@@ -209,7 +209,7 @@ export function buildProgressionChords(progression, tonic, mode = "major") {
     const chord = buildChord(root, typeId);
     if (!chord) continue;
 
-    chords.push({ numeral, symbol: chord.symbol, notes: chord.notes });
+    chords.push({ numeral, symbol: chord.symbol, notes: chord.notes, typeId });
   }
 
   return chords;

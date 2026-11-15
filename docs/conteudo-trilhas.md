@@ -305,7 +305,7 @@ funcional 2–4. *Lacuna:* tensões 9/11/13 e alterados.
 **Blocos:**
 - **Texto:** a 9ª é a 2ª uma oitava acima; a 11ª é a 4ª; a 13ª é a 6ª. Elas
   "coloram" o acorde sem mudar a função.
-- **Exemplo:** C9 = C–E–G–Bb–D; C13 = C–E–G–Bb–A (com as omissões).
+- **Exemplo:** C9 = C–E–Bb–D (sem a 5ª); C13 = C–E–Bb–A (sem 5ª, 9ª e 11ª).
 - **Dica:** em um dominante, as tensões alteradas (b9, #9, #11, b13) criam
   tensão que pede resolução.
 

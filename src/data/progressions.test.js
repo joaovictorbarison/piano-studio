@@ -123,3 +123,12 @@ test("getProgression encontra pelo id e devolve null quando não existe", () => 
   assert.equal(getProgression("p-1-5-6-4")?.name, "I–V–vi–IV");
   assert.equal(getProgression("nao-existe"), null);
 });
+
+test("buildProgressionChords devolve o tipo de cada acorde", () => {
+  const chords = buildProgressionChords(
+    { numerals: ["ii7", "V7", "Imaj7"] },
+    "C",
+    "major",
+  );
+  assert.deepEqual(chords.map((c) => c.typeId), ["min7", "dom7", "maj7"]);
+});

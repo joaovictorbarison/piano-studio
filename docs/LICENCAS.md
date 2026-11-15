@@ -81,6 +81,34 @@ copiado. Cada lição e cada dado de referência registra a fonte.
 |---|---|---|---|---|
 | VexFlow + fonte Bravura | Biblioteca de notação musical (pentagrama) | vexflow.com | MIT | 14/11/2026 |
 
+## Trilha Brasil de Raiz
+
+Repertório da trilha brasileira de raiz. Regra: obra em domínio público
+no Brasil — vida+70, contado de 1º de janeiro do ano seguinte ao
+falecimento (Lei 9.610/98, art. 41). Embutidas entram só melodia + cifra;
+letras nunca entram; harmonizações e edições modernas seguem a linha
+vermelha do spec (edição Musica Brasilis = CC BY-SA 4.0 + atribuição;
+preferir a edição original via IMSLP). Verificação completa em
+`docs/trilha-brasil-de-raiz-verificacao.md` (acesso 15/11/2026).
+
+| Peça | Tipo | Fonte | Licença | Data |
+|---|---|---|---|---|
+| Ciranda Cirandinha | Melodia + cifra (arranjo próprio) | Cantiga de roda tradicional (Wikisource: "Ciranda cirandinha") | Domínio público (tradicional) | 15/11/2026 |
+| Atirei o pau no gato | Melodia + cifra (arranjo próprio) | Cantiga de roda tradicional (Wikisource: "Atirei o pau no gato") | Domínio público (tradicional) | 15/11/2026 |
+| Hino Nacional Brasileiro | Melodia + cifra | F. M. da Silva (†1865); letra de Duque-Estrada (†1927) fora do app; arranjo vocal de Nepomuceno (†1920); edição-fonte: Irmãos Vitale (scan IMSLP, PD) — Musica Brasilis como alternativa (CC BY-SA 4.0 + atribuição ao Instituto Musica Brasilis) | Domínio público no Brasil | 15/11/2026 |
+| Lua Branca | Melodia + cifra | Chiquinha Gonzaga (†1935); letra de Forrobodó fora do app; harmonização de J. Octaviano (†1962, protegida no Brasil até 2033) **não usada**; edição-fonte: Irmãos Vitale 1940 (scan Casa do Choro) — Musica Brasilis como alternativa (CC BY-SA 4.0 + atribuição ao Instituto Musica Brasilis) | Domínio público (obra) no Brasil | 15/11/2026 |
+| Atraente | Melodia + cifra | Chiquinha Gonzaga (†1935); edição-fonte: Viúva Canongia (1877, scan IMSLP, PD) | Domínio público (obra e edição) no Brasil | 15/11/2026 |
+| Garota de Ipanema | Metadados + link | Instituto Antônio Carlos Jobim (jobim.org) — já no catálogo (`trailOrder` 91 na Fase 1) | Uso pessoal (link); obra protegida (Jobim †1994; Vinicius †1980) | 15/11/2026 |
+| Carinhoso | Metadados + link | Musica Brasilis — musicabrasilis.org.br/pt-br/partituras/pixinguinha-carinhoso/ | Uso pessoal (link); obra protegida no Brasil até 2037/2044 (João de Barro †1966; Pixinguinha †1973) | 15/11/2026 |
+| Chôros nº 1 | Metadados + link | IMSLP — imslp.org/wiki/Chôros_No.1,_W161_(Villa-Lobos,_Heitor) | Uso pessoal (link); obra protegida no Brasil até 2030 (Villa-Lobos †1959) | 15/11/2026 |
+| Modinha para Gabriela | Metadados + link | Dicionário Cravo Albin — dicionariompb.com.br/artista/dorival-caymmi/ (MB e IMSLP não hospedam a obra; proposta de troca para "Marina" na verificação, decisão do aluno) | Uso pessoal (link); obra protegida (Caymmi †2008) | 15/11/2026 |
+
+Nenhuma das peças acima embute áudio, letra ou arranjo moderno de autor
+vivo/protegido. As quatro de link permanecem sem notação no app até a
+obra cair em DP (Carinhoso: 2044; Chôros nº 1: 2030; Modinha para
+Gabriela: 2079; Garota de Ipanema: 2065). O `trailOrder` 91 do Garota de
+Ipanema e o `collection: "brasil-de-raiz"` entram na Fase 1.
+
 ## Regras
 
 1. **Obra protegida não entra como partitura ou áudio.** Nada de melodia,

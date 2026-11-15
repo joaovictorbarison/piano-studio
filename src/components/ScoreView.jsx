@@ -22,6 +22,8 @@ import {
   Barline,
   ChordSymbol,
   ChordSymbolVerticalJustify,
+  Dot,
+  Fraction,
   Font,
   Formatter,
   Renderer,
@@ -33,18 +35,13 @@ import {
 } from "vexflow/core";
 
 import { beatsPerBar, patternSwings } from "../lib/pattern.js";
+import { durParaVexflow, midiParaChave } from "../lib/scoreViewConversion.js";
 
 /** Cor da nota que está soando — âmbar do app (amber-500). */
 const HIGHLIGHT_COLOR = "#f59e0b";
 
 /** Cor das linhas do pentagrama e das notas no tema escuro (slate-400). */
 const STROKE_COLOR = "#a1a1aa";
-
-/** Ticks de uma nota inteira no VexFlow (RESOLUTION = 16384). */
-const TICKS_NOTA_INTEIRA = 16384;
-
-/** Ticks de um tempo (nota de quarta = 16384 / 4). */
-const TICKS_POR_TEMPO = TICKS_NOTA_INTEIRA / 4;
 
 /** Fonte Bravura servida localmente (offline-first, nunca CDN). */
 const BRAVURA_URL = "/fonts/bravura.woff2";
@@ -54,43 +51,6 @@ const LARGURA_POR_COMPASSO = 200;
 
 /** Altura do desenho (dois pentagramas + margens). */
 const ALTURA = 220;
-
-/**
- * Converte `dur` (em passos) para a duração e os ticks do VexFlow.
- *
- * Um passo é 1/stepsPerBeat de um tempo (batida). Uma nota inteira são 4
- * tempos, ou seja, 4 × stepsPerBeat passos. O VexFlow expressa a duração
- * com uma string ("w", "h", "q", "8", "16"…) e os ticks são
- * `tempos × 4096` (um tempo = um quarto de nota inteira).
- *
- * @param {number} dur Duração em passos.
- * @param {number} stepsPerBeat Passos por tempo (batida).
- * @returns {{ duration: string, ticks: number }}
- */
-function durParaVexflow(dur, stepsPerBeat) {
-  const spb = Number(stepsPerBeat) || 4;
-  const tempos = dur / spb; // quantos tempos (notas de quarta) duram
-  const ticks = tempos * TICKS_POR_TEMPO;
-
-  let duration;
-  if (tempos >= 4) duration = "w";
-  else if (tempos >= 2) duration = "h";
-  else if (tempos >= 1) duration = "q";
-  else if (tempos >= 0.5) duration = "8";
-  else if (tempos >= 0.25) duration = "16";
-  else if (tempos >= 0.125) duration = "32";
-  else duration = "16";
-
-  return { duration, ticks };
-}
-
-/** Converte um número MIDI na clave do VexFlow ("c/5", "f#/3"…). */
-function midiParaChave(midi) {
-  const nomes = ["c", "c#", "d", "d#", "e", "f", "f#", "g", "g#", "a", "a#", "b"];
-  const m = Math.round(Number(midi));
-  const oitava = Math.floor(m / 12);
-  return `${nomes[((m % 12) + 12) % 12]}/${oitava}`;
-}
 
 /** Converte a tonalidade do staff na especificação de armadura do VexFlow. */
 function chaveParaVexflow(key) {
@@ -215,9 +175,18 @@ function desenhar(elemento, pattern, staff, highlight) {
     const tickables = [];
 
     for (const nota of entradaStaff?.notes || []) {
-      const { duration } = durParaVexflow(nota.dur, stepsPerBeat);
+      const { duration, ticks, dots } = durParaVexflow(nota.dur, stepsPerBeat);
       const chaves = nota.midi !== null ? [midiParaChave(nota.midi)] : [];
       const notaStave = new StaveNote({ keys: chaves, duration, clef, autoStem: true });
+
+      // VexFlow 5 não aceita strings pontuadas ("qd", "hd") na duração: o
+      // ponto é um modificador `Dot` e os ticks são corrigidos para que o
+      // `Formatter` posicione a nota com o comprimento real (duração
+      // preservada, `absX` linear em relação ao passo).
+      for (let i = 0; i < dots; i++) {
+        notaStave.addModifier(new Dot(), 0);
+      }
+      notaStave.ticks = new Fraction(ticks, 1);
 
       // Acende a nota que está soando — o estilo deve ser aplicado ANTES do desenho.
       if (nota.midi !== null && destaques.has(nota.midi)) {
@@ -257,11 +226,12 @@ function desenhar(elemento, pattern, staff, highlight) {
 
   // --- Modificadores nas notas ANTES de formatar e desenhar ---
 
-  // Cifres de acorde acima do pentagrama (mão direita por preferência).
+  // Cifres de acorde acima do pentagrama de cima (mão direita).
   for (const cifra of staff?.chords || []) {
     const entrada =
-      entradas.find((e) => e.step === cifra.step) ||
+      entradas.find((e) => e.hand === "right" && e.step === cifra.step) ||
       entradas.find((e) => e.hand === "right" && e.step >= cifra.step) ||
+      entradas.find((e) => e.step === cifra.step) ||
       entradas.find((e) => e.step >= cifra.step);
     if (!entrada) continue;
 

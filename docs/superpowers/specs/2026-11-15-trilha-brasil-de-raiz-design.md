@@ -87,6 +87,24 @@ vida+70 (Lei 9.610/98), conferida obra a obra.
 4. **Escopo:** piano solo **e** voz+piano/cifra (ex.: Jura do Sinhô).
 5. **Nada entra no aplicativo nesta fase.** Este documento é o 1º artefato;
    o código só entra após aprovação do desenho + plano de execução.
+6. **Onde a trilha aparece (Fase 1):** como coleção **navegável no
+   catálogo** — a trilha vira uma lista ordenada, navegável e filtrável
+   de onde o aluno adiciona ao repertório. "Meu repertório" (`state.pieces`)
+   não muda; cópias pessoais carregam a etiqueta de coleção como as demais
+   peças de catálogo. Sem mudança em estado/domínio.
+7. **Completude da notação:** as peças embutidas entram **inteiras**
+   (não trechos/incipits). Consequência assumida: volume grande de
+   transcrição, sobretudo nas avançadas (Tico-Tico, Odeon, Escorregando);
+   a Fase 1 pode precisar entregar módulo a módulo, e a Fase 2 (VexFlow)
+   pode virar pré-requisito para os textos longos ficarem legíveis no app.
+   Se uma peça inteira se mostrar impossível de manter em notação texto
+   na Fase 1, isso é reportado ao aluno no plano — nunca rebaixada para
+   trecho em silêncio.
+8. **Falha na verificação (Fase 0):** cada peça que não confirmar PD
+   (ou CC BY-SA, pela regra da Seção 3) é **substituída por candidata de
+   reserva**: outras obras confirmadas de Nazareth/Gonzaga, ou eruditos PD
+   (Miguez, Nepomuceno, Carlos Gomes, Lorenzo Fernández). Meta: fechar
+   15–18 peças na Fase 0.
 
 ### Chamada do construtor (minha, marcada para conferência)
 
@@ -136,6 +154,14 @@ edição original encontrada; **[a verificar]** = checar na Fase 0.
 | 17 | Pezinho | Catulo da Paixão Cearense (1866–1946) | modinha/canção | n/d | [a verificar] existência e autoria única |
 | 18 | Noel Rosa (selecionar 1–2 obras) | Noel Rosa (1910–1937) | samba | 1928–37 | [a verificar] **só obras de autor único** — obras em parceria só entram se todos os coautores forem PD (ex.: Vadico †1962 impediu "Conversa de Botequim") |
 
+### Módulo D — Reservas (backfill da verificação da Fase 0)
+
+Entram se alguma peça de A–C não confirmar: outras obras confirmadas de
+Nazareth e Gonzaga (o catálogo do Musica Brasilis tem 211 + 68
+títulos, todos com página própria), ou eruditos PD: Leopoldo Miguez
+(†1902), Alberto Nepomuceno (†1920), Carlos Gomes (†1896),
+Lorenzo Fernández (†1948, PD no Brasil desde 2019).
+
 ### Somente metadados + link (MPB protegida)
 
 Referências para estudo/audição, nunca notação embutida:
@@ -154,14 +180,21 @@ observar se a edição existe no Musica Brasilis para piano solo ou redução.
 
 ## 5. Como entra no app (desenho de dados, sem implementar ainda)
 
-- **Fase 1 (texto):** as peças PD embutidas entram no catálogo como
-  qualquer peça de domínio público de hoje: `source: "public-domain"`,
-  `notation` em texto, `externalUrl`/`externalLabel` apontando para a
-  fonte (IMSLP ou Musica Brasilis) como referência. Campo novo
-  obrigatório: `collection: "brasil-de-raiz"` e `trailOrder: <n>`
-  (ordem da trilha). Gênero sugerido: `"Brasil"` (novo valor em
-  `PIECE_GENRES`) ou reuso de `"Folk"`/`"Bossa Nova"` — a definir no
-  plano de execução; não é decisão de arquitetura.
+- **Fase 1 (texto):** as peças PD embutidas entram no catálogo (lista
+  estática `PIECE_CATALOG` ou equivalente), expostas como coleção
+  **navegável e ordenada** — filtro por gênero/coleção no catálogo
+  existente, sem tela nova e sem tocar `state.pieces`:
+  `source: "public-domain"`, `notation` em texto **com a peça inteira**
+  (ver Decisão 7), `externalUrl`/`externalLabel` apontando para a fonte
+  como referência. Campos novos por entrada: `collection: "brasil-de-raiz"`
+  e `trailOrder: <n>` (ordem da trilha). Gênero sugerido: `"Brasil"`
+  (novo valor em `PIECE_GENRES`) ou reuso de `"Folk"`/`"Bossa Nova"` —
+  a definir no plano de execução; não é decisão de arquitetura.
+- **Notação completa:** por ser a peça inteira, o campo `notation` deixa
+  de ser 1–2 linhas; na Fase 1 o entregável passa a ser **por módulo**
+  (A → B → C), verificando cada peça contra a edição-fonte. Textos
+  longos/densos demais para notação texto são reportados ao aluno no
+  plano — a peça pode ir para a Fase 2 (VexFlow) sem rebaixar o conteúdo.
 - **Voz+piano/cifra (Sinhô, Lua Branca, Hino):** notação traz a linha
   melódica + cifra (`notation` em texto, ex.: `"Mi Mi Fá Sol | ..."` +
   campo `chords` opcional, ou convenção de cifra inline no texto —
@@ -224,7 +257,8 @@ observar se a edição existe no Musica Brasilis para piano solo ou redução.
 1. Lista fechada e verificada de peças (Fase 0), com fonte e licença de cada uma.
 2. Nenhuma obra sem PD (ou CC BY-SA explicitado) tem notação embutida.
 3. `docs/LICENCAS.md` atualizado; cada commit de conteúdo traz a entrada.
-4. Coleção ordenada visível no Repertório sem tela nova.
+4. Coleção ordenada, navegável no catálogo, sem tela nova;
+   `state.pieces` (Meu repertório) inalterado.
 5. Peças protegidas só como metadados + link.
 6. `npm test`, `npm run lint`, `npm run build` passam (fases com código).
 
@@ -232,10 +266,19 @@ observar se a edição existe no Musica Brasilis para piano solo ou redução.
 
 - Nome exibido da coleção ("Brasil de Raiz" proposto) e gênero
   (`"Brasil"` vs reuso de `"Folk"`).
-- Formato da cífra na notação texto / se ganha campo próprio.
+- Formato da cifra na notação texto (convenção inline vs campo próprio).
 - Se `trailOrder`/`collection` entram no catálogo existente ou em
   `src/data/brazilCatalog.js` novo que o catálogo mescla.
 - Quais peças protegidas entram na lista de links (currículo de "ouvir").
+- Sequenciamento da Fase 1 por módulo e o que migra para a Fase 2,
+  dado que as peças entram inteiras (Decisão 7).
+
+### Decisões do aluno (respostas ao builder check, 15/11/2026)
+
+- Coleção navegável no catálogo; Meu repertório inalterado (Decisão 6).
+- Notação inteira (Decisão 7).
+- Substituição por lista-reserva (Decisão 8).
+- Chamada minha confirmada: melodia + cifra, letra fica no link (acima).
 
 ## 10. Base e dependência
 

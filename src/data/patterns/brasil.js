@@ -18,13 +18,20 @@
  *
  * Fontes (acesso 15/11/2026):
  * - Ciranda Cirandinha — cantiga de roda tradicional, DP; arranjo próprio em
- *   Dó maior (a fonte ocarina em Ré maior foi transposta −2 semitons,
- *   verificado por ferramenta: D→C, E→D, F#→E, G→F, A→G, B→A, C#→B).
- *   https://pt.wikisource.org/wiki/Ciranda_cirandinha
+ *   Dó maior. A linha segue a forma intervalar 1-5-5-7-7-1′ adaptada a
+ *   Dó maior (variante corrente da cantiga). A página do Wikisource só traz
+ *   a letra (https://pt.wikisource.org/wiki/Ciranda_cirandinha);
+ *   semiografia inexistente na tradição oral — o ritmo está aproximado
+ *   (colcheias; primeira nota semínima) e precisa de revisão do dono antes
+ *   de publicar.
  * - Atirei o pau no gato — cantiga de roda tradicional, DP; arranjo próprio
- *   em Dó maior. Registro escolhido: Dó4–Dó5 (as duas fontes consultadas
- *   divergem de oitava; optou-se pelo registro único coerente, sem saltos
- *   maiores que uma 8ª). https://pt.wikisource.org/wiki/Atirei_o_pau_no_gato
+ *   em Dó maior. As duas fontes consultadas divergem entre si: em
+ *   "Admirou-se se", joanir.com dá LÁ SI LÁ SOL SOL SOL e aulaviolaodeboa
+ *   dá SI LÁ SOL SOL SOL — seguimos a variante mais curta. Divergência de
+ *   oitava no final: as fontes divergem entre dó grave e Dó5; aqui a
+ *   frase 4 usa Dó5 e o trecho final "Fá Mi Ré Dó | Dó Dó" resolve no dó
+ *   grave (Dó4). Registro geral: Dó4–Dó5, sem saltos maiores que uma 8ª.
+ *   https://pt.wikisource.org/wiki/Atirei_o_pau_no_gato
  * - Hino Nacional Brasileiro — F. M. da Silva (†1865), arranjo próprio; a
  *   letra (Duque-Estrada †1927) NÃO é embutida; paráfrases de uso didático
  *   ausentes. Fontes: cifra melódica de Joanir (joanir.com, 2019) confrontada
@@ -32,9 +39,12 @@
  *   Fá maior exatamente como escrito (incluindo FÁ#, DÓ# e SOL#, que o hino
  *   usa por modulação); oitavas escolhidas por suavização (menor salto a
  *   partir de Dó4), salvo o trecho descendente sol–fá–mi–ré–dó, mantido em
- *   G4–C4 para evitar salto de 12ª.
+ *   G4–C4 para evitar salto de 12ª. **Corte declarado:** a fanfarra do
+ *   Hino está embutida apenas no bloco A; a reprise do contraponto de
+ *   fanfarra e o restante do verso I ficam para a Fase 2 (escopo
+ *   intermediário do Módulo A — decisão de escopo de 15/11/2026).
  *
- * Rythms: Ciranda e Atirei não têm semiografia na fonte (cantigas de
+ * Ritmos: Ciranda e Atirei não têm semiografia na fonte (cantigas de
  * tradição oral) — a notação é aproximada (semínimas; colcheias na Ciranda)
  * e precisa de revisão do dono antes de publicar. No Hino, o ritmo real é
  * pontuado; aqui está simplificado para semínimas pelo mesmo motivo.
@@ -70,8 +80,10 @@ function repeat(value, count) {
 // 1. Ciranda Cirandinha — tradicional, Dó maior, 2/4, 100 bpm
 // ---------------------------------------------------------------------------
 
-// Fonte (Ré maior, moveable-do): Dó Sol Sol Si Si Ré′ Ré′ Dó′ …
-// Transposta −2 (Dó maior) por ferramenta:
+// Semiografia inexistente na tradição oral; a linha segue a forma
+// intervalar 1-5-5-7-7-1′ (variante corrente da cantiga), adaptada a Dó
+// maior — o Wikisource só traz a letra. Ritmo aproximado; revisar com o
+// dono antes de publicar.
 const CIRANDA_MIDIS = [
   60, 67, 67, 71, 71, 74, 74, 72, 71, 69, 74, 71, 69,
   67, 71, 74, 72, 71, 69, 67, 65, 62, 72, 69,
@@ -104,17 +116,22 @@ const CIRANDA = normalizePattern({
   ],
   tags: ["brasil", "trilha-brasil-de-raiz", "folclore", "cantiga-de-roda"],
   description:
-    "Cantiga de roda tradicional (Dó maior, arranjo próprio). Melodia com cifra própria; gravação histórica fora do app.",
+    "Cantiga de roda tradicional (Dó maior, arranjo próprio). Melodia com cifra própria; sem gravações de terceiros no app.",
 });
 
 // ---------------------------------------------------------------------------
 // 2. Atirei o pau no gato — tradicional, Dó maior, 2/4, 104 bpm
 // ---------------------------------------------------------------------------
 
-// Registro Dó4–Dó5; fontes divergem de oitava (a do joanir usa maiúscula = grave).
+// Registro Dó4–Dó5. As duas fontes divergem: em "Admirou-se se", joanir.com
+// dá LÁ SI LÁ SOL SOL SOL (69 71 69 67 67 67) e aulaviolaodeboa.com dá
+// SI LÁ SOL SOL SOL (71 69 67 67 67) — seguimos a variante mais curta.
+// Divergência de oitava no final: as fontes divergem entre dó grave e
+// Dó5; a frase 4 usa Dó5 e o trecho final "Fá Mi Ré Dó | Dó Dó" resolve
+// no dó grave (Dó4=60).
 const ATIREI_MIDIS = [
   67, 65, 64, 62, 64, 65, 67,
-  67, 67, 69, 67, 65, 65,
+  67, 67, 69, 67, 65, 65, 65,
   67, 65, 64, 64, 64,
   72, 72, 69, 69, 69,
   71, 69, 67, 67, 67,
@@ -122,7 +139,9 @@ const ATIREI_MIDIS = [
   65, 64, 62, 60,
   60, 60,
 ];
-const ATIREI_DURS = repeat(4, ATIREI_MIDIS.length);
+// Semínimas; a última nota dura 8 passos (compasso inteiro de 2/4),
+// fechando a grade em 21 compassos de 2/4.
+const ATIREI_DURS = [...repeat(4, ATIREI_MIDIS.length - 1), 8];
 
 const ATIREI = normalizePattern({
   id: "pat-brasil-atirei-pau-no-gato",
@@ -133,22 +152,22 @@ const ATIREI = normalizePattern({
   timeSignature: "2/4",
   bpm: 104,
   stepsPerBeat: 4,
-  bars: 20,
+  bars: 21,
   swing: 0,
   voices: [{ hand: "right", notes: layOut(ATIREI_MIDIS, ATIREI_DURS) }],
   chords: [
     { step: 0, dur: 28, symbol: "C" },
-    { step: 28, dur: 24, symbol: "F" },
-    { step: 52, dur: 20, symbol: "C" },
-    { step: 72, dur: 20, symbol: "F" },
-    { step: 92, dur: 20, symbol: "G7" },
-    { step: 112, dur: 24, symbol: "C" },
-    { step: 136, dur: 16, symbol: "G7" },
-    { step: 152, dur: 8, symbol: "C" },
+    { step: 28, dur: 28, symbol: "F" },
+    { step: 56, dur: 20, symbol: "C" },
+    { step: 76, dur: 20, symbol: "F" },
+    { step: 96, dur: 20, symbol: "G7" },
+    { step: 116, dur: 24, symbol: "C" },
+    { step: 140, dur: 16, symbol: "G7" },
+    { step: 156, dur: 12, symbol: "C" },
   ],
   tags: ["brasil", "trilha-brasil-de-raiz", "folclore", "cantiga-de-roda"],
   description:
-    "Cantiga de roda tradicional (Dó maior, arranjo próprio). Melodia com cifra própria; gravação histórica fora do app.",
+    "Cantiga de roda tradicional (Dó maior, arranjo próprio). Melodia com cifra própria; sem gravações de terceiros no app.",
 });
 
 // ---------------------------------------------------------------------------
@@ -209,7 +228,7 @@ const HINO = normalizePattern({
   ],
   tags: ["brasil", "trilha-brasil-de-raiz", "hino"],
   description:
-    "Fanfarra e primeira estrofe até a frase final, sem a letra (F. M. da Silva, †1865). Arranjo próprio em Fá maior, com cifra própria; ritmo simplificado para semínimas.",
+    "Fanfarra e primeira estrofe até a frase final, sem a letra (F. M. da Silva, †1865). Arranjo próprio em Fá maior, com cifra própria; ritmo simplificado para semínimas; sem gravações de terceiros no app.",
 });
 
 /**

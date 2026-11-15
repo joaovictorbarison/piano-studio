@@ -20,6 +20,7 @@
  */
 
 import { PILOTO_PATTERNS } from "./piloto.js";
+import { BRASIL_PATTERNS } from "./brasil.js";
 
 /**
  * Todos os padrões que o app conhece.
@@ -28,7 +29,7 @@ import { PILOTO_PATTERNS } from "./piloto.js";
  *
  * @type {Pattern[]}
  */
-export const PATTERN_CATALOG = [...PILOTO_PATTERNS];
+export const PATTERN_CATALOG = [...PILOTO_PATTERNS, ...BRASIL_PATTERNS];
 
 /**
  * As famílias, na ordem em que a tela "Partituras" mostra.
@@ -45,6 +46,7 @@ export const PATTERN_FAMILIES = [
   { id: "levadas", label: "Levadas" },
   { id: "progressoes", label: "Progressões" },
   { id: "leitura", label: "Leitura" },
+  { id: "brasil", label: "Brasil de Raiz" },
 ];
 
 /** Índice por id, para a busca ser rápida. */

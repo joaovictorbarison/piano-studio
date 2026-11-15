@@ -54,6 +54,7 @@ import { LevadaPracticeScreen } from "./screens/LevadaPracticeScreen.jsx";
 import { LibraryScreen } from "./screens/LibraryScreen.jsx";
 import { MoreScreen } from "./screens/MoreScreen.jsx";
 import { OnboardingScreen } from "./screens/OnboardingScreen.jsx";
+import { PartituraScreen } from "./screens/PartituraScreen.jsx";
 import { PieceCatalogScreen } from "./screens/PieceCatalogScreen.jsx";
 import { PieceDetailScreen } from "./screens/PieceDetailScreen.jsx";
 import { PracticeScreen } from "./screens/PracticeScreen.jsx";
@@ -91,6 +92,7 @@ const SCREEN_TO_TAB = {
   peca: "biblioteca",
   levadas: "biblioteca",
   levada: "biblioteca",
+  partitura: "biblioteca",
   backing: "biblioteca",
   teoria: "biblioteca",
   aulas: "biblioteca",
@@ -150,6 +152,7 @@ export default function App() {
   const [viewingSession, setViewingSession] = useState(null);
   const [viewingLevada, setViewingLevada] = useState(null);
   const [viewingPiece, setViewingPiece] = useState(null);
+  const [viewingPattern, setViewingPattern] = useState(null);
   const [toast, setToast] = useState(null);
   const [saveError, setSaveError] = useState("");
   const [confirmRequest, setConfirmRequest] = useState(null);
@@ -203,6 +206,7 @@ export default function App() {
     if (nextScreen !== "sessao-detalhe") setViewingSession(null);
     if (nextScreen !== "levada") setViewingLevada(null);
     if (nextScreen !== "peca") setViewingPiece(null);
+    if (nextScreen !== "partitura") setViewingPattern(null);
     if (nextScreen === "teoria") setTheoryTab("ciclo");
     setScreen(nextScreen);
     window.scrollTo(0, 0);
@@ -460,6 +464,44 @@ export default function App() {
     setViewingPiece(null);
     setScreen("repertorio");
     window.scrollTo(0, 0);
+  };
+
+  const closePattern = () => {
+    setViewingPattern(null);
+    setScreen("biblioteca");
+    window.scrollTo(0, 0);
+  };
+
+  /**
+   * Registra o fim da prática de um padrão.
+   *
+   * Guarda o progresso do padrão no estado salvo (vezes tocado e quando foi
+   * concluído). O tempo praticado (`seconds`) vem junto: quando a tela for
+   * aberta a partir de uma sessão, este é o valor a somar ao tempo da
+   * sessão — a integração com a sessão ativa fica para a próxima tarefa.
+   */
+  const handlePatternFinish = ({ patternId, seconds }) => {
+    if (!patternId) return;
+
+    setState((previous) => {
+      const atual = previous.patternProgress?.[patternId] ?? null;
+      const proximo = {
+        lastStep: atual?.lastStep ?? 0,
+        timesPlayed: Number.isFinite(atual?.timesPlayed) ? atual.timesPlayed + 1 : 1,
+        completedAt: atual?.completedAt ?? new Date().toISOString(),
+      };
+
+      return {
+        ...previous,
+        patternProgress: { ...previous.patternProgress, [patternId]: proximo },
+      };
+    });
+
+    setToast({
+      type: "success",
+      title: "Prática registrada",
+      message: `${Math.round(seconds)} s praticados no padrão.`,
+    });
   };
 
   /**
@@ -1098,6 +1140,16 @@ export default function App() {
             onBack={closePiece}
             onUpdate={updatePieceDetails}
             onDelete={deletePiece}
+          />
+        ) : null;
+
+      case "partitura":
+        return viewingPattern ? (
+          <PartituraScreen
+            key={viewingPattern.id}
+            pattern={viewingPattern}
+            onBack={closePattern}
+            onFinish={handlePatternFinish}
           />
         ) : null;
 

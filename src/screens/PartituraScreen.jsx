@@ -101,6 +101,18 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   const segundosRef = useRef(0);
   /** Já entregou `onFinish` nesta montagem? Evita entregar duas vezes. */
   const finishEntregueRef = useRef(false);
+  /** Lê os props instáveis por ref, para o efeito de desmontagem não
+      depender da identidade da função (que muda a cada re-render do App). */
+  const onFinishRef = useRef(onFinish);
+  const patternIdRef = useRef(patternId);
+
+  // Mantém os refs atualizados sem criar dependências instáveis no efeito
+  // de desmontagem (que precisa de deps estáveis para rodar apenas na
+  // saída real da tela, não a cada re-render do App).
+  useEffect(() => {
+    onFinishRef.current = onFinish;
+    patternIdRef.current = patternId;
+  }, [onFinish, patternId]);
 
   const [estado, setEstado] = useState(null);
   /** Tempo decorrido do transporte, lido continuamente pelo relógio de áudio. */
@@ -155,14 +167,24 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   /**
    * Entrega o tempo praticado ao App exatamente uma vez por montagem.
    * Chame ao sair por qualquer rota (botão Voltar ou desmontagem).
+   *
+   * Só entrega se o aluno realmente praticou (`segundosRef.current > 0`):
+   * abrir a tela e sair sem tocar não grava nada. O guard de `0` também
+   * blindou o probe do StrictMode (setup → cleanup → setup na montagem),
+   * cuja limpeza rodaria com `segundosRef` ainda zerado.
+   *
+   * Lê `onFinish`/`patternId` por ref: a identidade da função muda a cada
+   * re-render do App, mas o efeito de limpeza tem deps estáveis e só roda
+   * no desmontamento real.
    */
   const deliverFinish = useCallback(() => {
     if (finishEntregueRef.current) return;
-    finishEntregueRef.current = true;
+    if (segundosRef.current === 0) return;
 
+    finishEntregueRef.current = true;
     const segundos = Math.round(segundosRef.current / 1000);
-    onFinish?.({ patternId, seconds: segundos });
-  }, [patternId, onFinish]);
+    onFinishRef.current?.({ patternId: patternIdRef.current, seconds: segundos });
+  }, []);
 
   /**
    * Volta para a biblioteca.
@@ -230,7 +252,10 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     if (!transporte) return undefined;
 
     const timer = setInterval(() => {
-      setElapsedMs(transporte.getState().elapsedMs);
+      // Lê o transporte atual a cada tick: ele é recriado (e o anterior
+      // descartado) sempre que o modo muda, e o relógio deve seguir o novo.
+      const transporteAtual = transportRef.current;
+      if (transporteAtual) setElapsedMs(transporteAtual.getState().elapsedMs);
     }, 50);
 
     return () => clearInterval(timer);

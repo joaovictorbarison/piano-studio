@@ -29,7 +29,6 @@ import {
   patternToFalling,
   patternToGrid,
   patternToStaff,
-  stepTimeSeconds,
 } from "../lib/patternViews.js";
 import { noteName } from "../lib/pianoPlayer.js";
 import { FallingNotes } from "../components/FallingNotes.jsx";
@@ -97,13 +96,17 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   const [mode, setMode] = useState("wait"); // "play" | "wait"
 
   const transportRef = useRef(null);
-  const passoRef = useRef(0);
-  const ultimoCheckpointRef = useRef(null);
   const statusRef = useRef("idle");
   /** Tempo praticado desde o último (re)início, em milissegundos. */
   const segundosRef = useRef(0);
+  /** Já entregou `onFinish` nesta montagem? Evita entregar duas vezes. */
+  const finishEntregueRef = useRef(false);
 
   const [estado, setEstado] = useState(null);
+  /** Tempo decorrido do transporte, lido continuamente pelo relógio de áudio. */
+  const [elapsedMs, setElapsedMs] = useState(0);
+  /** Alturas que o aluno está segurando no teclado (visual de tecla pressionada). */
+  const [pressed, setPressed] = useState([]);
 
   const checkpoints = useMemo(() => patternCheckpoints(pattern), [pattern]);
   const staff = useMemo(() => patternToStaff(pattern), [pattern]);
@@ -116,17 +119,27 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   const concluidosLista = checkpoints.slice(0, concluidos);
   const pending = estado?.pending ?? [];
 
-  /** O tempo do passo atual, em milissegundos — desloca as notas caindo. */
-  const passo = estado?.step ?? 0;
-  const bpmAtual = estado?.bpm ?? bpm;
-  const elapsedMs = Math.max(0, Math.round(stepTimeSeconds(pattern, passo, bpmAtual) * 1000));
-
   /**
-   * O aluno tocou uma altura (teclado, nota caindo ou bloco da grade).
+   * O aluno tocou uma altura (nota caindo ou bloco da grade).
    * O som é responsabilidade do transporte: `pressMidi` já toca a nota.
    */
   const handlePressMidi = useCallback((midi) => {
     transportRef.current?.pressMidi(midi);
+  }, []);
+
+  /**
+   * O aluno apertou uma tecla do teclado: toca a nota e marca a tecla.
+   */
+  const handleKeyboardPress = useCallback((midi) => {
+    setPressed((atual) => (atual.includes(midi) ? atual : [...atual, midi]));
+    transportRef.current?.pressMidi(midi);
+  }, []);
+
+  /**
+   * O aluno soltou uma tecla do teclado.
+   */
+  const handleKeyboardRelease = useCallback((midi) => {
+    setPressed((atual) => atual.filter((m) => m !== midi));
   }, []);
 
   const handleRepetir = useCallback(() => {
@@ -134,18 +147,30 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     if (!transporte) return;
 
     segundosRef.current = 0;
+    setElapsedMs(0);
     transporte.stop();
     transporte.start();
   }, []);
 
   /**
-   * Volta para a biblioteca, entregando o tempo praticado ao App.
+   * Entrega o tempo praticado ao App exatamente uma vez por montagem.
+   * Chame ao sair por qualquer rota (botão Voltar ou desmontagem).
    */
-  const handleVoltar = useCallback(() => {
+  const deliverFinish = useCallback(() => {
+    if (finishEntregueRef.current) return;
+    finishEntregueRef.current = true;
+
     const segundos = Math.round(segundosRef.current / 1000);
     onFinish?.({ patternId, seconds: segundos });
+  }, [patternId, onFinish]);
+
+  /**
+   * Volta para a biblioteca.
+   */
+  const handleVoltar = useCallback(() => {
+    deliverFinish();
     onBack?.();
-  }, [patternId, onFinish, onBack]);
+  }, [deliverFinish, onBack]);
 
   /**
    * Cria o transporte e é dona do seu timer.
@@ -159,12 +184,6 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
       pattern,
       bpm,
       mode,
-      onStep: (step) => {
-        passoRef.current = step;
-      },
-      onCheckpoint: (checkpoint) => {
-        ultimoCheckpointRef.current = checkpoint;
-      },
       onState: (estadoTransporte) => {
         statusRef.current = estadoTransporte.status;
         setEstado(estadoTransporte);
@@ -192,6 +211,41 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
       transportRef.current = null;
     };
   }, [pattern, bpm, mode]);
+
+  /**
+   * Relógio contínuo só para a aba de notas caindo.
+   *
+   * Lê o `elapsedMs` do transporte (relógio de áudio) e repassa para a
+   * vista de notas caindo. Não roda nas outras abas: o pentagrama (VexFlow)
+   * e a grade não precisam de um relógio ao vivo e não devem re-renderizar
+   * a cada intervalo.
+   */
+  useEffect(() => {
+    if (tab !== "caindo") {
+      setElapsedMs(0);
+      return undefined;
+    }
+
+    const transporte = transportRef.current;
+    if (!transporte) return undefined;
+
+    const timer = setInterval(() => {
+      setElapsedMs(transporte.getState().elapsedMs);
+    }, 50);
+
+    return () => clearInterval(timer);
+  }, [tab]);
+
+  /**
+   * Registra o tempo praticado sempre que a tela desmontar — saia o aluno
+   * pelo botão Voltar, pela barra inferior ou por outra rota.
+   * O `finishEntregueRef` garante que `onFinish` não entregue duas vezes.
+   */
+  useEffect(() => {
+    return () => {
+      deliverFinish();
+    };
+  }, [deliverFinish]);
 
   const statusLabel = STATUS_LABELS[estado?.status ?? "idle"] ?? "";
 
@@ -269,12 +323,14 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
 
         {/* O teclado virtual é o instrumento do aluno. As alturas do
             checkpoint pendente ficam acesas (anel âmbar) para ele saber o
-            que tocar a seguir. */}
+            que tocar a seguir. `pressed` acende as teclas que ele segura. */}
         <PianoKeyboard
           startMidi={startMidi}
           octaves={octaves}
           highlight={pending}
-          onPress={handlePressMidi}
+          pressed={pressed}
+          onPress={handleKeyboardPress}
+          onRelease={handleKeyboardRelease}
         />
       </Card>
 

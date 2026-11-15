@@ -363,9 +363,29 @@ export function createPatternTransport({
   }
 
   /**
+   * Quanto tempo do padrão já passou, em segundos, medido pelo relógio de
+   * áudio (`ctx.currentTime`).
+   *
+   * É zero enquanto parado ou finalizado, congelado enquanto pausado (o
+   * modo espera para em cada checkpoint) e avança suavemente enquanto
+   * roda — nos dois modos, incluindo o de espera, onde retoma quando o
+   * checkpoint fecha.
+   *
+   * Usa o relógio de áudio, e não o relógio de parede (`Date.now()`), para
+   * ficar sincronizado com o agendador de som e com a troca de BPM.
+   *
+   * @returns {number}
+   */
+  function tempoDecorridoSegundos() {
+    if (status === "idle" || status === "finished") return 0;
+
+    return referencia() - origem;
+  }
+
+  /**
    * Devolve o estado do transporte para a tela.
    *
-   * @returns {{ status: string, step: number, bpm: number, checkpointIndex: number, pending: number[] }}
+   * @returns {{ status: string, step: number, bpm: number, checkpointIndex: number, pending: number[], elapsedMs: number }}
    */
   function getState() {
     return {
@@ -374,6 +394,7 @@ export function createPatternTransport({
       bpm: andamento,
       checkpointIndex: indiceCheckpoint,
       pending: pendentes(),
+      elapsedMs: Math.round(tempoDecorridoSegundos() * 1000),
     };
   }
 

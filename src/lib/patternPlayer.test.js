@@ -193,6 +193,96 @@ test("no modo espera a nota certa fecha o checkpoint e o padrão continua", () =
   assert.equal(transporte.getState().checkpointIndex, 1);
 });
 
+test("elapsedMs avança com o relógio de áudio enquanto roda", () => {
+  const ctx = new FakeContext();
+  const transporte = createPatternTransport({
+    pattern: PADRAO,
+    bpm: 120,
+    mode: "play",
+    context: ctx,
+    playNote: () => {},
+  });
+  transporte.start();
+  transporte.tick();
+
+  const antes = transporte.getState().elapsedMs;
+  assert.ok(antes >= 0);
+
+  ctx.advance(0.1);
+  transporte.tick();
+  const depois = transporte.getState().elapsedMs;
+
+  assert.ok(depois > antes);
+});
+
+test("elapsedMs fica congelado enquanto o transporte está pausado", () => {
+  const ctx = new FakeContext();
+  const transporte = createPatternTransport({
+    pattern: PADRAO,
+    bpm: 120,
+    mode: "wait",
+    context: ctx,
+    playNote: () => {},
+  });
+  transporte.start();
+  ctx.advance(1);
+  transporte.tick();
+
+  assert.equal(transporte.getState().status, "paused");
+  const congelado = transporte.getState().elapsedMs;
+
+  ctx.advance(2);
+  transporte.tick();
+  assert.equal(transporte.getState().elapsedMs, congelado);
+});
+
+test("elapsedMs continua de onde parou após retomar o checkpoint", () => {
+  const ctx = new FakeContext();
+  const transporte = createPatternTransport({
+    pattern: PADRAO,
+    bpm: 120,
+    mode: "wait",
+    context: ctx,
+    playNote: () => {},
+  });
+  transporte.start();
+  ctx.advance(1);
+  transporte.tick();
+  assert.equal(transporte.getState().status, "paused");
+  const antes = transporte.getState().elapsedMs;
+
+  // Fecha o checkpoint: o transporte retoma.
+  transporte.pressMidi(48);
+  assert.equal(transporte.getState().status, "running");
+  const depoisRetomada = transporte.getState().elapsedMs;
+  assert.ok(depoisRetomada >= antes);
+
+  ctx.advance(0.3);
+  transporte.tick();
+  assert.ok(transporte.getState().elapsedMs > depoisRetomada);
+});
+
+test("elapsedMs é zero parado e finalizado", () => {
+  const ctx = new FakeContext();
+  const transporte = createPatternTransport({
+    pattern: PADRAO,
+    bpm: 120,
+    mode: "play",
+    context: ctx,
+    playNote: () => {},
+  });
+
+  // Parado (idle): zero.
+  assert.equal(transporte.getState().elapsedMs, 0);
+
+  // Rodando e finalizado: zero de novo.
+  transporte.start();
+  ctx.advance(100);
+  transporte.tick();
+  assert.equal(transporte.getState().status, "finished");
+  assert.equal(transporte.getState().elapsedMs, 0);
+});
+
 test("nota errada não pune: ela soa e o checkpoint continua esperando", () => {
   const ctx = new FakeContext();
   const tocadas = [];

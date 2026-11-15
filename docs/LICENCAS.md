@@ -104,7 +104,7 @@ Canongia); MB CC BY-SA apenas com atribuição explícita aqui e no app.
 | Garota de Ipanema | Metadados + link | Instituto Antônio Carlos Jobim — jobim.org (catálogo do app; já registrado em 06/11/2026). (re-verificação de 15/11/2026; manter 1 registro só — esta é a entrada vigente para a trilha) | Uso pessoal (link); obra protegida (Jobim †1994; Vinicius †1980) | 15/11/2026 |
 | Carinhoso | Metadados + link | Musica Brasilis — musicabrasilis.org.br/pt-br/partituras/pixinguinha-carinhoso/ | Uso pessoal (link); obra protegida no Brasil até 2037/2044 (João de Barro †1966; Pixinguinha †1973) | 15/11/2026 |
 | Chôros nº 1 | Metadados + link | IMSLP — imslp.org/wiki/Chôros_No.1,_W161_(Villa-Lobos,_Heitor) | Uso pessoal (link); obra protegida no Brasil até 2030 (Villa-Lobos †1959) | 15/11/2026 |
-| Marina | Metadados + link | Dorival Caymmi (1914–2008) — Musica Brasilis (hospedada com autorização) — musicabrasilis.org.br/pt-br/partituras/dorival-caymmi-marina/ | Uso pessoal (link); obra protegida (Caymmi †2008) | 15/11/2026 |
+| Marina | Metadados + link | Dorival Caymmi (1914–2008) — Musica Brasilis (hospedada com autorização do Instituto Antonio Carlos Jobim) — musicabrasilis.org.br/pt-br/partituras/dorival-caymmi-marina/ | Uso pessoal (link); obra protegida (Caymmi †2008); nunca notação embutida | 15/11/2026 |
 
 Nenhuma das peças acima embute áudio, letra ou arranjo moderno de autor
 vivo/protegido. As quatro de link permanecem sem notação no app até a

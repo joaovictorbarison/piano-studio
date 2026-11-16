@@ -24,7 +24,7 @@ import {
   geometriaDoTeclado,
 } from "../lib/keyboardGeometry.js";
 import { noteName } from "../lib/pianoPlayer.js";
-import { stepsPerBar, totalSteps } from "../lib/pattern.js";
+import { stepsPerBar } from "../lib/pattern.js";
 import { stepTimeSeconds } from "../lib/patternViews.js";
 
 /** Altura mínima de uma barra, em pixels. */
@@ -73,12 +73,12 @@ export function FallingNotes({
   // Uma janela de um compasso: é o que o aluno enxerga à frente.
   const janelaMs = stepTimeSeconds(pattern, stepsPerBar(pattern), bpm) * 1000;
 
-  // Quanto tempo dura o padrão inteiro — é por ele que o relógio da volta.
-  const duracaoMs =
-    stepTimeSeconds(pattern, totalSteps(pattern), bpm) * 1000;
-
-  const decorrido =
-    duracaoMs > 0 ? ((elapsedMs % duracaoMs) + duracaoMs) % duracaoMs : 0;
+  // `elapsedMs` vem do transporte como é — pode ser **negativo** durante o
+  // pré-roll de um compasso. Nada de dobra módulo duração: a fórmula da
+  // distância é pura e linear, e o fim do padrão se resolve sozinho pelo
+  // recorte do container. Antes era dobrado em [0, duração), o que fazia a
+  // primeira nota ficar colada à tecla e som e vista saírem de sincronia.
+  const decorrido = Number(elapsedMs) || 0;
 
   // Pixels por milissegundo: quanto mais alta a janela, mais rápido cai.
   const pxPorMs = janelaMs > 0 ? height / janelaMs : 0;
@@ -124,12 +124,12 @@ export function FallingNotes({
 
         const isPending = highlight.includes(note.midi);
 
-        // O quanto falta para a nota soar, em pixels: positivo = acima da
-        // linha de ataque; negativo = já passou (sai de cena pelo rodapé).
-        // `janelaMs` é o pré-roll de silêncio inicial (um compasso): com ele,
-        // a primeira nota nasce no topo da janela e chega ao ataque quando
-        // o compasso silencioso termina — nunca colada à base.
-        const distanciaPx = (note.startMs + janelaMs - decorrido) * pxPorMs;
+        // O quanto falta para a nota soar, em pixels: a barra fica acima da
+        // linha de ataque enquanto falta; no instante em que soa, toca a
+        // linha; depois some pelo rodapé. `decorrido` é negativo durante o
+        // pré-roll — a primeira nota desce desde o topo, em sincronia com
+        // o som.
+        const distanciaPx = (note.startMs - decorrido) * pxPorMs;
 
         // A barra tem a altura da duração da nota — nota longa, barra
         // longa, como numa partitura.

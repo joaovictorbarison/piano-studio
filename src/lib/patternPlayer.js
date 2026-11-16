@@ -25,7 +25,7 @@
  */
 
 import { getAudioContext } from "./audioContext.js";
-import { patternCheckpoints, stepsPerBar } from "./pattern.js";
+import { beatsPerBar, patternCheckpoints, stepsPerBar } from "./pattern.js";
 import { patternToEvents, stepTimeSeconds } from "./patternViews.js";
 import { playPianoNote } from "./pianoPlayer.js";
 
@@ -363,6 +363,58 @@ export function createPatternTransport({
   }
 
   /**
+   * Agenda o clique do pré-roll (um compasso antes da primeira nota).
+   *
+   * O primeiro tempo do compasso é agudo (acento); os demais são mais
+   * graves — o mesmo desenho do clique do metrônomo, em volume fixo.
+   * Nenhum contexto sem oscilador (testes, contextos caídos) quebra nada:
+   * o clique simplesmente não sai.
+   *
+   * @param {number} volume Pico do clique (0..1).
+   */
+  function agendarCliqueInicial(volume = 0.7) {
+    const c = contexto();
+
+    if (!c || typeof c.createOscillator !== "function") return;
+
+    const beatSec = stepTimeSeconds(
+      pattern,
+      Number(pattern?.stepsPerBeat) || 4,
+      andamento,
+    );
+    const compasso = beatsPerBar(pattern);
+    const instante = agora();
+
+    for (let i = 0; i < compasso; i += 1) {
+      const tempo = instante + i * beatSec;
+      const acento = i === 0;
+
+      try {
+        const oscillator = c.createOscillator();
+        const ganho = c.createGain();
+
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(acento ? 1320 : 880, tempo);
+
+        // Nunca usamos volume 0 no exponentialRamp: ele não aceita zero.
+        const pico = Math.max(0.0001, volume * (acento ? 0.9 : 0.55));
+
+        ganho.gain.setValueAtTime(0.0001, tempo);
+        ganho.gain.exponentialRampToValueAtTime(pico, tempo + 0.002);
+        ganho.gain.exponentialRampToValueAtTime(0.0001, tempo + 0.06);
+
+        oscillator.connect(ganho);
+        ganho.connect(c.destination);
+
+        oscillator.start(tempo);
+        oscillator.stop(tempo + 0.08);
+      } catch {
+        // Sem clique, o padrão continua.
+      }
+    }
+  }
+
+  /**
    * Avisa a tela quando o passo muda.
    *
    * @returns {void}
@@ -380,12 +432,12 @@ export function createPatternTransport({
    * Quanto tempo do padrão já passou, em segundos, medido pelo relógio de
    * áudio (`ctx.currentTime`).
    *
-   * É zero enquanto parado, finalizado e também durante o pré-roll de um
-   * compasso (o transporte corre, mas nada soa ainda — o aluno vê as
-   * primeiras notas nascendo no topo da janela). Congelado enquanto
-   * pausado (o modo espera para em cada checkpoint) e avança suavemente
-   * enquanto roda — nos dois modos, incluindo o de espera, onde retoma
-   * quando o checkpoint fecha.
+   * Durante o pré-roll de um compasso (o transporte corre em silêncio, as
+   * primeiras notas nascem no topo da janela) o valor é **negativo** — é o
+   * que a vista de notas caindo usa para descer tudo suavemente antes da
+   * primeira nota soar. Zero enquanto parado (idle), zero enquanto
+   * finalizado, congelado enquanto pausado (o modo espera para em cada
+   * checkpoint).
    *
    * Usa o relógio de áudio, e não o relógio de parede (`Date.now()`), para
    * ficar sincronizado com o agendador de som e com a troca de BPM.
@@ -395,7 +447,7 @@ export function createPatternTransport({
   function tempoDecorridoSegundos() {
     if (status === "idle" || status === "finished") return 0;
 
-    return Math.max(0, referencia() - origem);
+    return referencia() - origem;
   }
 
   /**
@@ -532,6 +584,8 @@ export function createPatternTransport({
     recalcularEventos();
 
     despertar();
+    // Um compasso de cliques (acento no 1) antes de a primeira nota soar.
+    agendarCliqueInicial();
 
     avisarPasso();
     avisarEstado();

@@ -85,6 +85,8 @@ test("tocar todos os checkpoints termina o padrão", () => {
 class FakeContext {
   constructor() {
     this._t = 0;
+    this.cliques = [];
+    this.destination = {};
   }
   get currentTime() {
     return this._t;
@@ -93,6 +95,33 @@ class FakeContext {
     this._t += sec;
   }
   async resume() {}
+  createOscillator() {
+    const cliques = this.cliques;
+    return {
+      type: "",
+      frequency: {
+        setValueAtTime(freq, time) {
+          cliques.push({ freq, start: time });
+        },
+      },
+      connect: () => {},
+      start: (time) => {
+        const clique = cliques.at(-1);
+        if (clique) clique.tocado = time;
+      },
+      stop: () => {},
+      onended: null,
+    };
+  }
+  createGain() {
+    return {
+      gain: {
+        setValueAtTime: () => {},
+        exponentialRampToValueAtTime: () => {},
+      },
+      connect: () => {},
+    };
+  }
 }
 
 test("o transporte agenda as notas e respeita o BPM", () => {
@@ -117,7 +146,7 @@ test("o transporte agenda as notas e respeita o BPM", () => {
   assert.equal(transporte.getState().bpm, 120);
 });
 
-test("há um compasso de silêncio no começo (elapsedMs zero e nenhuma nota agendada)", () => {
+test("há um compasso de silêncio no começo (elapsedMs negativo, nenhuma nota agendada)", () => {
   const ctx = new FakeContext();
   const tocadas = [];
   const transporte = createPatternTransport({
@@ -131,7 +160,8 @@ test("há um compasso de silêncio no começo (elapsedMs zero e nenhuma nota age
   transporte.tick();
 
   assert.equal(tocadas.length, 0);
-  assert.equal(transporte.getState().elapsedMs, 0);
+  // O pré-roll de um compasso aparece como tempo negativo.
+  assert.ok(transporte.getState().elapsedMs < 0);
 });
 
 test("mudar o BPM no meio não reinicia o padrão nem duplica o clique", () => {
@@ -159,6 +189,30 @@ test("mudar o BPM no meio não reinicia o padrão nem duplica o clique", () => {
   const repetidos = tocadas.filter((t) => t.when < 0);
   assert.equal(repetidos.length, 0);
   assert.ok(tocadas.length >= antes);
+});
+
+test("o pré-roll agenda um clique por tempo do compasso, com acento no 1", () => {
+  const ctx = new FakeContext();
+  const transporte = createPatternTransport({
+    pattern: PADRAO,
+    bpm: 120,
+    mode: "play",
+    context: ctx,
+    playNote: () => {},
+  });
+  transporte.start();
+
+  // PADRAO é 4/4, 120 bpm → um tempo por 0,5 s; cliques em 0, 0.5, 1.0, 1.5.
+  const cliques = ctx.cliques;
+  assert.equal(cliques.length, 4);
+  assert.equal(cliques[0].freq, 1320);
+  assert.equal(cliques[1].freq, 880);
+  assert.equal(cliques[2].freq, 880);
+  assert.equal(cliques[3].freq, 880);
+  assert.deepEqual(
+    cliques.map((clique) => clique.tocado),
+    [0, 0.5, 1.0, 1.5],
+  );
 });
 
 test("no modo espera o transporte para no checkpoint", () => {

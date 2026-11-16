@@ -27,11 +27,13 @@ import { MAX_BPM, MIN_BPM, clampBpm } from "../lib/metronome.js";
 import { createPatternTransport } from "../lib/patternPlayer.js";
 import { patternCheckpoints, patternNotes } from "../lib/pattern.js";
 import {
+  patternToEvents,
   patternToFalling,
   patternToGrid,
   patternToStaff,
 } from "../lib/patternViews.js";
 import { noteName } from "../lib/pianoPlayer.js";
+import { soundingNow } from "../lib/soundingNow.js";
 import { FallingNotes } from "../components/FallingNotes.jsx";
 import { PatternGrid } from "../components/PatternGrid.jsx";
 import { PianoKeyboard } from "../components/PianoKeyboard.jsx";
@@ -51,6 +53,9 @@ const LEVEL_LABELS = {
   intermediario: "Intermediário",
   avancado: "Avançado",
 };
+
+/** As janelas de leitura (segundos à frente) que o botão –/+ percorre. */
+const WINDOW_CHOICES = [2, 4, 6];
 
 /** Texto de cada status do transporte, em português. */
 const STATUS_LABELS = {
@@ -125,10 +130,23 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   const [elapsedMs, setElapsedMs] = useState(0);
   /** Alturas que o aluno está segurando no teclado (visual de tecla pressionada). */
   const [pressed, setPressed] = useState([]);
+  const [windowSeconds, setWindowSeconds] = useState(4);
 
   const checkpoints = useMemo(() => patternCheckpoints(pattern), [pattern]);
   const staff = useMemo(() => patternToStaff(pattern), [pattern]);
   const notasCaindo = useMemo(() => patternToFalling(pattern, bpm), [pattern, bpm]);
+  const eventos = useMemo(() => patternToEvents(pattern, bpm), [pattern, bpm]);
+  const soando = useMemo(
+    () => soundingNow(eventos, elapsedMs / 1000),
+    [eventos, elapsedMs],
+  );
+
+  // Teclado acende sozinho: quem toca (o aluno ou o padrão durante a
+  // execução) aparece acesa — união sem duplicar.
+  const pressedExibidos = useMemo(
+    () => [...new Set([...pressed, ...soando])],
+    [pressed, soando],
+  );
   const grid = useMemo(() => patternToGrid(pattern), [pattern]);
   const { startMidi, octaves } = tecladoDoPattern(pattern);
 
@@ -180,6 +198,19 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
 
     transporte.start();
   }, [tocando]);
+
+  /** Zoom na leitura: percorre as janelas (2 s, 4 s, 6 s). */
+  const zoomWindow = useCallback((delta) => {
+    setWindowSeconds((atual) => {
+      const indice = WINDOW_CHOICES.indexOf(atual);
+      const proximo = Math.min(
+        WINDOW_CHOICES.length - 1,
+        Math.max(0, (indice === -1 ? 1 : indice) + delta),
+      );
+
+      return WINDOW_CHOICES[proximo];
+    });
+  }, []);
 
   /**
    * Entrega o tempo praticado ao App exatamente uma vez por montagem.
@@ -383,6 +414,33 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
           className="h-2 w-28 accent-amber-500"
         />
 
+        <div
+          className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
+          aria-label="Zoom na leitura (segundos)"
+        >
+          <button
+            type="button"
+            onClick={() => zoomWindow(-1)}
+            disabled={windowSeconds <= WINDOW_CHOICES[0]}
+            aria-label="Diminuir a janela de leitura"
+            className="grid h-9 w-9 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Minus className="h-4 w-4" />
+          </button>
+          <span className="px-1 font-mono text-sm font-bold tabular-nums text-slate-100">
+            {windowSeconds} s
+          </span>
+          <button
+            type="button"
+            onClick={() => zoomWindow(1)}
+            disabled={windowSeconds >= WINDOW_CHOICES[WINDOW_CHOICES.length - 1]}
+            aria-label="Aumentar a janela de leitura"
+            className="grid h-9 w-9 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Plus className="h-4 w-4" />
+          </button>
+        </div>
+
         <Button onClick={handleComecarParar} className="shrink-0">
           {tocando ? (
             <>
@@ -413,6 +471,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
             elapsedMs={elapsedMs}
             startMidi={startMidi}
             octaves={octaves}
+            windowSeconds={windowSeconds}
           />
         )}
         {tab === "grade" && (
@@ -426,12 +485,13 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
 
         {/* O teclado virtual é o instrumento do aluno. As alturas do
             checkpoint pendente ficam acesas (anel âmbar) para ele saber o
-            que tocar a seguir. `pressed` acende as teclas que ele segura. */}
+            que tocar a seguir. `pressedExibidos` acende as teclas que ele
+            segura e as que estão soando do padrão. */}
         <PianoKeyboard
           startMidi={startMidi}
           octaves={octaves}
           highlight={pending}
-          pressed={pressed}
+          pressed={pressedExibidos}
           onPress={handleKeyboardPress}
           onRelease={handleKeyboardRelease}
         />

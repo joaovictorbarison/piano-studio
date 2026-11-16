@@ -90,9 +90,8 @@ export function ExerciseScore({ patternId }) {
   const ouvir = useCallback(() => {
     if (!pattern) return;
 
-    // Se já havia um transporte em aberto (tocando ou não), descarta antes
-    // de começar de novo — o botão recomeça do silêncio se for clicado
-    // enquanto toca (na dúvida, parar primeiro).
+    // Começa sempre do silêncio: qualquer transporte em aberto
+    // (tocando ou não) é descartado antes de criar o novo.
     parar();
 
     const transporte = createPatternTransport({

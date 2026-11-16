@@ -42,17 +42,17 @@ import { durParaVexflow, midiParaChave } from "../lib/scoreViewConversion.js";
 /** Cor da nota que está soando — âmbar do app (amber-500). */
 const HIGHLIGHT_COLOR = "#f59e0b";
 
-/** Cor das linhas do pentagrama e das notas no tema escuro (slate-400). */
-const STROKE_COLOR = "#a1a1aa";
+/** O "papel" do pentagrama (e o que o envolve) — emula partitura impressa. */
+const PAPER_BG = "#FDFCF8";
+
+/** Tinta da pauta e das notas (escura sobre papel claro). */
+const STROKE_COLOR = "#1f2937";
 
 /** Fonte Bravura servida localmente (offline-first, nunca CDN). */
 const BRAVURA_URL = "/fonts/bravura.woff2";
 
-/** Largura reservada para cada compasso de uma página. */
+/** Largura reservada para cada compasso no pentagrama rolável. */
 const LARGURA_POR_COMPASSO = 170;
-
-/** Compassos por página do pentagrama (2 cabem de 390px para cima). */
-export const BARS_PER_PAGE = 2;
 
 /** Altura do desenho (dois pentagramas + margens). */
 const ALTURA = 220;
@@ -64,8 +64,16 @@ function chaveParaVexflow(key) {
   return key.mode === "minor" ? `${tonic}m` : tonic;
 }
 
-export function ScoreView({ pattern, staff, highlight = [], highlightStep = null, pageStart = 1 }) {
-  const container = useRef(null);
+export function ScoreView({
+  pattern,
+  staff,
+  highlight = [],
+  highlightStep = null,
+  progress = 0,
+}) {
+  const observadaRef = useRef(null);
+  const internaRef = useRef(null);
+  const [larguraContainer, setLarguraContainer] = useState(null);
   const [fontReady, setFontReady] = useState(false);
 
   // Espera a fonte Bravura carregar antes de desenhar, para o primeiro
@@ -89,28 +97,77 @@ export function ScoreView({ pattern, staff, highlight = [], highlightStep = null
     };
   }, []);
 
+  // Mede a largura útil do container para o scroll: o VexFlow escreve num
+  // canvas maior que a janela, e o deslocamento por `scrollPx` revela o
+  // conteúdo. Um `ResizeObserver` acompanha mudanças de tamanho (ex.: barra
+  // lateral aparecendo/recolhendo).
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return undefined;
+
+    const elemento = observadaRef.current;
+    if (!elemento) return undefined;
+
+    const observa = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const w = entry.contentRect?.width;
+        if (w && w > 0) setLarguraContainer(w);
+      }
+    });
+
+    observa.observe(elemento);
+
+    return () => observa.disconnect();
+  }, []);
+
   // Desenha depois da fonte pronta. O VexFlow escreve direto no DOM, então o
   // container é limpo antes de cada desenho para não acumular SVGs com o
   // StrictMode do React 19 (armadilha do React, não do VexFlow).
   useEffect(() => {
     if (!fontReady) return undefined;
 
-    const elemento = container.current;
+    const elemento = internaRef.current;
     if (!elemento) return undefined;
 
-    desenhar(elemento, pattern, staff, highlight, highlightStep, pageStart);
+    desenhar(elemento, pattern, staff, highlight, highlightStep);
 
     return () => {
       elemento.innerHTML = "";
     };
-  }, [fontReady, pattern, staff, highlight, highlightStep, pageStart]);
+  }, [fontReady, pattern, staff, highlight, highlightStep]);
+
+  // Largura total do pentagrama rolável (todas as páginas em sequência).
+  const largura = Math.max(
+    (Number(pattern?.bars) || 1) * LARGURA_POR_COMPASSO,
+    400,
+  );
+
+  const larguraUtil =
+    larguraContainer === null
+      ? largura
+      : Math.min(larguraContainer, largura);
+
+  const maxOffset = Math.max(0, largura - larguraUtil);
+  const clamped = Math.round(
+    Math.min(Math.max(0, Number(progress) || 0), 1) * maxOffset,
+  );
 
   return (
     <div
-      ref={container}
-      className="relative w-full overflow-x-auto bg-slate-950 border border-slate-800 rounded-lg"
-      style={{ minHeight: ALTURA }}
-    />
+      ref={observadaRef}
+      className="relative w-full overflow-hidden rounded-lg border"
+      style={{ background: PAPER_BG, borderColor: "#e5e2d8" }}
+    >
+      <div
+        ref={internaRef}
+        className="will-change-transform"
+        style={{
+          width: largura,
+          transform: `translateX(-${clamped}px)`,
+          transition: "transform 0.18s linear",
+          minHeight: ALTURA,
+        }}
+      />
+    </div>
   );
 }
 
@@ -164,7 +221,6 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
 
   const destaques = new Set(highlight);
   const entradas = []; // { hand, step, midi, tie, staveNote }
-  // As notas já chegam filtradas pela página (dentroDaPagina) via construirVoz.
 
   /**
    * Constrói uma voz (uma mão) e registra cada nota para ligaduras/cifras.
@@ -175,13 +231,12 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
    */
   function construirVoz(entradaStaff, clef) {
     const voz = new Voice({
-      numBeats: pageBars * bpmPorCompasso,
+      numBeats: totalCompassos * bpmPorCompasso,
       beatValue: 4,
     }).setStrict(false);
     const tickables = [];
 
     for (const nota of entradaStaff?.notes || []) {
-      if (!dentroDaPagina(nota.step)) continue;
 
       const { duration, ticks, dots } = durParaVexflow(nota.dur, stepsPerBeat);
       const chaves = nota.midi !== null ? [midiParaChave(nota.midi)] : [];
@@ -239,7 +294,7 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
   // --- Modificadores nas notas ANTES de formatar e desenhar ---
 
   // Cifres de acorde acima do pentagrama de cima (mão direita).
-  for (const cifra of (staff?.chords || []).filter((chord) => dentroDaPagina(chord.step))) {
+  for (const cifra of staff?.chords || []) {
     const entrada =
       entradas.find((e) => e.hand === "right" && e.step === cifra.step) ||
       entradas.find((e) => e.hand === "right" && e.step >= cifra.step) ||
@@ -253,7 +308,7 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
   }
 
   // Marcação "Swing" acima do primeiro compasso, quando o padrão tem swing.
-  if (pageStart === 1 && patternSwings(pattern)) {
+  if (patternSwings(pattern)) {
     const primeiraNota = entradas.find((e) => e.hand === "right") ?? entradas[0];
     if (primeiraNota) {
       const swing = new Annotation("Swing");
@@ -276,7 +331,7 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
   vozEsquerda.setContext(ctx).setStave(inferior).draw();
 
   // Barras de compasso dentro da página (depois de formatar, para saber o x).
-  for (let compasso = pageStart + 1; compasso < pageStart + pageBars; compasso += 1) {
+  for (let compasso = 1; compasso < totalCompassos; compasso += 1) {
     const limite = compasso * stepsPorCompasso;
     const primeiraDoCompasso = entradas
       .filter((e) => e.step >= limite && e.step < limite + stepsPorCompasso)
@@ -292,8 +347,8 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
   for (const hand of ["left", "right"]) {
     const starts = entradas.filter((e) => e.hand === hand && e.tie === "start");
     const stops = entradas.filter((e) => e.hand === hand && e.tie === "stop");
-    const startsDaPagina = starts.filter((e) => dentroDaPagina(e.step));
-    const stopsDaPagina = stops.filter((e) => dentroDaPagina(e.step));
+    const startsDaPagina = starts;
+    const stopsDaPagina = stops;
     for (let i = 0; i < Math.min(startsDaPagina.length, stopsDaPagina.length); i++) {
       const ligadura = new StaveTie({
         firstNote: startsDaPagina[i].staveNote,

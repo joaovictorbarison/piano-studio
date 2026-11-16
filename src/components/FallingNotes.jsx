@@ -56,6 +56,9 @@ const HAND_NAMES = {
  * @param {Array<{ midi: number, startMs: number, durMs: number, hand: string, step: number }>} props.notes
  *   A saída de `patternToFalling(pattern, bpm)`.
  * @param {number[]} [props.highlight] As alturas do checkpoint pendente.
+ * @param {number|null} [props.highlightStep] O passo do checkpoint pendente
+ *   — quando definido, só barras naquele passo (e com altura pendente)
+ *   são realçadas. Sem ele, todas as barras com as alturas são realçadas.
  * @param {(midi: number) => void} [props.onPress] Toca a nota que caiu.
  * @param {number} [props.height] A altura da vista, em pixels.
  * @param {number} [props.elapsedMs] Quanto tempo o relógio do transporte já
@@ -77,6 +80,7 @@ export function FallingNotes({
   startMidi = 48,
   octaves = 2,
   windowSeconds = 4,
+  highlightStep = null,
 }) {
   const janelaMs =
     (Number(windowSeconds) > 0 ? Number(windowSeconds) : 4) * 1000;
@@ -154,7 +158,9 @@ export function FallingNotes({
         // Nota fora do teclado: não desenha (o aluno não a tocaria).
         if (!lane) return null;
 
-        const isPending = highlight.includes(note.midi);
+        const isPending =
+          highlight.includes(note.midi) &&
+          (highlightStep === null || note.step === highlightStep);
 
         // O quanto falta para a nota soar, em pixels: a barra fica acima da
         // linha de ataque enquanto falta; no instante em que soa, toca a

@@ -57,9 +57,13 @@ const SUBDIVISIONS = {
  * @param {{ stepsPerBar: number, totalSteps: number, columns: Array<Array<{ hand: string, midi: number|null }>> }} props.grid
  *   A saída de `patternToGrid(pattern)`.
  * @param {(midi: number) => void} [props.onPress] Toca a altura do bloco.
+ * @param {Array<Object>} props
  * @param {number[]} [props.highlight] As alturas do checkpoint pendente.
+ * @param {number|null} [props.highlightStep] O passo do checkpoint pendente
+ *   — quando definido, só células nesse passo (e com altura pendente) são
+ *   realçadas.
  */
-export function PatternGrid({ pattern, grid, onPress, highlight = [] }) {
+export function PatternGrid({ pattern, grid, onPress, highlight = [], highlightStep = null }) {
   const columns = Array.isArray(grid?.columns) ? grid.columns : [];
   const totalSteps = Number(grid?.totalSteps) || columns.length;
   const stepsPerBar = Number(grid?.stepsPerBar) || 4;
@@ -181,7 +185,10 @@ export function PatternGrid({ pattern, grid, onPress, highlight = [] }) {
               </div>
               {columns.map((coluna, step) => {
                 const bloco = blocoDa(coluna, midi);
-                const isPending = bloco !== null && highlight.includes(bloco.midi);
+                const isPending =
+                  bloco !== null &&
+                  highlight.includes(bloco.midi) &&
+                  (highlightStep === null || step === highlightStep);
 
                 return (
                   <div

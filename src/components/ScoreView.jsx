@@ -13,6 +13,8 @@
  * @param {Object} props.pattern O padrão (modelo do app).
  * @param {Object} props.staff Saída de `patternToStaff(pattern)`.
  * @param {number[]} [props.highlight] Alturas MIDI a acender (âmbar do app).
+ * @param {number|null} [props.highlightStep] Passo do checkpoint pendente —
+ *   quando definido, só notas nesse passo são acesas.
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -59,7 +61,7 @@ function chaveParaVexflow(key) {
   return key.mode === "minor" ? `${tonic}m` : tonic;
 }
 
-export function ScoreView({ pattern, staff, highlight = [] }) {
+export function ScoreView({ pattern, staff, highlight = [], highlightStep = null }) {
   const container = useRef(null);
   const [fontReady, setFontReady] = useState(false);
 
@@ -93,12 +95,12 @@ export function ScoreView({ pattern, staff, highlight = [] }) {
     const elemento = container.current;
     if (!elemento) return undefined;
 
-    desenhar(elemento, pattern, staff, highlight);
+    desenhar(elemento, pattern, staff, highlight, highlightStep);
 
     return () => {
       elemento.innerHTML = "";
     };
-  }, [fontReady, pattern, staff, highlight]);
+  }, [fontReady, pattern, staff, highlight, highlightStep]);
 
   return (
     <div
@@ -117,7 +119,7 @@ export function ScoreView({ pattern, staff, highlight = [] }) {
  * @param {Object} staff Saída de `patternToStaff(pattern)`.
  * @param {number[]} highlight Alturas MIDI a acender.
  */
-function desenhar(elemento, pattern, staff, highlight) {
+function desenhar(elemento, pattern, staff, highlight, highlightStep) {
   elemento.innerHTML = "";
 
   const stepsPerBeat = Number(pattern?.stepsPerBeat) || 4;
@@ -189,7 +191,11 @@ function desenhar(elemento, pattern, staff, highlight) {
       notaStave.ticks = new Fraction(ticks, 1);
 
       // Acende a nota que está soando — o estilo deve ser aplicado ANTES do desenho.
-      if (nota.midi !== null && destaques.has(nota.midi)) {
+      if (
+        nota.midi !== null &&
+        destaques.has(nota.midi) &&
+        (highlightStep === null || nota.step === highlightStep)
+      ) {
         notaStave.setStyle({
           fillStyle: HIGHLIGHT_COLOR,
           strokeStyle: HIGHLIGHT_COLOR,

@@ -161,6 +161,16 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   const concluidosLista = checkpoints.slice(0, concluidos);
   const pending = estado?.pending ?? [];
 
+  // O passo do checkpoint pendente: só notas nesse passo (e com altura
+  // pendente) são realçadas — não todas as futuras com a mesma altura.
+  const pendingStep = useMemo(
+    () =>
+      estado && estado.checkpointIndex < checkpoints.length
+        ? (checkpoints[estado.checkpointIndex]?.step ?? null)
+        : null,
+    [estado, checkpoints],
+  );
+
   /**
    * O aluno tocou uma altura (nota caindo ou bloco da grade).
    * O som é responsabilidade do transporte: `pressMidi` já toca a nota.
@@ -466,7 +476,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
 
       <Card className="min-h-[420px] flex flex-col gap-4">
         {tab === "pentagrama" && (
-          <ScoreView pattern={pattern} staff={staff} highlight={pending} />
+          <ScoreView pattern={pattern} staff={staff} highlight={pending} highlightStep={pendingStep} />
         )}
         {tab === "caindo" && (
           <FallingNotes
@@ -474,6 +484,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
             bpm={bpm}
             notes={notasCaindo}
             highlight={pending}
+            highlightStep={pendingStep}
             onPress={handlePressMidi}
             height={300}
             elapsedMs={elapsedMs}
@@ -486,8 +497,9 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
           <PatternGrid
             pattern={pattern}
             grid={grid}
-            onPress={handlePressMidi}
             highlight={pending}
+            highlightStep={pendingStep}
+            onPress={handlePressMidi}
           />
         )}
 

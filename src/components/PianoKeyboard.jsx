@@ -168,13 +168,18 @@ export function PianoKeyboard({
               aria-pressed={ligada}
               {...eventos}
               className={classNames(
-                "flex min-h-16 flex-1 flex-col items-center justify-end border-r border-slate-400 pb-1 text-[9px] font-bold leading-none transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 sm:min-h-24 lg:min-h-40",
+                "flex min-h-24 flex-1 flex-col items-center justify-end border-r border-slate-400 pb-1 text-[9px] font-bold leading-none transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400",
                 ligada
                   ? "bg-amber-400 text-slate-950"
                   : "bg-slate-100 text-slate-500 hover:bg-slate-200",
                 pendente && "ring-2 ring-inset ring-amber-300",
               )}
             >
+              {midi === 60 ? (
+                <span className="rounded-sm bg-amber-500/90 px-1 text-[10px] font-black leading-tight text-slate-950">
+                  Dó central
+                </span>
+              ) : null}
             </button>
           );
         })}

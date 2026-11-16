@@ -109,6 +109,14 @@ export function FallingNotes({
     posicaoBranca,
   } = geometriaDoTeclado(whiteKeys, blackKeys);
 
+  // Janela de leitura visível: renderiza só o que passou/vem a ser visto
+  // (figo pós — não a peça inteira; economiza DOM em partituras longas).
+  const notasVisiveis = notes.filter(
+    (n) =>
+      n.startMs + n.durMs > decorrido - 250 &&
+      n.startMs < decorrido + janelaMs + 250,
+  );
+
   /** @type {Map<number, { left: string, width: string, preta: boolean }>} */
   const lanePorMidi = new Map();
 
@@ -136,24 +144,25 @@ export function FallingNotes({
       {/* Linhas de compasso: 1px, atrás das barras. O recorte do
           container cuida de quem está fora; algumas poucas linhas a mais
           fora da vista são baratas. */}
-      {Array.from({ length: pattern.bars }, (_, indice) => indice + 1).map(
-        (bar) => {
+      {Array.from({ length: pattern.bars }, (_, indice) => indice + 1)
+        .map((bar) => {
           const inicioMs =
             stepTimeSeconds(pattern, bar * stepsPerBar(pattern), bpm) * 1000;
           const distanciaPx = (inicioMs - decorrido) * pxPorMs;
 
-          return (
-            <div
-              key={bar}
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 z-0 h-px bg-slate-800"
-              style={{ bottom: `${abaixoDoAtaque + distanciaPx}px` }}
-            />
-          );
-        },
-      )}
+          return { bar, distanciaPx };
+        })
+        .filter(({ distanciaPx }) => distanciaPx > -60 && distanciaPx < height)
+        .map(({ bar, distanciaPx }) => (
+          <div
+            key={bar}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 z-0 h-px bg-slate-800"
+            style={{ bottom: `${abaixoDoAtaque + distanciaPx}px` }}
+          />
+        ))}
 
-      {notes.map((note, index) => {
+      {notasVisiveis.map((note, index) => {
         const lane = lanePorMidi.get(note.midi);
 
         // Nota fora do teclado: não desenha (o aluno não a tocaria).

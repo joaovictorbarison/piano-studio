@@ -20,7 +20,7 @@
  * @param {{ patternId: string, seconds: number }} props.onFinish Avvisa o tempo praticado ao sair.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight, Minus, Play, Plus, Square } from "lucide-react";
 
 import { MAX_BPM, MIN_BPM, clampBpm } from "../lib/metronome.js";
@@ -181,7 +181,46 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   // A janela do teclado: 4 oitavas, as mais graves por padrão. O aluno
   // pode levar a janela para qualquer parte do teclado com os botões —
   // a decisão do aluno prevalece sobre a automática (que é o modo inicial).
-  const [octavesTeclado] = useState(4);
+  // Quantas oitavas cabem na tela: observa a largura do container do
+  // teclado e cresce até o piano inteiro (A0..C8) conforme a tela permite.
+  const tecladoContainerRef = useRef(null);
+  const [larguraTeclado, setLarguraTeclado] = useState(0);
+
+  useLayoutEffect(() => {
+    const node = tecladoContainerRef.current;
+
+    if (!node) return undefined;
+
+    if (typeof ResizeObserver === "undefined") {
+      setLarguraTeclado(node.getBoundingClientRect().width);
+      return undefined;
+    }
+
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.contentRect?.width) setLarguraTeclado(entry.contentRect.width);
+      }
+    });
+
+    observer.observe(node);
+
+    return () => observer.disconnect();
+  }, []);
+
+  const octavesTeclado = useMemo(() => {
+    if (larguraTeclado === 0) return 4;
+
+    // ~155 px por oitava (7 teclas brancas ≈ 22 px de largura de tecla).
+    return Math.max(3, Math.min(7, Math.floor(larguraTeclado / 155)));
+  }, [larguraTeclado]);
+
+  const startTeclado = useMemo(
+    () =>
+      octavesTeclado >= 7
+        ? 21
+        : alignWhite(Math.min(inicioTeclado, 108 - octavesTeclado * 12 + 1)),
+    [octavesTeclado, inicioTeclado],
+  );
   const [inicioTecladoTarget, setInicioTecladoTarget] = useState(() => inicioPeca);
   const [inicioTeclado, setInicioTeclado] = useState(() => inicioPeca);
 
@@ -608,7 +647,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
             onPress={handlePressMidi}
             height={300}
             elapsedMs={elapsedMs}
-            startMidi={inicioTeclado}
+            startMidi={startTeclado}
             octaves={octavesTeclado}
             windowSeconds={windowSeconds}
           />
@@ -633,15 +672,15 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
           <button
             type="button"
             onClick={() => moverTeclado(-1)}
-            disabled={inicioTecladoTarget <= 21}
+            disabled={octavesTeclado >= 7 || inicioTecladoTarget <= 21}
             aria-label="Janela de baixo (12 semitons)"
             className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 transition hover:bg-slate-800 disabled:opacity-30"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
-          <div className="min-w-0 flex-1">
+          <div ref={tecladoContainerRef} className="min-w-0 flex-1">
             <PianoKeyboard
-              startMidi={inicioTeclado}
+              startMidi={startTeclado}
               octaves={octavesTeclado}
               highlight={pending}
               pressed={pressedExibidos}
@@ -652,7 +691,10 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
           <button
             type="button"
             onClick={() => moverTeclado(1)}
-            disabled={inicioTecladoTarget >= 61}
+            disabled={
+              octavesTeclado >= 7 ||
+              inicioTecladoTarget >= 108 - octavesTeclado * 12 + 1
+            }
             aria-label="Janela de cima (12 semitons)"
             className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 transition hover:bg-slate-800 disabled:opacity-30"
           >

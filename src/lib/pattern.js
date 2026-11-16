@@ -265,6 +265,51 @@ export function totalSteps(pattern) {
 }
 
 /**
+ * Tempo, em segundos, da origem do passo dado (mesma regra de
+ * `stepTimeSeconds`, de um ângulo só).
+ */
+function timeOfStep(pattern, step, bpm) {
+  const stepsPerBeat = Number(pattern?.stepsPerBeat) || 4;
+  const secondsPerBeat = 60 / (Number(bpm) || 80);
+
+  return (effectiveStep(pattern, step) / stepsPerBeat) * secondsPerBeat;
+}
+
+/**
+ * O maior passo cuja origem está em ou antes de `seconds`.
+ *
+ * Inverte a relação de `timeOfStep` por busca binária, monotônica mesmo
+ * com swing (o swing só empurra passos para frente).
+ *
+ * @param {Object} pattern
+ * @param {number} bpm
+ * @param {number} seconds  Segundos desde o início do padrão.
+ * @returns {number} índice do passo (ou `totalSteps` se o padrão acabou).
+ */
+export function stepAtTime(pattern, bpm, seconds) {
+  const total = totalSteps(pattern);
+  const sec = Number(seconds);
+
+  if (!Number.isFinite(sec) || sec <= 0) return 0;
+  if (timeOfStep(pattern, total, bpm) <= sec) return total;
+
+  let lo = 0;
+  let hi = total;
+
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+
+    if (timeOfStep(pattern, mid, bpm) <= sec) {
+      lo = mid;
+    } else {
+      hi = mid - 1;
+    }
+  }
+
+  return lo;
+}
+
+/**
  * Confere se um objeto tem o formato mínimo de `Pattern`.
  *
  * Não olha as alturas: uma leitura rítmica pode não ter altura nenhuma.

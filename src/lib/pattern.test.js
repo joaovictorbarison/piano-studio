@@ -10,6 +10,7 @@ import {
   normalizePattern,
   patternCheckpoints,
   patternNotes,
+  stepAtTime,
   stepsPerBar,
   totalSteps,
 } from "./pattern.js";
@@ -154,4 +155,41 @@ test("patternNotes ordena sem quebrar quando há nota sem altura", () => {
   assert.equal(notas[0].step, 0);
   assert.equal(notas[1].step, 0);
   assert.equal(notas[2].step, 4);
+});
+
+
+const PADRAO_STEP_AT = {
+  id: "padrao-step-at",
+  title: "Padrão para stepAtTime",
+  level: "iniciante",
+  tonic: "C",
+  mode: "major",
+  timeSignature: "4/4",
+  bpm: 120,
+  stepsPerBeat: 4,
+  bars: 2,
+  voices: [{ hand: "right", notes: [{ step: 0, dur: 1, midi: 60 }] }],
+};
+
+test("stepAtTime: zero ou negativo devolve passo 0", () => {
+  assert.equal(stepAtTime(PADRAO_STEP_AT, 120, 0), 0);
+  assert.equal(stepAtTime(PADRAO_STEP_AT, 120, -1), 0);
+});
+
+test("stepAtTime: logo após o início, o passo é 0", () => {
+  assert.equal(stepAtTime(PADRAO_STEP_AT, 120, 0.1), 0);
+});
+
+test("stepAtTime: no fim do padrão devolve totalSteps", () => {
+  assert.equal(stepAtTime(PADRAO_STEP_AT, 120, 999), 32);
+});
+
+test("stepAtTime: metade do padrão (120 bpm, 2 compassos) → passo 16", () => {
+  // 2 compassos de 4/4 a 120 bpm = 4 s totais → metade = 2 s → passo 16.
+  assert.equal(stepAtTime(PADRAO_STEP_AT, 120, 2), 16);
+});
+
+test("stepAtTime: não trava em swing (genérico do swing 2/3)", () => {
+  const comSwing = { ...PADRAO_STEP_AT, swing: 2 / 3 };
+  assert.ok(Number.isFinite(stepAtTime(comSwing, 120, 1.5)));
 });

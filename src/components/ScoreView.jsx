@@ -48,8 +48,11 @@ const STROKE_COLOR = "#a1a1aa";
 /** Fonte Bravura servida localmente (offline-first, nunca CDN). */
 const BRAVURA_URL = "/fonts/bravura.woff2";
 
-/** Largura reservada para cada compasso no pentagrama rolável. */
-const LARGURA_POR_COMPASSO = 200;
+/** Largura reservada para cada compasso de uma página. */
+const LARGURA_POR_COMPASSO = 170;
+
+/** Compassos por página do pentagrama (2 cabem de 390px para cima). */
+export const BARS_PER_PAGE = 2;
 
 /** Altura do desenho (dois pentagramas + margens). */
 const ALTURA = 220;
@@ -61,7 +64,7 @@ function chaveParaVexflow(key) {
   return key.mode === "minor" ? `${tonic}m` : tonic;
 }
 
-export function ScoreView({ pattern, staff, highlight = [], highlightStep = null }) {
+export function ScoreView({ pattern, staff, highlight = [], highlightStep = null, pageStart = 1 }) {
   const container = useRef(null);
   const [fontReady, setFontReady] = useState(false);
 
@@ -95,12 +98,12 @@ export function ScoreView({ pattern, staff, highlight = [], highlightStep = null
     const elemento = container.current;
     if (!elemento) return undefined;
 
-    desenhar(elemento, pattern, staff, highlight, highlightStep);
+    desenhar(elemento, pattern, staff, highlight, highlightStep, pageStart);
 
     return () => {
       elemento.innerHTML = "";
     };
-  }, [fontReady, pattern, staff, highlight, highlightStep]);
+  }, [fontReady, pattern, staff, highlight, highlightStep, pageStart]);
 
   return (
     <div
@@ -161,6 +164,7 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
 
   const destaques = new Set(highlight);
   const entradas = []; // { hand, step, midi, tie, staveNote }
+  // As notas já chegam filtradas pela página (dentroDaPagina) via construirVoz.
 
   /**
    * Constrói uma voz (uma mão) e registra cada nota para ligaduras/cifras.
@@ -171,12 +175,14 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
    */
   function construirVoz(entradaStaff, clef) {
     const voz = new Voice({
-      numBeats: totalCompassos * bpmPorCompasso,
+      numBeats: pageBars * bpmPorCompasso,
       beatValue: 4,
     }).setStrict(false);
     const tickables = [];
 
     for (const nota of entradaStaff?.notes || []) {
+      if (!dentroDaPagina(nota.step)) continue;
+
       const { duration, ticks, dots } = durParaVexflow(nota.dur, stepsPerBeat);
       const chaves = nota.midi !== null ? [midiParaChave(nota.midi)] : [];
       const notaStave = new StaveNote({ keys: chaves, duration, clef, autoStem: true });
@@ -233,7 +239,7 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
   // --- Modificadores nas notas ANTES de formatar e desenhar ---
 
   // Cifres de acorde acima do pentagrama de cima (mão direita).
-  for (const cifra of staff?.chords || []) {
+  for (const cifra of (staff?.chords || []).filter((chord) => dentroDaPagina(chord.step))) {
     const entrada =
       entradas.find((e) => e.hand === "right" && e.step === cifra.step) ||
       entradas.find((e) => e.hand === "right" && e.step >= cifra.step) ||
@@ -247,7 +253,7 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
   }
 
   // Marcação "Swing" acima do primeiro compasso, quando o padrão tem swing.
-  if (patternSwings(pattern)) {
+  if (pageStart === 1 && patternSwings(pattern)) {
     const primeiraNota = entradas.find((e) => e.hand === "right") ?? entradas[0];
     if (primeiraNota) {
       const swing = new Annotation("Swing");
@@ -269,8 +275,8 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
   vozDireita.setContext(ctx).setStave(superior).draw();
   vozEsquerda.setContext(ctx).setStave(inferior).draw();
 
-  // Barras de compasso entre compassos (depois de formatar, para saber o x).
-  for (let compasso = 1; compasso < totalCompassos; compasso++) {
+  // Barras de compasso dentro da página (depois de formatar, para saber o x).
+  for (let compasso = pageStart + 1; compasso < pageStart + pageBars; compasso += 1) {
     const limite = compasso * stepsPorCompasso;
     const primeiraDoCompasso = entradas
       .filter((e) => e.step >= limite && e.step < limite + stepsPorCompasso)
@@ -286,10 +292,12 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
   for (const hand of ["left", "right"]) {
     const starts = entradas.filter((e) => e.hand === hand && e.tie === "start");
     const stops = entradas.filter((e) => e.hand === hand && e.tie === "stop");
-    for (let i = 0; i < Math.min(starts.length, stops.length); i++) {
+    const startsDaPagina = starts.filter((e) => dentroDaPagina(e.step));
+    const stopsDaPagina = stops.filter((e) => dentroDaPagina(e.step));
+    for (let i = 0; i < Math.min(startsDaPagina.length, stopsDaPagina.length); i++) {
       const ligadura = new StaveTie({
-        firstNote: starts[i].staveNote,
-        lastNote: stops[i].staveNote,
+        firstNote: startsDaPagina[i].staveNote,
+        lastNote: stopsDaPagina[i].staveNote,
         firstIndexes: [0],
         lastIndexes: [0],
       });

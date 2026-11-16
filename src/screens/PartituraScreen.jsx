@@ -21,11 +21,16 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Minus, Play, Plus, Square } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronLeft, ChevronRight, Minus, Play, Plus, Square } from "lucide-react";
 
 import { MAX_BPM, MIN_BPM, clampBpm } from "../lib/metronome.js";
 import { createPatternTransport } from "../lib/patternPlayer.js";
-import { patternCheckpoints, patternNotes } from "../lib/pattern.js";
+import {
+  patternCheckpoints,
+  patternNotes,
+  stepAtTime,
+  stepsPerBar,
+} from "../lib/pattern.js";
 import {
   patternToEvents,
   patternToFalling,
@@ -37,7 +42,7 @@ import { soundingNow } from "../lib/soundingNow.js";
 import { FallingNotes } from "../components/FallingNotes.jsx";
 import { PatternGrid } from "../components/PatternGrid.jsx";
 import { PianoKeyboard } from "../components/PianoKeyboard.jsx";
-import { ScoreView } from "../components/ScoreView.jsx";
+import { ScoreView, BARS_PER_PAGE } from "../components/ScoreView.jsx";
 import { Badge, Button, Card, PageHeader } from "../components/ui.jsx";
 
 /** O timer do transporte: um `tick` a cada 25 ms (40 vezes por segundo). */
@@ -171,12 +176,70 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     [pressed, soando],
   );
   const grid = useMemo(() => patternToGrid(patternEfetivo), [patternEfetivo]);
-  const { startMidi, octaves } = tecladoDoPattern(pattern);
+  const tecladoDoPatternMemo = useMemo(() => tecladoDoPattern(pattern), [pattern]);
+  const { startMidi: inicioPeca } = tecladoDoPatternMemo;
+
+  // A janela do teclado: 4 oitavas, as mais graves por padrão. O aluno
+  // pode levar a janela para qualquer parte do teclado com os botões —
+  // a decisão do aluno prevalece sobre a automática (que é o modo inicial).
+  const [octavesTeclado] = useState(4);
+  const [inicioTeclado, setInicioTeclado] = useState(() => inicioPeca);
+  const [modoTeclado, setModoTeclado] = useState("auto");
 
   const totalCheckpoints = checkpoints.length;
   const concluidos = Math.min(Math.max(estado?.checkpointIndex ?? 0, 0), totalCheckpoints);
   const concluidosLista = checkpoints.slice(0, concluidos);
   const pending = estado?.pending ?? [];
+
+  // Teclado em modo automático: a janela segue a altura média do
+  // checkpoint que o aluno precisa tocar. Ao clicar em ‹/›, o modo passa a
+  // manual — a escolha do aluno prevalece, e o automático sai de cena.
+  const WHITE_PITCHES = [0, 2, 4, 5, 7, 9, 11];
+
+  function alignWhite(midi) {
+    let m = midi;
+
+    while (m > 21 && !WHITE_PITCHES.includes(((m % 12) + 12) % 12)) {
+      m -= 1;
+    }
+
+    return Math.max(21, m);
+  }
+
+  const alvoAuto = useMemo(() => {
+    if (pending.length === 0) return null;
+
+    return Math.floor(pending.reduce((a, b) => a + b, 0) / pending.length);
+  }, [pending]);
+
+  useEffect(() => {
+    if (modoTeclado !== "auto" || alvoAuto === null) return;
+
+    setInicioTeclado((start) => {
+      if (alvoAuto >= start && alvoAuto < start + 48) return start;
+
+      const sugerido = alignWhite(alvoAuto - 24);
+
+      return Math.max(21, Math.min(61, sugerido));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- alignWhite é estável
+  }, [alvoAuto, modoTeclado]);
+
+  /** Desloca a janela do teclado 12 semitons para um lado (modo manual). */
+  const moverTeclado = useCallback((delta) => {
+    setModoTeclado("manual");
+    setInicioTeclado((start) => {
+      const alvo = alignWhite(start + delta * 12);
+
+      return Math.max(21, Math.min(61, alvo));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- alignWhite é estável
+  }, []);
+
+  /** Volta o teclado para o modo automático (segue o checkpoint). */
+  const voltarAoTecladoAuto = useCallback(() => {
+    setModoTeclado("auto");
+  }, []);
 
   // O passo do checkpoint pendente: só notas nesse passo (e com altura
   // pendente) são realçadas — não todas as futuras com a mesma altura.
@@ -186,6 +249,48 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
         ? (checkpoints[estado.checkpointIndex]?.step ?? null)
         : null,
     [estado, checkpoints],
+  );
+
+  // Página do pentagrama: 1-based, 2 compassos por página.
+  // O manual vence enquanto o aluno não clicar; a música avança → a página
+  // resolve sozinha.
+  const stepsPorCompasso = patternEfetivo
+    ? stepsPerBar(patternEfetivo)
+    : 1;
+  const passoAtual = useMemo(
+    () => stepAtTime(patternEfetivo, bpm, elapsedMs / 1000),
+    [patternEfetivo, bpm, elapsedMs],
+  );
+  const totalCompassos = Math.max(Number(patternEfetivo?.bars) || 1, 1);
+  const compassoAtual = Math.min(
+    Math.floor(passoAtual / stepsPorCompasso) + 1,
+    totalCompassos,
+  );
+  const paginaAutoInicio =
+    Math.floor((compassoAtual - 1) / BARS_PER_PAGE) * BARS_PER_PAGE + 1;
+  const [paginaManual, setPaginaManual] = useState(null);
+
+  useEffect(() => {
+    setPaginaManual(null);
+  }, [paginaAutoInicio, patternEfetivo]);
+
+  const paginaAtual = paginaManual ?? paginaAutoInicio;
+  const paginaFim = Math.min(
+    paginaAtual + BARS_PER_PAGE - 1,
+    totalCompassos,
+  );
+
+  const irParaPagina = useCallback(
+    (delta) => {
+      setPaginaManual((atual) => {
+        const base = atual ?? paginaAutoInicio;
+        const total = Math.ceil(totalCompassos / BARS_PER_PAGE);
+        const indice = Math.round((base - 1) / BARS_PER_PAGE) + delta;
+
+        return Math.max(0, Math.min(total - 1, indice)) * BARS_PER_PAGE + 1;
+      });
+    },
+    [paginaAutoInicio, totalCompassos],
   );
 
   /**
@@ -524,7 +629,48 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
 
       <Card className="min-h-[420px] flex flex-col gap-4">
         {tab === "pentagrama" && (
-          <ScoreView pattern={patternEfetivo} staff={staff} highlight={pending} highlightStep={pendingStep} />
+          <div className="flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                Compasso{" "}
+                <kbd className="rounded border border-slate-700 px-1 font-mono text-slate-300">
+                  {paginaAtual}
+                </kbd>
+                {"–"}
+                <kbd className="rounded border border-slate-700 px-1 font-mono text-slate-300">
+                  {paginaFim}
+                </kbd>
+                {" "}de {totalCompassos}
+              </span>
+              <div className="flex gap-1">
+                <button
+                  type="button"
+                  onClick={() => irParaPagina(-1)}
+                  disabled={paginaAtual <= 1}
+                  aria-label="Página anterior"
+                  className="grid h-8 w-8 place-items-center rounded-lg border border-slate-800 bg-slate-900 text-slate-300 transition hover:bg-slate-800 disabled:opacity-30"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => irParaPagina(1)}
+                  disabled={paginaFim >= totalCompassos}
+                  aria-label="Próxima página"
+                  className="grid h-8 w-8 place-items-center rounded-lg border border-slate-800 bg-slate-900 text-slate-300 transition hover:bg-slate-800 disabled:opacity-30"
+                >
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            <ScoreView
+              pattern={patternEfetivo}
+              staff={staff}
+              highlight={pending}
+              highlightStep={pendingStep}
+              pageStart={paginaAtual}
+            />
+          </div>
         )}
         {tab === "caindo" && (
           <FallingNotes
@@ -536,8 +682,8 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
             onPress={handlePressMidi}
             height={300}
             elapsedMs={elapsedMs}
-            startMidi={startMidi}
-            octaves={octaves}
+            startMidi={inicioTeclado}
+            octaves={octavesTeclado}
             windowSeconds={windowSeconds}
           />
         )}
@@ -554,15 +700,56 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
         {/* O teclado virtual é o instrumento do aluno. As alturas do
             checkpoint pendente ficam acesas (anel âmbar) para ele saber o
             que tocar a seguir. `pressedExibidos` acende as teclas que ele
-            segura e as que estão soando do padrão. */}
-        <PianoKeyboard
-          startMidi={startMidi}
-          octaves={octaves}
-          highlight={pending}
-          pressed={pressedExibidos}
-          onPress={handleKeyboardPress}
-          onRelease={handleKeyboardRelease}
-        />
+            segura e as que estão soando do padrão. Os botões ‹ › mudam a
+            janela de 4 oitavas em qualquer direção — a escolha do aluno
+            prevalece; em modo automático, a janela segue o checkpoint. */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => moverTeclado(-1)}
+            disabled={inicioTeclado <= 21}
+            aria-label="Janela de baixo (12 semitons)"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 transition hover:bg-slate-800 disabled:opacity-30"
+          >
+            <ChevronLeft className="h-5 w-5" />
+          </button>
+          {modoTeclado === "auto" ? (
+            <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-300">
+              Auto
+            </span>
+          ) : null}
+          <div className="min-w-0 flex-1">
+            <PianoKeyboard
+              startMidi={inicioTeclado}
+              octaves={octavesTeclado}
+              highlight={pending}
+              pressed={pressedExibidos}
+              onPress={handleKeyboardPress}
+              onRelease={handleKeyboardRelease}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => moverTeclado(1)}
+            disabled={inicioTeclado >= 61}
+            aria-label="Janela de cima (12 semitons)"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 transition hover:bg-slate-800 disabled:opacity-30"
+          >
+            <ChevronRight className="h-5 w-5" />
+          </button>
+        </div>
+
+        {modoTeclado === "manual" ? (
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={voltarAoTecladoAuto}
+              className="rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-[11px] font-semibold text-sky-300 transition hover:bg-sky-500/20"
+            >
+              Seguir as notas automaticamente
+            </button>
+          </div>
+        ) : null}
       </Card>
 
       <footer className="mt-4 flex flex-col gap-3">

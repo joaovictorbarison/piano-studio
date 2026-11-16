@@ -18,6 +18,7 @@ import {
 import { LEVELS, PIECE_SOURCES, PIECE_STAGES } from "../domain.js";
 import { filterRepertoire } from "../lib/repertoire.js";
 import { classNames } from "../lib/classNames.js";
+import { getPattern } from "../data/patterns/index.js";
 
 const LEVEL_LABELS = Object.fromEntries(
   LEVELS.map((level) => [level.id, level.label]),
@@ -297,6 +298,11 @@ export function RepertoireScreen({
                         <Badge tone={SOURCE_TONES[piece.source] ?? "slate"}>
                           {SOURCE_LABELS[piece.source] ?? piece.source}
                         </Badge>
+                        {piece.patternId && getPattern(piece.patternId) ? (
+                          <Badge tone="green">Partitura tocável</Badge>
+                        ) : (
+                          <Badge tone="slate">Sem partitura tocável</Badge>
+                        )}
                       </div>
                     </div>
 

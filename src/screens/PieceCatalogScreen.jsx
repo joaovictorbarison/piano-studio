@@ -19,6 +19,7 @@ import {
   PIECE_GENRES,
   filterPieces,
 } from "../data/pieceCatalog.js";
+import { getPattern } from "../data/patterns/index.js";
 import { LEVELS, PIECE_SOURCES } from "../domain.js";
 
 const LEVEL_LABELS = Object.fromEntries(
@@ -166,6 +167,11 @@ export function PieceCatalogScreen({ pieces, onAddPiece, onBack, onOpenPattern }
                       <Badge tone={SOURCE_TONES[piece.source] ?? "slate"}>
                         {SOURCE_LABELS[piece.source] ?? piece.source}
                       </Badge>
+                      {piece.patternId && getPattern(piece.patternId) ? (
+                        <Badge tone="green">Partitura tocável</Badge>
+                      ) : (
+                        <Badge tone="slate">Sem partitura tocável</Badge>
+                      )}
                     </div>
                     <p className="mt-2 text-xs leading-relaxed text-slate-400">
                       {piece.description}

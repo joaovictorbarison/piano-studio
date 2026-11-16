@@ -10,6 +10,7 @@ import { ArrowLeft, ChevronRight, Search } from "lucide-react";
 
 import { Badge, Button, Card, PageHeader } from "../components/ui.jsx";
 import { LEVADA_CATALOG, LEVADA_STYLES, filterLevadas } from "../data/levadaCatalog.js";
+import { getPattern } from "../data/patterns/index.js";
 import { LEVELS } from "../domain.js";
 
 const LEVEL_LABELS = Object.fromEntries(
@@ -154,6 +155,11 @@ export function LevadasScreen({ onOpenLevada, onBack }) {
                     <Badge>
                       {levada.bpmMin}–{levada.bpmMax} BPM
                     </Badge>
+                    {levada.patternId && getPattern(levada.patternId) ? (
+                      <Badge tone="green">Partitura tocável</Badge>
+                    ) : (
+                      <Badge tone="slate">Sem partitura tocável</Badge>
+                    )}
                   </div>
                   <p className="mt-2 text-xs leading-relaxed text-slate-400">
                     {levada.description}

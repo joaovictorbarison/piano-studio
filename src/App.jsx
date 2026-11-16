@@ -1543,6 +1543,7 @@ function PatternListScreen({ onOpenPattern, onBack }) {
                           )}
                           <Badge>{pattern.timeSignature}</Badge>
                           <Badge>{pattern.bpm} BPM</Badge>
+                          <Badge tone="green">Partitura tocável</Badge>
                         </div>
 
                         <p className="mt-2 text-xs leading-relaxed text-slate-400">

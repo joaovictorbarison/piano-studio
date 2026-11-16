@@ -128,24 +128,25 @@ export function FallingNotes({
       className="relative overflow-hidden rounded-xl border border-slate-800 bg-slate-950"
       style={{ height }}
     >
-      {/* Linhas de compasso: 1px, atrás das barras. */}
-      {Array.from({ length: pattern.bars }, (_, indice) => indice + 1)
-        .map((bar) => {
+      {/* Linhas de compasso: 1px, atrás das barras. O recorte do
+          container cuida de quem está fora; algumas poucas linhas a mais
+          fora da vista são baratas. */}
+      {Array.from({ length: pattern.bars }, (_, indice) => indice + 1).map(
+        (bar) => {
           const inicioMs =
             stepTimeSeconds(pattern, bar * stepsPerBar(pattern), bpm) * 1000;
           const distanciaPx = (inicioMs - decorrido) * pxPorMs;
 
-          return { bar, distanciaPx };
-        })
-        .filter(({ distanciaPx }) => distanciaPx > -20 && distanciaPx < height)
-        .map(({ bar, distanciaPx }) => (
-          <div
-            key={bar}
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 z-0 h-px bg-slate-800"
-            style={{ bottom: `${abaixoDoAtaque + distanciaPx}px` }}
-          />
-        ))}
+          return (
+            <div
+              key={bar}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 z-0 h-px bg-slate-800"
+              style={{ bottom: `${abaixoDoAtaque + distanciaPx}px` }}
+            />
+          );
+        },
+      )}
 
       {notes.map((note, index) => {
         const lane = lanePorMidi.get(note.midi);
@@ -180,10 +181,13 @@ export function FallingNotes({
               onPress?.(note.midi);
             }}
             className={classNames(
-              "absolute z-[1] overflow-hidden rounded-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white",
+              "absolute overflow-hidden rounded-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white",
               HAND_CLASSES[note.hand] ?? "bg-slate-500",
-              lane.preta && "z-[2]",
-              isPending && "outline outline-2 outline-white z-[3]",
+              isPending
+                ? "z-[3] outline outline-2 outline-white"
+                : lane.preta
+                  ? "z-[2]"
+                  : "z-[1]",
             )}
             style={{
               left: lane.left,

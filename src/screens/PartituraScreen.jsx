@@ -136,9 +136,15 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   const staff = useMemo(() => patternToStaff(pattern), [pattern]);
   const notasCaindo = useMemo(() => patternToFalling(pattern, bpm), [pattern, bpm]);
   const eventos = useMemo(() => patternToEvents(pattern, bpm), [pattern, bpm]);
+  // Teclado acende sozinho: quem toca (o aluno ou o padrão durante a
+  // execução) aparece aceso. Parado/concluído/pré-início não acende nada
+  // sozinho — união sem duplicar com o tocado pelo aluno.
+  const soandoAtivo =
+    estado?.status === "running" || estado?.status === "paused";
+
   const soando = useMemo(
-    () => soundingNow(eventos, elapsedMs / 1000),
-    [eventos, elapsedMs],
+    () => (soandoAtivo ? soundingNow(eventos, elapsedMs / 1000) : []),
+    [eventos, elapsedMs, soandoAtivo],
   );
 
   // Teclado acende sozinho: quem toca (o aluno ou o padrão durante a
@@ -377,6 +383,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
         </div>
 
         <div
+          role="group"
           className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
           aria-label="Andamento"
         >
@@ -415,6 +422,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
         />
 
         <div
+          role="group"
           className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
           aria-label="Zoom na leitura (segundos)"
         >

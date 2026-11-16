@@ -128,14 +128,31 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   const [estado, setEstado] = useState(null);
   /** Tempo decorrido do transporte, lido continuamente pelo relógio de áudio. */
   const [elapsedMs, setElapsedMs] = useState(0);
+  /** Qual mão está ativa (filtro de vozes no padrão inteiro). */
+  const [mao, setMao] = useState("ambas"); // "ambas" | "direita" | "esquerda"
+
+  const patternEfetivo = useMemo(() => {
+    if (mao === "ambas") return pattern;
+
+    const maoFiltro = mao === "direita" ? "right" : "left";
+
+    return {
+      ...pattern,
+      voices: pattern.voices.filter((voz) => voz.hand === maoFiltro),
+    };
+  }, [pattern, mao]);
+
+  const hasBothHands =
+    pattern.voices.some((voz) => voz.hand === "left") &&
+    pattern.voices.some((voz) => voz.hand === "right");
   /** Alturas que o aluno está segurando no teclado (visual de tecla pressionada). */
   const [pressed, setPressed] = useState([]);
   const [windowSeconds, setWindowSeconds] = useState(4);
 
-  const checkpoints = useMemo(() => patternCheckpoints(pattern), [pattern]);
-  const staff = useMemo(() => patternToStaff(pattern), [pattern]);
-  const notasCaindo = useMemo(() => patternToFalling(pattern, bpm), [pattern, bpm]);
-  const eventos = useMemo(() => patternToEvents(pattern, bpm), [pattern, bpm]);
+  const checkpoints = useMemo(() => patternCheckpoints(patternEfetivo), [patternEfetivo]);
+  const staff = useMemo(() => patternToStaff(patternEfetivo), [patternEfetivo]);
+  const notasCaindo = useMemo(() => patternToFalling(patternEfetivo, bpm), [patternEfetivo, bpm]);
+  const eventos = useMemo(() => patternToEvents(patternEfetivo, bpm), [patternEfetivo, bpm]);
   // Teclado acende sozinho: quem toca (o aluno ou o padrão durante a
   // execução) aparece aceso. Parado/concluído/pré-início não acende nada
   // sozinho — união sem duplicar com o tocado pelo aluno.
@@ -153,7 +170,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     () => [...new Set([...pressed, ...soando])],
     [pressed, soando],
   );
-  const grid = useMemo(() => patternToGrid(pattern), [pattern]);
+  const grid = useMemo(() => patternToGrid(patternEfetivo), [patternEfetivo]);
   const { startMidi, octaves } = tecladoDoPattern(pattern);
 
   const totalCheckpoints = checkpoints.length;
@@ -267,7 +284,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
    */
   useEffect(() => {
     const transporte = createPatternTransport({
-      pattern,
+      pattern: patternEfetivo,
       bpm: bpmInicialRef.current,
       mode,
       onState: (estadoTransporte) => {
@@ -278,6 +295,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
 
     transportRef.current = transporte;
     segundosRef.current = 0;
+    setEstado(null);
 
     const timer = setInterval(() => {
       const transporteAtual = transportRef.current;
@@ -295,7 +313,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
       transportRef.current?.dispose();
       transportRef.current = null;
     };
-  }, [pattern, mode]);
+  }, [patternEfetivo, mode]);
 
   /**
    * BPM muda sem recriar o transporte: o `setBpm` dele re-ancora o relógio
@@ -392,6 +410,33 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
           </Button>
         </div>
 
+        {hasBothHands ? (
+          <div
+            role="group"
+            aria-label="Mãos"
+            className="flex gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
+          >
+            <Button
+              variant={mao === "ambas" ? "primary" : "ghost"}
+              onClick={() => setMao("ambas")}
+            >
+              Ambas
+            </Button>
+            <Button
+              variant={mao === "direita" ? "primary" : "ghost"}
+              onClick={() => setMao("direita")}
+            >
+              Só direita
+            </Button>
+            <Button
+              variant={mao === "esquerda" ? "primary" : "ghost"}
+              onClick={() => setMao("esquerda")}
+            >
+              Só esquerda
+            </Button>
+          </div>
+        ) : null}
+
         <div
           role="group"
           className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
@@ -476,11 +521,11 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
 
       <Card className="min-h-[420px] flex flex-col gap-4">
         {tab === "pentagrama" && (
-          <ScoreView pattern={pattern} staff={staff} highlight={pending} highlightStep={pendingStep} />
+          <ScoreView pattern={patternEfetivo} staff={staff} highlight={pending} highlightStep={pendingStep} />
         )}
         {tab === "caindo" && (
           <FallingNotes
-            pattern={pattern}
+            pattern={patternEfetivo}
             bpm={bpm}
             notes={notasCaindo}
             highlight={pending}
@@ -495,7 +540,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
         )}
         {tab === "grade" && (
           <PatternGrid
-            pattern={pattern}
+            pattern={patternEfetivo}
             grid={grid}
             highlight={pending}
             highlightStep={pendingStep}

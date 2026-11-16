@@ -8,6 +8,7 @@ import {
   filterPieces,
   getCatalogPiece,
 } from "./pieceCatalog.js";
+import { getPattern } from "./patterns/index.js";
 
 /**
  * Entradas de trilha só para teste: o catálogo ainda não tem peças da
@@ -61,9 +62,9 @@ function withTrailFixtures(run) {
   }
 }
 
-test("catálogo inicial tem 10 peças com ids únicos", () => {
-  assert.equal(PIECE_CATALOG.length, 10);
-  assert.equal(new Set(PIECE_CATALOG.map((p) => p.id)).size, 10);
+test("catálogo inicial tem 16 peças com ids únicos", () => {
+  assert.equal(PIECE_CATALOG.length, 16);
+  assert.equal(new Set(PIECE_CATALOG.map((p) => p.id)).size, 16);
 });
 
 test("todos os gêneros do catálogo estão na lista de filtros", () => {
@@ -108,9 +109,16 @@ test("filterPieces com collection devolve só a trilha em ordem crescente de tra
     assert.deepEqual(
       result.map((piece) => piece.id),
       [
+        "ciranda-cirandinha",
         "trilha-fixture-01",
+        "atirei-o-pau-no-gato",
         "trilha-fixture-02",
+        "hino-nacional",
         "trilha-fixture-03",
+        "garota-de-ipanema",
+        "carinhoso",
+        "choros-no-1",
+        "marina",
         "trilha-fixture-sem-ordem",
       ],
     );
@@ -146,6 +154,65 @@ test("filterPieces com collection deixa entradas sem trailOrder por último, com
       );
     }
   });
+});
+
+test("peças public-domain da coleção brasil-de-raiz resolvem patternId, license e externalUrl", () => {
+  const embutidas = PIECE_CATALOG.filter(
+    (p) => p.collection === "brasil-de-raiz" && p.source === "public-domain",
+  );
+
+  assert.equal(embutidas.length, 3);
+  for (const piece of embutidas) {
+    assert.ok(
+      piece.patternId,
+      `${piece.id} deveria ter patternId`,
+    );
+    assert.ok(
+      getPattern(piece.patternId),
+      `${piece.id} aponta para patternId inexistente: ${piece.patternId}`,
+    );
+    assert.ok(piece.license.length > 0, `${piece.id} deveria ter license`);
+    assert.ok(
+      piece.externalUrl.length > 0,
+      `${piece.id} deveria ter externalUrl`,
+    );
+  }
+});
+
+test("filterPieces com collection brasil-de-raiz devolve a trilha em [1..3, 91..94]", () => {
+  const result = filterPieces({ collection: "brasil-de-raiz" });
+
+  assert.deepEqual(
+    result.map((piece) => piece.trailOrder),
+    [1, 2, 3, 91, 92, 93, 94],
+  );
+  assert.deepEqual(
+    result.map((piece) => piece.id),
+    [
+      "ciranda-cirandinha",
+      "atirei-o-pau-no-gato",
+      "hino-nacional",
+      "garota-de-ipanema",
+      "carinhoso",
+      "choros-no-1",
+      "marina",
+    ],
+  );
+});
+
+test("nenhum link da coleção brasil-de-raiz tem patternId", () => {
+  const links = PIECE_CATALOG.filter(
+    (p) => p.collection === "brasil-de-raiz" && p.source === "link",
+  );
+
+  assert.equal(links.length, 4);
+  for (const piece of links) {
+    assert.equal(
+      piece.patternId,
+      undefined,
+      `${piece.id} é link e não deveria ter patternId`,
+    );
+  }
 });
 
 test("filterPieces combina gênero, nível e tom", () => {

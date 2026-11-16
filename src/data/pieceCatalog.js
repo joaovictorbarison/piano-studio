@@ -47,6 +47,7 @@ export const PIECE_GENRES = [
  *   description: string,
  *   collection?: string,
  *   trailOrder?: number,
+ *   patternId?: string,
  * }>}
  */
 export const PIECE_CATALOG = [
@@ -199,10 +200,12 @@ export const PIECE_CATALOG = [
     source: "link",
     externalUrl: "https://www.jobim.org/",
     externalLabel: "Instituto Antônio Carlos Jobim",
-    license: "Uso pessoal (link)",
+    license: "Uso pessoal (link); obra protegida (Jobim †1994; Vinicius †1980)",
     notation: "",
     description:
       "Bossa nova com harmonia rica. Trabalhe a mão esquerda em padrão de baixo e acorde.",
+    collection: "brasil-de-raiz",
+    trailOrder: 91,
   },
   {
     id: "brilha-brilha",
@@ -220,6 +223,130 @@ export const PIECE_CATALOG = [
     notation: "Dó Dó Sol Sol Lá Lá Sol | Fá Fá Mi Mi Ré Ré Dó",
     description:
       "Melodia infantil em Dó maior para as primeiras leituras e mãos juntas.",
+  },
+  {
+    id: "ciranda-cirandinha",
+    title: "Ciranda Cirandinha",
+    composer: "Tradicional",
+    genre: "Brasil",
+    level: "iniciante",
+    key: "Dó maior",
+    bpm: 100,
+    timeSignature: "2/4",
+    source: "public-domain",
+    externalUrl: "https://pt.wikisource.org/wiki/Ciranda_cirandinha",
+    externalLabel: "Wikisource — só a letra; melodia de tradição oral",
+    license: "Domínio público (tradicional)",
+    notation: "",
+    description:
+      "Cantiga de roda tradicional brasileira, de melodia transmitida oralmente, sem autor conhecido. Arranjo próprio em Dó maior.",
+    collection: "brasil-de-raiz",
+    trailOrder: 1,
+    patternId: "pat-brasil-ciranda",
+  },
+  {
+    id: "atirei-o-pau-no-gato",
+    title: "Atirei o pau no gato",
+    composer: "Tradicional",
+    genre: "Brasil",
+    level: "iniciante",
+    key: "Dó maior",
+    bpm: 104,
+    timeSignature: "2/4",
+    source: "public-domain",
+    externalUrl: "https://pt.wikisource.org/wiki/Atirei_o_pau_no_gato",
+    externalLabel: "Wikisource — só a letra; melodia de tradição oral",
+    license: "Domínio público (tradicional)",
+    notation: "",
+    description:
+      "Cantiga de roda tradicional brasileira, de melodia oral sem autor conhecido; as fontes divergem na frase central e seguimos a variante mais curta. Arranjo próprio em Dó maior.",
+    collection: "brasil-de-raiz",
+    trailOrder: 2,
+    patternId: "pat-brasil-atirei-pau-no-gato",
+  },
+  {
+    id: "hino-nacional",
+    title: "Hino Nacional Brasileiro",
+    composer: "Francisco Manuel da Silva",
+    genre: "Brasil",
+    level: "iniciante",
+    key: "Fá maior",
+    bpm: 88,
+    timeSignature: "4/4",
+    source: "public-domain",
+    externalUrl:
+      "https://musicabrasilis.org.br/pt-br/partituras/francisco-manuel-da-silva-hino-nacional-0/",
+    externalLabel: "Musica Brasilis — partitura do Hino",
+    license:
+      "Domínio público — Brasil (vida+70) — Silva †1865, Duque-Estrada †1927, arr. Nepomuceno †1920 — melodia embutida, letra não embutida",
+    notation: "",
+    description:
+      "Música de Francisco Manuel da Silva (†1865); a letra de Duque-Estrada (†1927) não entra no app. Arranjo vocal oficial de Alberto Nepomuceno (†1920), melodia em Fá maior.",
+    collection: "brasil-de-raiz",
+    trailOrder: 3,
+    patternId: "pat-brasil-hino-nacional",
+  },
+  {
+    id: "carinhoso",
+    title: "Carinhoso",
+    composer: "Pixinguinha / João de Barro",
+    genre: "Brasil",
+    level: "intermediario",
+    key: "Dó maior",
+    bpm: 120,
+    timeSignature: "2/4",
+    source: "link",
+    externalUrl: "https://musicabrasilis.org.br/pt-br/partituras/pixinguinha-carinhoso/",
+    externalLabel: "Musica Brasilis — Carinhoso",
+    license:
+      "Uso pessoal (link); obra protegida no Brasil até 2037/2044 (João de Barro †1966; Pixinguinha †1973)",
+    notation: "",
+    description:
+      "Para ouvir: o choro de Pixinguinha com letra de João de Barro, um dos maiores clássicos do choro carioca.",
+    collection: "brasil-de-raiz",
+    trailOrder: 92,
+  },
+  {
+    id: "choros-no-1",
+    title: "Chôros nº 1",
+    composer: "Heitor Villa-Lobos",
+    genre: "Brasil",
+    level: "intermediario",
+    key: "Dó maior",
+    bpm: 132,
+    timeSignature: "2/4",
+    source: "link",
+    externalUrl:
+      "https://imslp.org/wiki/Chôros_No.1,_W161_(Villa-Lobos,_Heitor)",
+    externalLabel: "IMSLP — Chôros nº 1",
+    license:
+      "Uso pessoal (link); obra protegida no Brasil até 2030 (Villa-Lobos †1959)",
+    notation: "",
+    description:
+      "Para ouvir: o primeiro dos Chôros de Villa-Lobos, para violão solo — obra protegida no Brasil até 2030.",
+    collection: "brasil-de-raiz",
+    trailOrder: 93,
+  },
+  {
+    id: "marina",
+    title: "Marina",
+    composer: "Dorival Caymmi",
+    genre: "Brasil",
+    level: "iniciante",
+    key: "Dó maior",
+    bpm: 96,
+    timeSignature: "2/4",
+    source: "link",
+    externalUrl:
+      "https://musicabrasilis.org.br/pt-br/partituras/dorival-caymmi-marina/",
+    externalLabel: "Musica Brasilis — Marina",
+    license:
+      "Uso pessoal (link); obra protegida (Caymmi †2008); nunca notação embutida",
+    notation: "",
+    description:
+      "Para ouvir: o samba-canção de Caymmi de 1947 sobre a baiana Marina, um clássico da música brasileira.",
+    collection: "brasil-de-raiz",
+    trailOrder: 94,
   },
 ];
 

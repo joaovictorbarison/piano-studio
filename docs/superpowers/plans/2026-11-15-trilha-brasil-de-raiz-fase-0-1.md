@@ -5,7 +5,8 @@
 > tarefa a tarefa. Passos usam `- [ ]` para rastrear.
 
 **Goal:** Entregar a trilha "Brasil de Raiz" navegável no Catálogo do
-Repertório — 5 peças brasileiras de domínio público como `Pattern`s
+Repertório — as peças da trilha Brasil de Raiz como `Pattern`s
+(na prática 3 embutidas na Fase 1; Lua Branca e Atraente reservadas à Fase 2)
 tocáveis (partitura no app + notas caindo), mais as referências MPB
 protegidas como links — começando pela verificação de licença (Fase 0).
 
@@ -81,7 +82,7 @@ no relatório da Fase 0 — nunca a tabela preliminar do spec.
 
 ### Task 1: Fase 0 — Verificação de licença (sem código)
 
-**Objetivo:** fixar a lista final de 5 peças do Módulo A (e confirmar o
+**Objetivo:** fixar a lista final do Módulo A (e confirmar o
 resto do spec) com PD ou CC BY-SA registrados.
 
 **Arquivos:**
@@ -114,7 +115,7 @@ resto do spec) com PD ou CC BY-SA registrados.
       `git commit -m "docs: verificação de licença da trilha Brasil de Raiz"`
 
 **Portão:** nenhuma Task 3/4 começa antes deste relatório existir e a
-lista de 5 peças estar travada.
+lista de peças estar travada.
 
 ---
 
@@ -161,7 +162,7 @@ filterPieces({ query?, genre?, level?, key?, collection? })
 
 ---
 
-### Task 3: `src/data/patterns/brasil.js` — os 5 lead sheets do Módulo A
+### Task 3: `src/data/patterns/brasil.js` — os lead sheets do Módulo A (3 na Fase 1)
 
 **Arquivos:**
 - Criar: `src/data/patterns/brasil.js`
@@ -222,12 +223,13 @@ Exemplo de referência (Ciranda Cirandinha, 2/4, D menor-anacruse adaptada):
 - [ ] **Passo 2:** rodar `node --test src/data/brasilPatterns.test.js` —
       falha (módulo não existe).
 - [ ] **Passo 3 (GREEN):** escrever `src/data/patterns/brasil.js` com as
-      5 peças da lista final da Fase 0 (Ciranda Cirandinha, Atirei o
+      3 peças (decisão do dono: só estas entram na Fase 1 — Lua Branca e
+      Atraente foram adiadas para a Fase 2): (Ciranda Cirandinha, Atirei o
       pau no gato, Hino Nacional, Lua Branca, Atraente — ou as
       substitutas aprovadas). Conferência nota a nota com a edição ao
       lado; registrar no relatório de verificação o resultado.
 - [ ] **Passo 4:** mesclar em `src/data/patterns/index.js`;
-      `patterns/patterns.test.js`: família `brasil` existe e tem ≥ 5
+      `patterns/patterns.test.js`: família `brasil` existe e tem ≥ 3
       padrões; ids únicos.
 - [ ] **Passo 5:** `node --test` inteiro passa; commit:
       `git commit -m "feat: lead sheets do Módulo A da trilha Brasil de Raiz"`

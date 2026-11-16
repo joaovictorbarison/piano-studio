@@ -34,7 +34,7 @@ test("o piloto tem uma levada e uma escala", () => {
 // bloqueadas na captura (edição-fonte em imagem/pdf não legível nesta
 // sessão e downloads falharam); ver a decisão registrada no plano
 // (docs/superpowers/plans/2026-11-15-trilha-brasil-de-raiz-fase-0-1.md,
-// seção Task 3). Quando entrarem, subir a asserção para >= 5.
+// seção Task 4). Quando entrarem, subir a asserção para >= 5.
 test("a família brasil existe e tem ao menos 3 padrões", () => {
   const brasil = PATTERN_CATALOG.filter((p) => p.tags.includes("brasil"));
   assert.ok(brasil.length >= 3, `família brasil com só ${brasil.length} peças`);

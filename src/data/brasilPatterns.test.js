@@ -16,7 +16,7 @@ import {
 
 /**
  * Abertura de cada peça, conferida com a edição-fonte (Fase 0):
- * - Ciranda Cirandinha: Dó4 (linha transposta −2 da fonte em Ré maior);
+ * - Ciranda Cirandinha: Dó4 (forma intervalar 1-5-5-7-7-1′, variante corrente);
  * - Atirei o pau no gato: Sol4 (fonte em Dó maior, registro Sol4–Dó5);
  * - Hino Nacional Brasileiro: Dó4 (fanfarra inicial, Fá maior).
  * Lua Branca e Atraente NÃO estão aqui: bloqueadas na captura (ver

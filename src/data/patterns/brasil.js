@@ -13,8 +13,9 @@
  * - nenhuma letra embutida em nenhuma peça (spec da trilha);
  * - nenhuma harmonização de terceiro (Octaviano em Lua Branca nunca);
  * - cifras são próprias (arranjo nosso), símbolos curtos por passo;
- * - melodias conferidas nota a nota contra a Fase 0, com as MIDIs mapeadas
- *   por ferramenta (python3), nunca de mão.
+ * - melodias conferidas contra a fonte quando ela existia (Hino: cifra
+ *   melódica confrontada; Ciranda/Atirei: variantes correntes anotadas
+ *   por nós; MIDIs mapeados por ferramenta, nunca de mão),
  *
  * Fontes (acesso 15/11/2026):
  * - Ciranda Cirandinha — cantiga de roda tradicional, DP; arranjo próprio em

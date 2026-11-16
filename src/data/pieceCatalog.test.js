@@ -11,8 +11,8 @@ import {
 import { getPattern } from "./patterns/index.js";
 
 /**
- * Entradas de trilha só para teste: o catálogo ainda não tem peças da
- * trilha (entram na Fase 1, Task 4). Empurra as fixtures no catálogo
+ * Entradas de trilha só para teste: mantidas em separado porque o
+ * catálogo real cresceu na Fase 1. Empurra as fixtures no catálogo
  * durante o teste e remove no final, mesmo se o teste falhar.
  */
 function trailFixture(overrides) {

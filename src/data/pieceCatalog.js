@@ -200,6 +200,7 @@ export const PIECE_CATALOG = [
     source: "link",
     externalUrl: "https://www.jobim.org/",
     externalLabel: "Instituto Antônio Carlos Jobim",
+    genre: "Brasil",
     license: "Uso pessoal (link); obra protegida (Jobim †1994; Vinicius †1980)",
     notation: "",
     description:
@@ -276,7 +277,7 @@ export const PIECE_CATALOG = [
     source: "public-domain",
     externalUrl:
       "https://musicabrasilis.org.br/pt-br/partituras/francisco-manuel-da-silva-hino-nacional-0/",
-    externalLabel: "Musica Brasilis — partitura do Hino",
+    externalLabel: "Musica Brasilis — edição CC BY-SA 4.0",
     license:
       "Domínio público — Brasil (vida+70) — Silva †1865, Duque-Estrada †1927, arr. Nepomuceno †1920 — melodia embutida, letra não embutida",
     notation: "",

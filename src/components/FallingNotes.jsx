@@ -126,7 +126,10 @@ export function FallingNotes({
 
         // O quanto falta para a nota soar, em pixels: positivo = acima da
         // linha de ataque; negativo = já passou (sai de cena pelo rodapé).
-        const distanciaPx = (note.startMs - decorrido) * pxPorMs;
+        // `janelaMs` é o pré-roll de silêncio inicial (um compasso): com ele,
+        // a primeira nota nasce no topo da janela e chega ao ataque quando
+        // o compasso silencioso termina — nunca colada à base.
+        const distanciaPx = (note.startMs + janelaMs - decorrido) * pxPorMs;
 
         // A barra tem a altura da duração da nota — nota longa, barra
         // longa, como numa partitura.

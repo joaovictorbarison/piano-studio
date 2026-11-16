@@ -25,7 +25,7 @@
  */
 
 import { getAudioContext } from "./audioContext.js";
-import { patternCheckpoints } from "./pattern.js";
+import { patternCheckpoints, stepsPerBar } from "./pattern.js";
 import { patternToEvents, stepTimeSeconds } from "./patternViews.js";
 import { playPianoNote } from "./pianoPlayer.js";
 
@@ -37,6 +37,20 @@ const VELOCIDADE_ALUNO = 0.8;
 
 /** Andamento usado quando ninguém informa um BPM válido. */
 const DEFAULT_BPM = 80;
+
+/**
+ * Quanto tempo de silêncio inicial o padrão tem, em segundos.
+ *
+ * Um compasso: as primeiras notas precisam nascer fora da tela (acima da
+ * janela de leitura) e cair até a linha de ataque — nunca coladas às
+ * teclas quando o padrão começa.
+ */
+function leadInSegundos(pattern, bpm) {
+  const passos = stepsPerBar(pattern);
+  const total = Number(passos) || 4;
+
+  return stepTimeSeconds(pattern, total, bpm);
+}
 
 /**
  * O andamento inicial do transporte.
@@ -366,10 +380,12 @@ export function createPatternTransport({
    * Quanto tempo do padrão já passou, em segundos, medido pelo relógio de
    * áudio (`ctx.currentTime`).
    *
-   * É zero enquanto parado ou finalizado, congelado enquanto pausado (o
-   * modo espera para em cada checkpoint) e avança suavemente enquanto
-   * roda — nos dois modos, incluindo o de espera, onde retoma quando o
-   * checkpoint fecha.
+   * É zero enquanto parado, finalizado e também durante o pré-roll de um
+   * compasso (o transporte corre, mas nada soa ainda — o aluno vê as
+   * primeiras notas nascendo no topo da janela). Congelado enquanto
+   * pausado (o modo espera para em cada checkpoint) e avança suavemente
+   * enquanto roda — nos dois modos, incluindo o de espera, onde retoma
+   * quando o checkpoint fecha.
    *
    * Usa o relógio de áudio, e não o relógio de parede (`Date.now()`), para
    * ficar sincronizado com o agendador de som e com a troca de BPM.
@@ -379,7 +395,7 @@ export function createPatternTransport({
   function tempoDecorridoSegundos() {
     if (status === "idle" || status === "finished") return 0;
 
-    return referencia() - origem;
+    return Math.max(0, referencia() - origem);
   }
 
   /**
@@ -509,7 +525,9 @@ export function createPatternTransport({
     ponteiro = 0;
     agendados = [];
     pausaEm = null;
-    origem = agora();
+    // Pré-roll de um compasso: o padrão começa em silêncio e a primeira
+    // nota desce desde o topo da janela de leitura.
+    origem = agora() + leadInSegundos(pattern, andamento);
 
     recalcularEventos();
 
@@ -682,7 +700,8 @@ export function createPatternTransport({
     andamento = valor;
 
     // A origem muda, então os eventos ainda não tocados passam a ser
-    // contados a partir de agora.
+    // contados a partir de agora. O pré-roll silencioso se esvai se o BPM
+    // muda antes da primeira nota — o padrão simplesmente começa.
     origem = referencia() - posicao;
 
     recalcularEventos();

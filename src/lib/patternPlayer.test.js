@@ -106,9 +106,32 @@ test("o transporte agenda as notas e respeita o BPM", () => {
     playNote: (midi, opts) => tocadas.push({ midi, when: opts.when }),
   });
   transporte.start();
+  // Pré-roll de um compasso (4/4 a 120 bpm = 2 s): nada soa antes disso.
   transporte.tick();
+  assert.equal(tocadas.length, 0);
+
+  ctx.advance(2.1);
+  transporte.tick();
+
   assert.ok(tocadas.length > 0);
   assert.equal(transporte.getState().bpm, 120);
+});
+
+test("há um compasso de silêncio no começo (elapsedMs zero e nenhuma nota agendada)", () => {
+  const ctx = new FakeContext();
+  const tocadas = [];
+  const transporte = createPatternTransport({
+    pattern: PADRAO,
+    bpm: 120,
+    mode: "play",
+    context: ctx,
+    playNote: (midi) => tocadas.push(midi),
+  });
+  transporte.start();
+  transporte.tick();
+
+  assert.equal(tocadas.length, 0);
+  assert.equal(transporte.getState().elapsedMs, 0);
 });
 
 test("mudar o BPM no meio não reinicia o padrão nem duplica o clique", () => {
@@ -148,7 +171,9 @@ test("no modo espera o transporte para no checkpoint", () => {
     playNote: () => {},
   });
   transporte.start();
-  ctx.advance(1);
+  // Durante o pré-roll (um compasso de silêncio) o relógio ainda corre;
+  // terminado ele, o transporte para no primeiro checkpoint.
+  ctx.advance(2.5);
   transporte.tick();
   const estado = transporte.getState();
   assert.equal(estado.status, "paused");
@@ -182,7 +207,7 @@ test("no modo espera a nota certa fecha o checkpoint e o padrão continua", () =
     playNote: () => {},
   });
   transporte.start();
-  ctx.advance(1);
+  ctx.advance(2.5);
   transporte.tick();
   assert.equal(transporte.getState().status, "paused");
   assert.deepEqual(transporte.getState().pending, [48]);
@@ -203,6 +228,9 @@ test("elapsedMs avança com o relógio de áudio enquanto roda", () => {
     playNote: () => {},
   });
   transporte.start();
+  // Passa pelo pré-roll de um compasso; o relógio anda quando o padrão
+  // começa a soar.
+  ctx.advance(2.1);
   transporte.tick();
 
   const antes = transporte.getState().elapsedMs;
@@ -225,7 +253,7 @@ test("elapsedMs fica congelado enquanto o transporte está pausado", () => {
     playNote: () => {},
   });
   transporte.start();
-  ctx.advance(1);
+  ctx.advance(2.5);
   transporte.tick();
 
   assert.equal(transporte.getState().status, "paused");
@@ -246,7 +274,7 @@ test("elapsedMs continua de onde parou após retomar o checkpoint", () => {
     playNote: () => {},
   });
   transporte.start();
-  ctx.advance(1);
+  ctx.advance(2.5);
   transporte.tick();
   assert.equal(transporte.getState().status, "paused");
   const antes = transporte.getState().elapsedMs;
@@ -294,7 +322,7 @@ test("nota errada não pune: ela soa e o checkpoint continua esperando", () => {
     playNote: (midi, opts) => tocadas.push({ midi, when: opts.when }),
   });
   transporte.start();
-  ctx.advance(1);
+  ctx.advance(2.5);
   transporte.tick();
 
   const r = transporte.pressMidi(72);
@@ -314,10 +342,12 @@ test("toque adiantado não conta: o checkpoint continua esperando", () => {
     playNote: () => {},
   });
   transporte.start();
-  // O aluno toca antes de o transporte chegar no checkpoint: soa, mas não conta.
+  // O aluno toca antes de o transporte chegar no checkpoint (o pré-roll
+  // silencioso ainda está rolando, ou está no checkpoint sem fechar): soa,
+  // mas não conta.
   transporte.pressMidi(48);
 
-  ctx.advance(1);
+  ctx.advance(2.5);
   transporte.tick();
 
   assert.equal(transporte.getState().status, "paused");

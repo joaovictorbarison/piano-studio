@@ -21,6 +21,7 @@
  */
 
 import { PILOTO_PATTERNS } from "./piloto.js";
+import { TECNICA_PATTERNS } from "./tecnica.js";
 import { BRASIL_PATTERNS } from "./brasil.js";
 import { LEVADA_PATTERNS } from "./levadas.js";
 import { PROGRESSAO_PATTERNS } from "./progressoes.js";
@@ -34,6 +35,7 @@ import { PROGRESSAO_PATTERNS } from "./progressoes.js";
  */
 export const PATTERN_CATALOG = [
   ...PILOTO_PATTERNS,
+  ...TECNICA_PATTERNS,
   ...BRASIL_PATTERNS,
   ...LEVADA_PATTERNS,
   ...PROGRESSAO_PATTERNS,
@@ -51,6 +53,7 @@ export const PATTERN_CATALOG = [
 export const PATTERN_FAMILIES = [
   { id: "escalas", label: "Escalas" },
   { id: "arpejos", label: "Arpejos" },
+  { id: "tecnica", label: "Técnica" },
   { id: "levadas", label: "Levadas" },
   { id: "progressoes", label: "Progressões" },
   { id: "leitura", label: "Leitura" },

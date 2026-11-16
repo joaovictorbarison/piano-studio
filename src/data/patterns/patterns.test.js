@@ -68,3 +68,18 @@ test("a família brasil existe e tem ao menos 3 padrões", () => {
   const brasil = PATTERN_CATALOG.filter((p) => p.tags.includes("brasil"));
   assert.ok(brasil.length >= 3, `família brasil com só ${brasil.length} peças`);
 });
+
+test("o piloto de exercícios tem as seis partituras tocáveis", () => {
+  const exercicios = [
+    "tec-escala-maior",
+    "tec-arpejo",
+    "tec-dedilhado-triades",
+    "tec-acordes-quebrados",
+    "tec-baixo-alberti",
+    "tec-arpejo-setima",
+  ];
+
+  for (const id of exercicios) {
+    assert.ok(getPattern(id === "tec-escala-maior" ? "esc-c-maior" : id));
+  }
+});

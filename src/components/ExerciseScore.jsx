@@ -9,11 +9,16 @@
  * "esperar"), um `setInterval` de 25 ms chama `tick()`, e o transporte é
  * descartado ao desmontar — sai da tela, o som para.
  *
+ * Contenção de erro: a partitura inline **não derruba a tela do exercício**.
+ * Qualquer falha no render/desenho da partitura é contida por um boundary e
+ * vira silêncio (nada renderizado) + um aviso no console — o resto do card
+ * continua funcionando.
+ *
  * @param {Object} props
  * @param {string} props.patternId Id do padrão em PATTERN_CATALOG.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Component, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Play, Square } from "lucide-react";
 
 import { getPattern } from "../data/patterns/index.js";
@@ -25,12 +30,47 @@ import { Button } from "./ui.jsx";
 /** O timer do transporte: um `tick` a cada 25 ms. */
 const TICK_MS = 25;
 
+/**
+ * Boundary mínimo para a partitura inline.
+ *
+ * O app não tem boundary global: sem este, qualquer erro no VexFlow/React
+ * do caminho de desenho desmonta a tela inteira do detalhe da rotina.
+ */
+class ScoreBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { falhou: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { falhou: true };
+  }
+
+  componentDidCatch(error) {
+    // eslint-disable-next-line no-console
+    console.warn("ExerciseScore: falha ao desenhar a partitura inline", error);
+  }
+
+  render() {
+    return this.state.falhou ? null : this.props.children;
+  }
+}
+
 export function ExerciseScore({ patternId }) {
-  const pattern = useMemo(() => getPattern(patternId), [patternId]);
-  const staff = useMemo(
-    () => (pattern ? patternToStaff(pattern) : null),
-    [pattern],
-  );
+  // Uma falha na montagem do staff também fica contida (a do desenho, na
+  // boundary acima): padrão inválido vira "sem partitura", nunca tela branca.
+  const staff = useMemo(() => {
+    try {
+      const pattern = getPattern(patternId);
+      return pattern ? { pattern, staff: patternToStaff(pattern) } : null;
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.warn("ExerciseScore: não foi possível montar a partitura", error);
+      return null;
+    }
+  }, [patternId]);
+
+  const pattern = staff?.pattern ?? null;
 
   const transportRef = useRef(null);
   const timerRef = useRef(null);
@@ -51,7 +91,8 @@ export function ExerciseScore({ patternId }) {
     if (!pattern) return;
 
     // Se já havia um transporte em aberto (tocando ou não), descarta antes
-    // de começar de novo — o botão vira "recomeçar".
+    // de começar de novo — o botão recomeça do silêncio se for clicado
+    // enquanto toca (na dúvida, parar primeiro).
     parar();
 
     const transporte = createPatternTransport({
@@ -75,11 +116,20 @@ export function ExerciseScore({ patternId }) {
   // Desmonta → para tudo. Nada de som fantasma depois de sair da tela.
   useEffect(() => parar, [parar]);
 
-  if (!pattern || !staff) return null;
+  if (!pattern || !staff) {
+    // Padrão sumiu do catálogo (ex.: rotina salva antiga) — silêncio, não erro.
+    if (patternId) {
+      // eslint-disable-next-line no-console
+      console.warn("ExerciseScore: padrão não encontrado no catálogo:", patternId);
+    }
+    return null;
+  }
 
   return (
     <div className="mt-2 rounded-xl border border-slate-800 bg-slate-900/40 p-2">
-      <ScoreView pattern={pattern} staff={staff} />
+      <ScoreBoundary>
+        <ScoreView pattern={pattern} staff={staff.staff} fluid />
+      </ScoreBoundary>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
         <p className="min-w-0 flex-1 text-[11px] leading-relaxed text-slate-500">
           {pattern.description}

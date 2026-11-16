@@ -15,6 +15,10 @@
  * @param {number[]} [props.highlight] Alturas MIDI a acender (âmbar do app).
  * @param {number|null} [props.highlightStep] Passo do checkpoint pendente —
  *   quando definido, só notas nesse passo são acesas.
+ * @param {boolean} [props.fluid] Quando `true`, o container permite rolagem
+ *   horizontal do papel em vez de recortá-lo — usado pela partitura inline
+ *   nos cards, onde o papel (barras × 170 px) não cabe na largura útil do
+ *   telefone. O padrão (`false`) é o comportamento histórico: recortar.
  */
 
 import { useEffect, useRef, useState } from "react";
@@ -70,6 +74,7 @@ export function ScoreView({
   highlight = [],
   highlightStep = null,
   progress = 0,
+  fluid = false,
 }) {
   const observadaRef = useRef(null);
   const internaRef = useRef(null);
@@ -154,7 +159,9 @@ export function ScoreView({
   return (
     <div
       ref={observadaRef}
-      className="relative w-full overflow-hidden rounded-lg border"
+      className={`relative w-full rounded-lg border ${
+        fluid ? "overflow-x-auto" : "overflow-hidden"
+      }`}
       style={{ background: PAPER_BG, borderColor: "#e5e2d8" }}
     >
       <div

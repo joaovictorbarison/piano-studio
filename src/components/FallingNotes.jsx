@@ -2,8 +2,8 @@
  * Notas caindo (motor de partitura — Lote 1).
  *
  * A vista que o aluno lê com o corpo: as notas descem **em cima da tecla**
- * a que pertencem, até a **linha de ataque** — a régua âmbar em 80% da
- * altura da janela, logo acima do teclado —, e somem quando chegam nela.
+ * a que pertencem, até a **linha de ataque** — a régua âmbar no rodapé,
+ * logo acima do teclado (ou seja, encostada nele) —, e somem quando chegam nela.
  *
  * Alinhamento: o eixo horizontal é a **mesma geometria do teclado
  * virtual** (`src/lib/keyboardGeometry.js`) — cada nota é uma coluna na
@@ -32,8 +32,9 @@ import { stepTimeSeconds } from "../lib/patternViews.js";
 /** Altura mínima de uma barra, em pixels. */
 const MIN_BAR_HEIGHT = 14;
 
-/** Onde fica a linha de ataque, como fração da altura da janela (0 = topo). */
-const PLAYHEAD_RATIO = 0.8;
+/** Onde fica a linha de ataque, como fração da altura da janela (0 = topo).
+ *  1 = encostada no rodapé, colada à fileira de teclas (pedido do dono). */
+const PLAYHEAD_RATIO = 1;
 
 /** Cores das mãos — as mesmas do teclado e da grade. */
 const HAND_CLASSES = {

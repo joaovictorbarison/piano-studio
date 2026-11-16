@@ -1,8 +1,8 @@
 # Notas caindo inspirada no Orfeo — desenho (mini-spec)
 
 **Data:** 16/11/2026
-**Status:** aprovado pelo dono (16/11/2026: janela 4 s, linhas de
-compasso, tecla ascendendo sozinha)
+**Status:** aprovado pelo dono (16/11/2026; revisão 16/11/2026: linha de
+ataque encostada no rodapé)
 **Escopo:** enriquecer a vista de notas caindo do 12 Notas com o que há
 de melhor no motor do Orfeo (apps/GPLv3 por SquareBow), reescrito por
 nós — **nada de código do Orfeo entra no repositório**.
@@ -29,8 +29,9 @@ sem copiar uma linha do Orfeo.
 
 Incluído nesta adaptação (tudo no `FallingNotes` + `PartituraScreen`):
 
-1. **Linha de ataque em 0,8** — `PLAYHEAD_RATIO = 0.8` da altura da
-   janela, com as notas nascendo acima dela e morrendo abaixo.
+1. **Linha de ataque encostada no rodapé** — `PLAYHEAD_RATIO = 1`,
+   régua âmbar em `bottom: 0`, colada à fileira de teclas (revisão do
+   dono em 16/11/2026, descartando a razão 0,8 inicial).
 2. **Janela maior e com zoom** — a leitura passa de 1 compasso para
    **N segundos** (padrão proposto: **4 s**), com um controle –/+ com
    estados {2, 4, 6} segundos ("Zoom" na tela, sem persistir).
@@ -63,8 +64,9 @@ Não incluído:
 - **Janela padrão de 4 s** — meio termo entre ler muito à frente e não
   esmagar as barras; o zoom resolve quem quiser mais/menos.
 - **Sem salvar o zoom no estado** — preferência da sessão apenas.
-- **Ataque em 0,8 fixo** — o Orfeo mostra que é a proporção que mantém
-  legibilidade; `SPEC`/`Kaplay` não importam aqui.
+- **Ataque encostado no rodapé** — a 0,8 inicial o dono achou estranho
+  (régua "acima" das teclas); encostada no teclado, como num piano onde
+  a barra cai sobre a tecla.
 - **Faixa branca 2px** — refência mínima de mão (código de cores já
   existe; contraste para daltônicos).
 - **`soando` derivado** — não dirá o intervalo exato de som da tecla
@@ -77,7 +79,7 @@ Não incluído:
 
 - `src/lib/keyboardGeometry.js` — intocado.
 - `src/components/FallingNotes.jsx`:
-  - `PLAYHEAD_RATIO = 0.8`; `janelaMs` vira `janelaSegundos(state)`
+  - `PLAYHEAD_RATIO = 1`; `janelaMs` vira `janelaSegundos(state)`
     escolhendo 2/4/6 s (padrão 4); `pxPorMs = (height * PLAYHEAD_RATIO)
     / (janelaSegundos * 1000)`.
   - bar border-radius 2px (`rounded-sm` já é 2px — manter até 4px? não;
@@ -101,8 +103,8 @@ Não incluído:
 
 ## 5. Critérios de aceite (quando executar)
 
-1. As notas nascem acima da linha de ataque (0,8 da altura), não coladas
-   nela, e chegam nela no tempo certo do som.
+1. As notas nascem acima da linha de ataque (encostada no rodapé), não
+   coladas nela, e chegam nela no tempo certo do som.
 2. A janela padrão mostra ~4 s; os botões −/+ trocam para 2/6 s sem
    recriar o transporte nem reiniciar a peça.
 3. A faixa branca aparece na lateral da mão correta de cada barra.

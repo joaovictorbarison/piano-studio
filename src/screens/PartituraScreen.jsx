@@ -21,8 +21,9 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Play } from "lucide-react";
+import { ArrowLeft, Minus, Play, Plus, Square } from "lucide-react";
 
+import { MAX_BPM, MIN_BPM, clampBpm } from "../lib/metronome.js";
 import { createPatternTransport } from "../lib/patternPlayer.js";
 import { patternCheckpoints, patternNotes } from "../lib/pattern.js";
 import {
@@ -91,9 +92,14 @@ function tecladoDoPattern(pattern) {
 }
 
 export function PartituraScreen({ pattern, onBack, onFinish }) {
-  const { id: patternId, title, description, level, bpm } = pattern;
+  const { id: patternId, title, description, level, bpm: bpmDoPattern } = pattern;
   const [tab, setTab] = useState("caindo"); // "pentagrama" | "caindo" | "grade"
   const [mode, setMode] = useState("wait"); // "play" | "wait"
+  const [bpm, setBpm] = useState(() => clampBpm(bpmDoPattern));
+
+  /** O BPM da montagem — o efeito de criação só usa este valor (mudanças
+      depois vão pelo `setBpm`, nunca recriando o transporte). */
+  const bpmInicialRef = useRef(bpm);
 
   const transportRef = useRef(null);
   const statusRef = useRef("idle");
@@ -154,15 +160,26 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     setPressed((atual) => atual.filter((m) => m !== midi));
   }, []);
 
-  const handleRepetir = useCallback(() => {
+  const tocando =
+    estado?.status === "running" || estado?.status === "paused";
+
+  /**
+   * O aluno pediu para começar ou para parar.
+   *
+   * Começar = `start()` (recomeçar do início se já acabou); parar = `stop()`
+   * (a tela fica "Parado" e o aluno decide a hora de voltar).
+   */
+  const handleComecarParar = useCallback(() => {
     const transporte = transportRef.current;
     if (!transporte) return;
 
-    segundosRef.current = 0;
-    setElapsedMs(0);
-    transporte.stop();
+    if (tocando) {
+      transporte.stop();
+      return;
+    }
+
     transporte.start();
-  }, []);
+  }, [tocando]);
 
   /**
    * Entrega o tempo praticado ao App exatamente uma vez por montagem.
@@ -204,7 +221,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   useEffect(() => {
     const transporte = createPatternTransport({
       pattern,
-      bpm,
+      bpm: bpmInicialRef.current,
       mode,
       onState: (estadoTransporte) => {
         statusRef.current = estadoTransporte.status;
@@ -214,7 +231,6 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
 
     transportRef.current = transporte;
     segundosRef.current = 0;
-    transporte.start();
 
     const timer = setInterval(() => {
       const transporteAtual = transportRef.current;
@@ -232,7 +248,16 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
       transportRef.current?.dispose();
       transportRef.current = null;
     };
-  }, [pattern, bpm, mode]);
+  }, [pattern, mode]);
+
+  /**
+   * BPM muda sem recriar o transporte: o `setBpm` dele re-ancora o relógio
+   * no passo atual sem perder sincronia nem reiniciar o padrão. (Mudar a
+   * lista de deps do efeito de criação deixaria isto fora de propósito.)
+   */
+  useEffect(() => {
+    transportRef.current?.setBpm(bpm);
+  }, [bpm]);
 
   /**
    * Relógio contínuo só para a aba de notas caindo.
@@ -319,6 +344,57 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
             Esperar
           </Button>
         </div>
+
+        <div
+          className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
+          aria-label="Andamento"
+        >
+          <button
+            type="button"
+            onClick={() => setBpm((atual) => clampBpm(atual - 1))}
+            disabled={bpm <= MIN_BPM}
+            aria-label="Diminuir andamento em 1 BPM"
+            className="grid h-9 w-9 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Minus className="h-4 w-4" />
+          </button>
+          <span className="px-1 font-mono text-sm font-bold tabular-nums text-slate-100">
+            {bpm}
+            <span className="ml-1 text-[10px] font-semibold text-slate-500">BPM</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setBpm((atual) => clampBpm(atual + 1))}
+            disabled={bpm >= MAX_BPM}
+            aria-label="Aumentar andamento em 1 BPM"
+            className="grid h-9 w-9 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <Plus className="h-4 w-4" />
+          </button>
+        </div>
+
+        <input
+          type="range"
+          min={MIN_BPM}
+          max={MAX_BPM}
+          value={bpm}
+          onChange={(event) => setBpm(clampBpm(Number(event.target.value)))}
+          aria-label="Andamento em BPM"
+          className="h-2 w-28 accent-amber-500"
+        />
+
+        <Button onClick={handleComecarParar} className="shrink-0">
+          {tocando ? (
+            <>
+              <Square className="h-4 w-4 shrink-0" /> Parar
+            </>
+          ) : (
+            <>
+              <Play className="h-4 w-4 shrink-0" /> Começar
+            </>
+          )}
+        </Button>
+
         <p className="text-[11px] text-slate-500">{statusLabel}</p>
       </div>
 
@@ -385,13 +461,10 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
           </span>
         </div>
 
-        <div className="flex gap-2 w-full sm:w-auto">
+        <div className="flex w-full sm:w-auto">
           <Button variant="ghost" onClick={handleVoltar} className="flex-1 sm:flex-none">
             <ArrowLeft className="h-4 w-4 shrink-0 mr-2" />
             Voltar
-          </Button>
-          <Button onClick={handleRepetir} className="flex-1 sm:flex-none">
-            Repetir
           </Button>
         </div>
       </footer>

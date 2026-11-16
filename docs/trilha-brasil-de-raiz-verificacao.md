@@ -211,7 +211,7 @@ coberto por testes de domínio e de backup).
 Cobertura específica da trilha: `src/data/pieceCatalog.test.js`
 (resolve `patternId`/license/externalUrl das PD da coleção; trilha em
 [1..3, 91..94]; links sem `patternId`), `src/data/patterns/patterns.test.js`
-(todo `pat-brasil-*` existe no catálogo de padrões),
+(família `brasil` presente com ≥ 3 padrões),
 `src/domain.test.js` (`createPieceFromCatalog` preserva `patternId`),
 `src/lib/backup.test.js` (peças sobrevivem ao round-trip do backup).
 `npm run lint`: 0 erros; 2 avisos `react(set-state-in-effect)`
@@ -232,7 +232,7 @@ restaura a peça e a partitura tocável abre (patternId preservado).
 Observação herdada: o back da partitura cai em Biblioteca (follow-up
 separado, fora do escopo da Fase 1).
 
-**Commits da Fase 0/1 (4c4ce16..HEAD):**
+**Commits da Fase 0/1 (4c4ce16^..HEAD):**
 
 - `4c4ce16` docs: verificação de licença da trilha Brasil de Raiz
 - `df5c818` docs: trilha Brasil de Raiz — reforço de fontes e Marina (Fase 0)

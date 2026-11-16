@@ -214,6 +214,9 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     return Math.max(3, Math.min(7, Math.floor(larguraTeclado / 155)));
   }, [larguraTeclado]);
 
+  const [inicioTecladoTarget, setInicioTecladoTarget] = useState(() => inicioPeca);
+  const [inicioTeclado, setInicioTeclado] = useState(() => inicioPeca);
+
   const startTeclado = useMemo(
     () =>
       octavesTeclado >= 7
@@ -221,8 +224,6 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
         : alignWhite(Math.min(inicioTeclado, 108 - octavesTeclado * 12 + 1)),
     [octavesTeclado, inicioTeclado],
   );
-  const [inicioTecladoTarget, setInicioTecladoTarget] = useState(() => inicioPeca);
-  const [inicioTeclado, setInicioTeclado] = useState(() => inicioPeca);
 
   const pending = estado?.pending ?? [];
 

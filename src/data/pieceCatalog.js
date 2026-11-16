@@ -276,12 +276,12 @@ export const PIECE_CATALOG = [
     source: "public-domain",
     externalUrl:
       "https://musicabrasilis.org.br/pt-br/partituras/francisco-manuel-da-silva-hino-nacional-0/",
-    externalLabel: "Musica Brasilis — edição CC BY-SA 4.0",
+    externalLabel: "Musica Brasilis — edição CC BY-SA 4.0 (Instituto Musica Brasilis)",
     license:
       "Domínio público — Brasil (vida+70) — Silva †1865, Duque-Estrada †1927, arr. Nepomuceno †1920 — melodia embutida, letra não embutida",
     notation: "",
     description:
-      "Música de Francisco Manuel da Silva (†1865); a letra de Duque-Estrada (†1927) não entra no app. Arranjo vocal oficial de Alberto Nepomuceno (†1920), melodia em Fá maior.",
+      "Música de Francisco Manuel da Silva (†1865); a letra de Duque-Estrada (†1927) não entra no app. Arranjo vocal oficial de Alberto Nepomuceno (†1920), melodia em Fá maior. Fanfarra embutida só no bloco A; ritmo simplificado; revisar com o dono (Fase 2).",
     collection: "brasil-de-raiz",
     trailOrder: 3,
     patternId: "pat-brasil-hino-nacional",
@@ -339,7 +339,7 @@ export const PIECE_CATALOG = [
     source: "link",
     externalUrl:
       "https://musicabrasilis.org.br/pt-br/partituras/dorival-caymmi-marina/",
-    externalLabel: "Musica Brasilis — Marina",
+    externalLabel: "Musica Brasilis — Marina (autorização do Instituto Antonio Carlos Jobim)",
     license:
       "Uso pessoal (link); obra protegida (Caymmi †2008); nunca notação embutida",
     notation: "",

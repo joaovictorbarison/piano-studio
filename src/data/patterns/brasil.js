@@ -117,7 +117,7 @@ const CIRANDA = normalizePattern({
   ],
   tags: ["brasil", "trilha-brasil-de-raiz", "folclore", "cantiga-de-roda"],
   description:
-    "Cantiga de roda tradicional (Dó maior, arranjo próprio). Melodia com cifra própria; sem gravações de terceiros no app.",
+    "Cantiga de roda tradicional (Dó maior, arranjo próprio). Melodia com cifra própria; sem gravações de terceiros no app. Ritmo aproximado (tradição oral, sem semiografia); revisar com o dono antes de publicar.",
 });
 
 // ---------------------------------------------------------------------------
@@ -168,7 +168,7 @@ const ATIREI = normalizePattern({
   ],
   tags: ["brasil", "trilha-brasil-de-raiz", "folclore", "cantiga-de-roda"],
   description:
-    "Cantiga de roda tradicional (Dó maior, arranjo próprio). Melodia com cifra própria; sem gravações de terceiros no app.",
+    "Cantiga de roda tradicional (Dó maior, arranjo próprio). Melodia com cifra própria; sem gravações de terceiros no app. Ritmo aproximado (tradição oral, sem semiografia); revisar com o dono antes de publicar.",
 });
 
 // ---------------------------------------------------------------------------

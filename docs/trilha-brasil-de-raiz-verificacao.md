@@ -14,8 +14,10 @@ conferido na fonte.
 
 ## Resumo executivo
 
-- **5/5 candidatas confirmadas para embutir** — nenhuma caiu; as reservas
-  (Ó Abre Alas, Brejeiro) não foram necessárias nesta fase.
+- **Fase 1 embute 3 peças (Ciranda, Atirei, Hino); Lua Branca e Atraente
+  ficam para a Fase 2** (decisão do dono, 15/11/2026 — leitura de pauta
+  não confiável nesta sessão); as reservas (Ó Abre Alas, Brejeiro) não
+  foram necessárias nesta fase.
 - **Hino Nacional Brasileiro: compasso C (4/4)**, não 6/8 — verificado em
   fac-símile (edição 1922, ilustrações de Teodoro Braga, piano) e na scan
   da edição Vitale (Irmãos Vitale, nº de prancha 20.673-c). Segue na
@@ -189,6 +191,8 @@ conferidos via interface web.
 Nenhuma das 7 entradas embute áudio ou letra. As 3 embutidas tocam no
 motor (PartituraScreen, modo espera com checkpoints + notas caindo).
 
+Decisão 6 do spec dizia cópias pessoais carregam a etiqueta da coleção; a execução passou somente patternId (restrição do plano) — collection/trailOrder ficam no catálogo, por design.
+
 **Adiado para a Fase 2 (decisão do dono, 15/11/2026):**
 
 - **Lua Branca** e **Atraente** — as duas exigem ler a pauta; a leitura de
@@ -212,8 +216,8 @@ Cobertura específica da trilha: `src/data/pieceCatalog.test.js`
 (resolve `patternId`/license/externalUrl das PD da coleção; trilha em
 [1..3, 91..94]; links sem `patternId`), `src/data/patterns/patterns.test.js`
 (família `brasil` presente com ≥ 3 padrões),
-`src/domain.test.js` (`createPieceFromCatalog` preserva `patternId`),
-`src/lib/backup.test.js` (peças sobrevivem ao round-trip do backup).
+`src/domain.test.js` (`createPieceFromCatalog` preserva `patternId`);
+`backup.test.js` cobre o round-trip das peças.
 `npm run lint`: 0 erros; 2 avisos `react(set-state-in-effect)`
 pré-existentes (anteriores à Fase 1; não introduzidos pela trilha) +
 1 aviso `no-dupe-keys` que a Fase 1 introduzira (`genre` duplicado em

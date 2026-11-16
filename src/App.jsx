@@ -1180,6 +1180,7 @@ export default function App() {
             onBack={closePiece}
             onUpdate={updatePieceDetails}
             onDelete={deletePiece}
+            onOpenPattern={openPattern}
           />
         ) : null;
 

@@ -16,6 +16,7 @@ import {
   ExternalLink,
   Eye,
   FileText,
+  Music,
   Save,
   Trash2,
   Upload,
@@ -77,6 +78,7 @@ export function PieceDetailScreen({
   onBack,
   onUpdate,
   onDelete,
+  onOpenPattern,
 }) {
   const [stage, setStage] = useState(piece.stage);
   const [notes, setNotes] = useState(piece.notes);
@@ -289,6 +291,21 @@ export function PieceDetailScreen({
             {piece.description}
           </p>
         </Card>
+      ) : null}
+
+      {/* O botão só aparece quando a peça carrega o id de uma partitura do
+          catálogo (ex.: peça adicionada a partir da trilha). Sem `patternId`
+          não há o que abrir; se o id não existir, `onOpenPattern` não faz
+          nada. */}
+      {piece.patternId && onOpenPattern ? (
+        <Button
+          variant="secondary"
+          className="mb-4 w-full"
+          onClick={() => onOpenPattern(piece.patternId)}
+        >
+          <Music className="h-4 w-4" />
+          Ver partitura tocável
+        </Button>
       ) : null}
 
       {piece.notation ? (

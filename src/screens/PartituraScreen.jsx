@@ -37,7 +37,6 @@ import {
   patternToGrid,
   patternToStaff,
 } from "../lib/patternViews.js";
-import { noteName } from "../lib/pianoPlayer.js";
 import { soundingNow } from "../lib/soundingNow.js";
 import { FallingNotes } from "../components/FallingNotes.jsx";
 import { PatternGrid } from "../components/PatternGrid.jsx";
@@ -185,17 +184,8 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   const [octavesTeclado] = useState(4);
   const [inicioTecladoTarget, setInicioTecladoTarget] = useState(() => inicioPeca);
   const [inicioTeclado, setInicioTeclado] = useState(() => inicioPeca);
-  const [modoTeclado, setModoTeclado] = useState("auto");
 
-  const totalCheckpoints = checkpoints.length;
-  const concluidos = Math.min(Math.max(estado?.checkpointIndex ?? 0, 0), totalCheckpoints);
-  const concluidosLista = checkpoints.slice(0, concluidos);
   const pending = estado?.pending ?? [];
-
-  // Teclado em modo automático: a janela segue a altura média do
-  // checkpoint que o aluno precisa tocar. Ao clicar em ‹/›, o modo passa a
-  // manual — a escolha do aluno prevalece, e o automático sai de cena.
-  const WHITE_PITCHES = [0, 2, 4, 5, 7, 9, 11];
 
   function alignWhite(midi) {
     let m = midi;
@@ -207,24 +197,6 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     return Math.max(21, m);
   }
 
-  const alvoAuto = useMemo(() => {
-    if (pending.length === 0) return null;
-
-    return Math.floor(pending.reduce((a, b) => a + b, 0) / pending.length);
-  }, [pending]);
-
-  useEffect(() => {
-    if (modoTeclado !== "auto" || alvoAuto === null) return;
-
-    setInicioTecladoTarget((start) => {
-      if (alvoAuto >= start && alvoAuto < start + 48) return start;
-
-      const sugerido = alignWhite(alvoAuto - 24);
-
-      return Math.max(21, Math.min(61, sugerido));
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- alignWhite é estável
-  }, [alvoAuto, modoTeclado]);
 
   // A exibição do teclado desliza devagar em direção ao target — tangível.
   useEffect(() => {
@@ -252,18 +224,12 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
 
   /** Desloca a janela do teclado 12 semitons para um lado (modo manual). */
   const moverTeclado = useCallback((delta) => {
-    setModoTeclado("manual");
     setInicioTecladoTarget((start) => {
       const alvo = alignWhite(start + delta * 12);
 
       return Math.max(21, Math.min(61, alvo));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- alignWhite é estável
-  }, []);
-
-  /** Volta o teclado para o modo automático (segue o checkpoint). */
-  const voltarAoTecladoAuto = useCallback(() => {
-    setModoTeclado("auto");
   }, []);
 
   // O passo do checkpoint pendente: só notas nesse passo (e com altura
@@ -673,11 +639,6 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
-          {modoTeclado === "auto" ? (
-            <span className="shrink-0 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-emerald-300">
-              Auto
-            </span>
-          ) : null}
           <div className="min-w-0 flex-1">
             <PianoKeyboard
               startMidi={inicioTeclado}
@@ -699,49 +660,13 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
           </button>
         </div>
 
-        {modoTeclado === "manual" ? (
-          <div className="flex justify-center">
-            <button
-              type="button"
-              onClick={voltarAoTecladoAuto}
-              className="rounded-full border border-sky-500/30 bg-sky-500/10 px-3 py-1 text-[11px] font-semibold text-sky-300 transition hover:bg-sky-500/20"
-            >
-              Seguir as notas automaticamente
-            </button>
-          </div>
-        ) : null}
       </Card>
 
-      <footer className="mt-4 flex flex-col gap-3">
-        <div className="flex flex-wrap gap-1.5">
-          {concluidosLista.map((checkpoint, index) => (
-            <Badge key={index} tone="amber">
-              {checkpoint.midis.map((midi) => noteName(midi)).join(" + ")
-            }
-            </Badge>
-          ))}
-          {concluidosLista.length === 0 && (
-            <span className="text-[11px] text-slate-500">
-              Nenhum checkpoint concluído
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2 text-sm">
-          <span className="font-semibold text-slate-200">{concluidos}</span>
-          <span className="text-slate-500">/</span>
-          <span className="font-semibold text-slate-200">{totalCheckpoints}</span>
-          <span className="text-slate-500">
-            checkpoint{concluidos !== 1 ? "s" : ""}
-          </span>
-        </div>
-
-        <div className="flex w-full sm:w-auto">
-          <Button variant="ghost" onClick={handleVoltar} className="flex-1 sm:flex-none">
-            <ArrowLeft className="h-4 w-4 shrink-0 mr-2" />
-            Voltar
-          </Button>
-        </div>
+      <footer className="mt-4 flex w-full sm:w-auto">
+        <Button variant="ghost" onClick={handleVoltar} className="flex-1">
+          <ArrowLeft className="h-4 w-4 shrink-0 mr-2" />
+          Voltar
+        </Button>
       </footer>
     </div>
   );

@@ -28,7 +28,11 @@ import {
   Card,
   PageHeader,
 } from "../components/ui.jsx";
-import { EXERCISE_CATEGORIES } from "../data/exerciseCatalog.js";
+import { ExerciseScore } from "../components/ExerciseScore.jsx";
+import {
+  EXERCISE_CATALOG,
+  EXERCISE_CATEGORIES,
+} from "../data/exerciseCatalog.js";
 import { getLevada } from "../data/levadaCatalog.js";
 import { calculateRoutineMinutes } from "../domain.js";
 import { getPieceById, getPieceTitle } from "../lib/repertoire.js";
@@ -139,6 +143,11 @@ export function RoutineDetailScreen({
               const pieceId = item.pieceIds?.[0] ?? null;
               const linkedPiece = pieceId ? getPieceById(pieces, pieceId) : null;
               const levada = item.levadaId ? getLevada(item.levadaId) : null;
+              const exercise = item.exerciseId
+                ? EXERCISE_CATALOG.find((entry) => entry.id === item.exerciseId)
+                : null;
+              const patternId =
+                exercise?.patternId ?? levada?.patternId ?? null;
 
               return (
                 <li key={item.id}>
@@ -164,6 +173,10 @@ export function RoutineDetailScreen({
                             {item.notes}
                           </p>
                         )}
+
+                        {patternId ? (
+                          <ExerciseScore patternId={patternId} />
+                        ) : null}
 
                         {(pieceId || levada) && (
                           <div className="mt-2 flex flex-wrap gap-1.5">

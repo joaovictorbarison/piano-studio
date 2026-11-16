@@ -1,0 +1,130 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import { midiToPattern } from "./midiToPattern.js";
+import { patternToEvents } from "./patternViews.js";
+
+/** Envelope de um arquivo MIDI de 2 faixas. */
+function parsedDoisAcks({ bpm = 120, timeSignature = "4/4", resolution = 480, notes }) {
+  return {
+    bpm,
+    timeSignature,
+    resolution,
+    tracks: [
+      {
+        events: notes
+          .filter((n) => n.track === 0)
+          .map((n) => ({ kind: "on", time: n.startTick, midi: n.midi })),
+      },
+      {
+        events: notes
+          .filter((n) => n.track === 1)
+          .map((n) => ({ kind: "on", time: n.startTick, midi: n.midi })),
+      },
+    ],
+    notes,
+  };
+}
+
+test("duas faixas: faixa 0 → mão esquerda; demais → direita; grade de semicolcheias", () => {
+  const parsed = parsedDoisAcks({
+    notes: [
+      { midi: 48, startTick: 0, durTick: 240, velocity: 90, track: 0 },
+      { midi: 60, startTick: 240, durTick: 240, velocity: 90, track: 0 },
+      { midi: 64, startTick: 480, durTick: 240, velocity: 90, track: 1 },
+      { midi: 67, startTick: 720, durTick: 240, velocity: 90, track: 1 },
+    ],
+  });
+
+  const pattern = midiToPattern(parsed, { title: "Minha música" });
+
+  assert.equal(pattern.stepsPerBeat, 4);
+  assert.equal(pattern.timeSignature, "4/4");
+  assert.equal(pattern.title, "Minha música");
+  assert.equal(pattern.bpm, 120);
+
+  const esquerda = pattern.voices.find((v) => v.hand === "left");
+  const direita = pattern.voices.find((v) => v.hand === "right");
+  assert.deepEqual(esquerda.notes.map((n) => n.midi), [[48], [60]]);
+  assert.deepEqual(direita.notes.map((n) => n.midi), [[64], [67]]);
+
+  // Todos os passos e durações são inteiros na grade de semicolcheias.
+  for (const voz of pattern.voices) {
+    for (const nota of voz.notes) {
+      assert.ok(Number.isInteger(nota.step));
+      assert.ok(Number.isInteger(nota.dur));
+      assert.ok(nota.dur >= 1);
+    }
+  }
+});
+
+test("solo: abaixo/igual da mediana → esquerda; acima → direita", () => {
+  const parsed = {
+    bpm: 100,
+    timeSignature: "4/4",
+    resolution: 480,
+    tracks: [{ events: [] }],
+    notes: [
+      { midi: 48, startTick: 0, durTick: 480, velocity: 90, track: 0 },
+      { midi: 60, startTick: 480, durTick: 480, velocity: 90, track: 0 },
+      { midi: 72, startTick: 960, durTick: 480, velocity: 90, track: 0 },
+    ],
+  };
+
+  const pattern = midiToPattern(parsed, { title: "Solo" });
+  const esquerda = pattern.voices.find((v) => v.hand === "left");
+  const direita = pattern.voices.find((v) => v.hand === "right");
+
+  assert.deepEqual(esquerda.notes.map((n) => n.midi), [[48], [60]]);
+  assert.deepEqual(direita.notes.map((n) => n.midi), [[72]]);
+});
+
+test("patternToEvents roda no resultado: timeSec e durSec finitos", () => {
+  const parsed = parsedDoisAcks({
+    notes: [
+      { midi: 48, startTick: 0, durTick: 480, velocity: 90, track: 0 },
+      { midi: 64, startTick: 480, durTick: 480, velocity: 90, track: 1 },
+    ],
+  });
+
+  const pattern = midiToPattern(parsed, { title: "Sanitário" });
+  const eventos = patternToEvents(pattern, pattern.bpm);
+
+  assert.ok(eventos.length > 0);
+  for (const evento of eventos) {
+    assert.ok(Number.isFinite(evento.timeSec));
+    assert.ok(Number.isFinite(evento.durSec));
+    assert.ok(evento.durSec > 0);
+  }
+});
+
+test("nota fora da grade (100 ticks) é encaixada no passo mais próximo e contabilizada", () => {
+  const parsed = parsedDoisAcks({
+    notes: [
+      { midi: 48, startTick: 100, durTick: 100, velocity: 90, track: 0 },
+      { midi: 60, startTick: 240, durTick: 120, velocity: 90, track: 0 },
+    ],
+  });
+
+  const pattern = midiToPattern(parsed, { title: "Fora da grade" });
+  const esquerda = pattern.voices.find((v) => v.hand === "left");
+
+  // A nota no tick 100 fica no passo 1 (120), não no 0 (0) nem no 2 (240).
+  assert.equal(esquerda.notes[0].step, 1);
+  // A nota curta (100 ticks → 0 passos pela fórmula) vira 1 passo mínimo.
+  assert.ok(esquerda.notes[0].dur >= 1);
+});
+
+test("bars é ceil(totalSteps / stepsPerBar) e respecta 1 compasso mínimo", () => {
+  const parsed = parsedDoisAcks({
+    notes: [
+      { midi: 48, startTick: 0, durTick: 1, velocity: 90, track: 0 },
+    ],
+  });
+
+  const pattern = midiToPattern(parsed, { title: "Barras" });
+  assert.ok(pattern.bars >= 1);
+
+  // 4/4 com 16 passos por compasso → uma nota de 1 tick deve caber em 1 compasso.
+  assert.equal(pattern.bars, 1);
+});

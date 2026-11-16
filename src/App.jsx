@@ -1155,6 +1155,7 @@ export default function App() {
             pieces={state.pieces}
             onAddPiece={addPiece}
             onBack={openRepertoire}
+            onOpenPattern={openPattern}
           />
         );
 

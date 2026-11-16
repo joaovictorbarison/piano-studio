@@ -6,7 +6,7 @@
  */
 
 import { useMemo, useState } from "react";
-import { ArrowLeft, Check, Plus, Search } from "lucide-react";
+import { ArrowLeft, Check, Music, Plus, Search } from "lucide-react";
 
 import {
   Badge,
@@ -39,7 +39,7 @@ const PIECE_KEYS = [...new Set(PIECE_CATALOG.map((piece) => piece.key))].sort(
   (a, b) => a.localeCompare(b, "pt-BR"),
 );
 
-export function PieceCatalogScreen({ pieces, onAddPiece, onBack }) {
+export function PieceCatalogScreen({ pieces, onAddPiece, onBack, onOpenPattern }) {
   const [query, setQuery] = useState("");
   const [genre, setGenre] = useState("");
   const [level, setLevel] = useState("");
@@ -50,10 +50,18 @@ export function PieceCatalogScreen({ pieces, onAddPiece, onBack }) {
     [pieces],
   );
 
-  const visiblePieces = useMemo(
-    () => filterPieces({ query, genre, level, key }),
-    [query, genre, level, key],
-  );
+  const visiblePieces = useMemo(() => {
+    const filtered = filterPieces({ query, genre, level, key });
+
+    // A trilha Brasil de Raiz usa trailOrder para se apresentar na ordem
+    // pedagógica (1..3, depois 91..94). Sem trailOrder vai para o fim.
+    if (genre !== "Brasil") return filtered;
+
+    const trailOrder = (piece) =>
+      Number.isFinite(piece.trailOrder) ? piece.trailOrder : Infinity;
+
+    return [...filtered].sort((a, b) => trailOrder(a) - trailOrder(b));
+  }, [query, genre, level, key]);
 
   return (
     <div>
@@ -164,24 +172,34 @@ export function PieceCatalogScreen({ pieces, onAddPiece, onBack }) {
                     </p>
                   </div>
 
-                  <Button
-                    variant={alreadyAdded ? "ghost" : "secondary"}
-                    disabled={alreadyAdded}
-                    onClick={() => onAddPiece(piece)}
-                    className="shrink-0"
-                  >
-                    {alreadyAdded ? (
-                      <>
-                        <Check className="h-4 w-4" />
-                        No repertório
-                      </>
-                    ) : (
-                      <>
-                        <Plus className="h-4 w-4" />
-                        Adicionar
-                      </>
-                    )}
-                  </Button>
+                  <div className="flex shrink-0 flex-col items-stretch gap-2">
+                    {piece.patternId && onOpenPattern ? (
+                      <Button
+                        variant="primary"
+                        onClick={() => onOpenPattern(piece.patternId)}
+                      >
+                        <Music className="h-4 w-4" />
+                        Ver partitura
+                      </Button>
+                    ) : null}
+                    <Button
+                      variant={alreadyAdded ? "ghost" : "secondary"}
+                      disabled={alreadyAdded}
+                      onClick={() => onAddPiece(piece)}
+                    >
+                      {alreadyAdded ? (
+                        <>
+                          <Check className="h-4 w-4" />
+                          No repertório
+                        </>
+                      ) : (
+                        <>
+                          <Plus className="h-4 w-4" />
+                          Adicionar
+                        </>
+                      )}
+                    </Button>
+                  </div>
                 </div>
               </Card>
             );

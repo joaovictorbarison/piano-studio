@@ -545,3 +545,35 @@ nibble-nibble; um bug silencioso de nibble virou 0 notas no primeiro teste.
 
 **Estado da suíte:** 351 testes passam; lint limpo (2 avisos pré-existentes);
 build OK. A Fase 6 está ativa no app.
+
+---
+
+## Piloto de partituras tocáveis (16/11/2026)
+
+**O que mudou:** os exercícios e as levadas do piloto viraram algo
+palpável — cada um mostra a partitura curta (4 compassos, em Dó, cifras de
+acorde) direto no detalhe da rotina, com um botão "Ouvir exemplo" ao lado
+(sintetizador do app, `createPatternTransport` em `play`). Nenhuma
+navegação extra: a partitura vive no card do exercício.
+
+**Decisões do dia:**
+
+- Piloto de 12 itens aprovado pelo dono: 6 exercícios (`tec-escala-maior`
+  já existia como `esc-c-maior`; os outros 5 ganharam Patterns novos de
+  técnica em `src/data/patterns/tecnica.js`) + 6 levadas (todas já tinham
+  Pattern desde a Fase 2/6).
+- Nova família "Técnica" (`tecnica`) no catálogo de Partituras — os 5
+  patterns de técnica aparecem lá também.
+- `ExerciseScore` (componente novo) resolve o padrão por `patternId`
+  (exercício via `item.exerciseId`, levada via `item.levadaId`), desenha
+  com o `ScoreView` existente e descarta o transporte ao desmontar.
+- Fora do escopo neste piloto: `SessionScreen`, `PartituraScreen`,
+  teclado/notas caindo, modo "esperar", MIDI (pausado pelo dono).
+- Execução nativa com ledger em `.superpowers/sdd/`; um smoke SSR por
+  componente (RED → GREEN) na falta de testing-library no repo.
+
+Spec: `docs/superpowers/specs/2026-11-16-exercicios-partitura-pilto-design.md`.
+Plano: `docs/superpowers/plans/2026-11-16-piloto-exercicios-partitura.md`.
+
+**Estado da suíte:** 364 testes passam; lint limpo (2 avisos
+pré-existentes em App.jsx/PartituraScreen.jsx); build OK.

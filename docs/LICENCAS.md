@@ -16,6 +16,15 @@ apenas no aparelho dele.
 | 30 levadas | Padrões rítmicos descritos | Descrição original do projeto | Autoral | 06/11/2026 |
 | 5 exercícios do piloto | Catálogo interno | Catálogo do 12 Notas | Autoral | 06/11/2026 |
 
+## Fase 6 — arquivos MIDI do dispositivo
+
+| Conteúdo | Tipo | Fonte | Licença | Data |
+|---|---|---|---|---|
+| Arquivos `.mid`/`.midi` que o aluno abre no app | Arquivo pessoal anexado à peça do repertório | Aparelho do aluno | Arquivo pessoal (fica só no aparelho; não entra no backup JSON) | 16/11/2026 |
+
+O parser e o conversor são próprios (`src/lib/midiFile.js`,
+`src/lib/midiToPattern.js`); nenhuma biblioteca de MIDI é embutida.
+
 ## Amostras de bateria da Fase 3
 
 | Conteúdo | Tipo | Fonte | Licença | Data |

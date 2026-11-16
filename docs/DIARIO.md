@@ -520,3 +520,28 @@ traz o material que já tem.
 
 **Próximo passo:** aprovar o plano e transformar a Fase 2 em tarefas
 executáveis (`F2-01` a `F2-09`) no `docs/BACKLOG.md`.
+
+---
+
+## Fase 6 concluída (16/11/2026)
+
+**O que mudou:** o aluno abre um `.mid` do aparelho pela Biblioteca
+("Abrir MIDI"); o app cria uma **peça pessoal** no repertório com o
+arquivo anexado (IndexedDB, só no aparelho, não entra no backup) e o move
+para a tela de partitura do motor — com pentagrama, notas caindo, grade,
+teclado e as mãos filtráveis (Ambas / Só direita / Só esquerda).
+
+**Decisões do dia:**
+
+- Parser SMF próprio (`midiFile.js`), sem dependência nova; `midiToPattern.js`
+  converte no momento de tocar (nada pré-codifica o padrão).
+- Arquivos pessoais do aluno continuam na regra 3: nunca no backup JSON,
+  nunca em dependências externas.
+- Saída 'MIDI' no anexo de peça permite tocar na mesma tela de partitura
+  do motor (Pattern).
+
+**O que aprendi:** o SMF não é difícil (~300 linhas), mas exige atenção a
+nibble-nibble; um bug silencioso de nibble virou 0 notas no primeiro teste.
+
+**Estado da suíte:** 351 testes passam; lint limpo (2 avisos pré-existentes);
+build OK. A Fase 6 está ativa no app.

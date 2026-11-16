@@ -49,8 +49,10 @@ Progresso
 Biblioteca
  ├─ Catálogo de peças ───────────► Lista de peças / adicionar ao repertório
  ├─ Meu repertório ──────────────► Lista de músicas
- │   └─ Música ─────────────────► Detalhe / anexo local / link legal
+ │   └─ Música ─────────────────► Detalhe / anexo local / link legal / tocar MIDI
  ├─ Levadas ─────────────────────► Lista de padrões / prática com metrônomo
+ ├─ Partituras ──────────────────► Lista tocável (motor + MIDI importado)
+ ├─ Abrir MIDI ──────────────────► Escolher do dispositivo → peça criada com anexo
  ├─ Backing tracks ──────────────► Player
  ├─ Teoria ──────────────────────► Ciclo das quintas / campos / escalas
  └─ Aulas ───────────────────────► Lista de vídeos / player
@@ -324,6 +326,6 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 | Teoria | P1 (Fase 3) | Implementada — ciclo, campos e quiz |
 | Aulas | P1 (Fase 3) | Tela “em breve” |
 | Partitura renderizada | P2 (Fase 5) | Tela “em breve” |
-| MIDI | P2 (Fase 6) | Tela “em breve” |
+| MIDI | P2 (Fase 6) | Implementada — abrir .mid do dispositivo; peça com anexo tocável; mãos separadas; controle de andamento |
 | Comunidade | P2 (Fase 7) | Tela “em breve”, sem dados falsos |
 | Professor | P2 (Fase 7) | Tela “em breve”, sem dados falsos |

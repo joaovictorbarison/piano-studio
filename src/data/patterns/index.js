@@ -14,13 +14,16 @@
  * Este arquivo é **somente leitura**: o app não guarda o padrão no estado do
  * aluno, ele só o lê. O que o aluno guarda é o progresso de cada `patternId`.
  *
- * No Lote 2 entram aqui os arquivos das outras famílias — `escalas.js`,
- * `arpejos.js`, `levadas.js`, `progressoes.js` e `leitura.js` —, cada um
- * com o seu bloco.
+ * No conteúdo existente: `brasil.js` (Módulo A da trilha), `levadas.js`
+ * (as 30 levadas), `progressoes.js` (8 progressões executáveis) e
+ * `piloto.js`. As famílias ainda por nascer entram em seus próprios
+ * arquivos.
  */
 
 import { PILOTO_PATTERNS } from "./piloto.js";
 import { BRASIL_PATTERNS } from "./brasil.js";
+import { LEVADA_PATTERNS } from "./levadas.js";
+import { PROGRESSAO_PATTERNS } from "./progressoes.js";
 
 /**
  * Todos os padrões que o app conhece.
@@ -29,7 +32,12 @@ import { BRASIL_PATTERNS } from "./brasil.js";
  *
  * @type {Pattern[]}
  */
-export const PATTERN_CATALOG = [...PILOTO_PATTERNS, ...BRASIL_PATTERNS];
+export const PATTERN_CATALOG = [
+  ...PILOTO_PATTERNS,
+  ...BRASIL_PATTERNS,
+  ...LEVADA_PATTERNS,
+  ...PROGRESSAO_PATTERNS,
+];
 
 /**
  * As famílias, na ordem em que a tela "Partituras" mostra.

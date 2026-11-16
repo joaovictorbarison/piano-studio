@@ -77,7 +77,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 5,
     description: "Estabilidade rítmica, coordenação básica.",
     handsTogether: true,
-    patternId: "lev-bossa-1",
+    patternId: "lev-levada-01",
   },
   {
     id: "levada-02",
@@ -94,6 +94,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 5,
     description: "Independência simples, marcação de tempo.",
     handsTogether: true,
+    patternId: "lev-levada-02",
   },
   {
     id: "levada-03",
@@ -110,6 +111,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 5,
     description: "Toque delicado, pedal de sustentação.",
     handsTogether: true,
+    patternId: "lev-levada-03",
   },
   {
     id: "levada-04",
@@ -126,6 +128,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 8,
     description: "Forma do blues, I–IV–V.",
     handsTogether: true,
+    patternId: "lev-levada-04",
   },
   {
     id: "levada-05",
@@ -142,6 +145,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 5,
     description: "Ritmo brasileiro, síncope básica.",
     handsTogether: true,
+    patternId: "lev-levada-05",
   },
   {
     id: "levada-06",
@@ -158,6 +162,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 5,
     description: "Energia rock, martelo rítmico.",
     handsTogether: true,
+    patternId: "lev-levada-06",
   },
   {
     id: "levada-07",
@@ -174,6 +179,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 5,
     description: "Compasso 3/4, sensação de valsa.",
     handsTogether: true,
+    patternId: "lev-levada-07",
   },
   {
     id: "levada-08",
@@ -190,6 +196,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 5,
     description: "Síncope, groove, precisão.",
     handsTogether: true,
+    patternId: "lev-levada-08",
   },
   {
     id: "levada-09",
@@ -206,6 +213,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 5,
     description: "Marca firme, estilo banda.",
     handsTogether: true,
+    patternId: "lev-levada-09",
   },
   {
     id: "levada-10",
@@ -222,6 +230,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 5,
     description: "Leitura de cifras, troca de acorde.",
     handsTogether: true,
+    patternId: "lev-levada-10",
   },
   {
     id: "levada-11",
@@ -238,6 +247,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 8,
     description: "Linha de baixo contínua, harmonia jazz.",
     handsTogether: true,
+    patternId: "lev-levada-11",
   },
   {
     id: "levada-12",
@@ -254,6 +264,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 8,
     description: "Energia blues, independência das mãos.",
     handsTogether: true,
+    patternId: "lev-levada-12",
   },
   {
     id: "levada-13",
@@ -270,7 +281,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 8,
     description: "Ritmo brasileiro autêntico, harmonia estendida.",
     handsTogether: true,
-    patternId: "lev-bossa-1",
+    patternId: "lev-levada-13",
   },
   {
     id: "levada-14",
@@ -287,6 +298,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 8,
     description: "Feeling shuffle, tercinas, blues rock.",
     handsTogether: true,
+    patternId: "lev-levada-14",
   },
   {
     id: "levada-15",
@@ -303,6 +315,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 8,
     description: "Precisão rítmica, groove sincopado.",
     handsTogether: true,
+    patternId: "lev-levada-15",
   },
   {
     id: "levada-16",
@@ -319,6 +332,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 8,
     description: "Salto de mão esquerda, estilo ragtime/stride.",
     handsTogether: true,
+    patternId: "lev-levada-16",
   },
   {
     id: "levada-17",
@@ -335,6 +349,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 8,
     description: "Harmonia rica, inversões.",
     handsTogether: true,
+    patternId: "lev-levada-17",
   },
   {
     id: "levada-18",
@@ -351,6 +366,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 8,
     description: "Ritmo latino, mão direita percussiva.",
     handsTogether: true,
+    patternId: "lev-levada-18",
   },
   {
     id: "levada-19",
@@ -367,6 +383,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 8,
     description: "Arpejo fluido, emoção, pedal.",
     handsTogether: true,
+    patternId: "lev-levada-19",
   },
   {
     id: "levada-20",
@@ -383,6 +400,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 8,
     description: "Ritmo jamaicano, offbeat, espaço entre notas.",
     handsTogether: true,
+    patternId: "lev-levada-20",
   },
   {
     id: "levada-21",
@@ -399,6 +417,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 10,
     description: "Improvisação rítmica, harmonia avançada.",
     handsTogether: true,
+    patternId: "lev-levada-21",
   },
   {
     id: "levada-22",
@@ -415,6 +434,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 10,
     description: "Velocidade, resistência, virtuosismo blues.",
     handsTogether: true,
+    patternId: "lev-levada-22",
   },
   {
     id: "levada-23",
@@ -431,6 +451,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 10,
     description: "Fusão bossa + samba, harmonia sofisticada.",
     handsTogether: true,
+    patternId: "lev-levada-23",
   },
   {
     id: "levada-24",
@@ -447,6 +468,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 10,
     description: "Métricas ímpares, harmonia moderna, precisão.",
     handsTogether: true,
+    patternId: "lev-levada-24",
   },
   {
     id: "levada-25",
@@ -463,6 +485,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 10,
     description: "Técnica de salto, ragtime, stride clássico.",
     handsTogether: true,
+    patternId: "lev-levada-25",
   },
   {
     id: "levada-26",
@@ -479,6 +502,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 10,
     description: "Ritmo afro-cubano, independência avançada.",
     handsTogether: true,
+    patternId: "lev-levada-26",
   },
   {
     id: "levada-27",
@@ -495,6 +519,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 10,
     description: "Expressividade, harmonia gospel moderna.",
     handsTogether: true,
+    patternId: "lev-levada-27",
   },
   {
     id: "levada-28",
@@ -511,6 +536,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 10,
     description: "Funk progressivo, harmonia de Hancock.",
     handsTogether: true,
+    patternId: "lev-levada-28",
   },
   {
     id: "levada-29",
@@ -527,6 +553,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 10,
     description: "Fusão brasileira, samba + rock.",
     handsTogether: true,
+    patternId: "lev-levada-29",
   },
   {
     id: "levada-30",
@@ -543,6 +570,7 @@ export const LEVADA_CATALOG = [
     suggestedMinutes: 10,
     description: "Piano solo completo, autonomia das mãos.",
     handsTogether: true,
+    patternId: "lev-levada-30",
   },
 ];
 

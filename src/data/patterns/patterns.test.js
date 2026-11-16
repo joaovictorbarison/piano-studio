@@ -13,7 +13,36 @@ test("o catálogo de padrões tem ids únicos", () => {
 test("todo patternId do catálogo de levadas existe no catálogo de padrões", () => {
   for (const levada of LEVADA_CATALOG) {
     if (!levada.patternId) continue;
-    assert.ok(getPattern(levada.patternId), `levada ${levada.id} aponta para ${levada.patternId}`);
+    assert.ok(
+      getPattern(levada.patternId),
+      `levada ${levada.id} aponta para ${levada.patternId}`,
+    );
+  }
+});
+
+test("todas as 30 levadas têm partitura tocável", () => {
+  for (const levada of LEVADA_CATALOG) {
+    assert.ok(
+      levada.patternId,
+      `levada ${levada.id} está sem padrão próprio`,
+    );
+    assert.ok(
+      getPattern(levada.patternId),
+      `levada ${levada.id} aponta para padrão inexistente`,
+    );
+  }
+});
+
+test("as progressões executáveis existem e têm ao menos 6 padrões", () => {
+  const progressoes = PATTERN_CATALOG.filter((p) =>
+    p.tags.includes("progressoes"),
+  );
+  assert.ok(
+    progressoes.length >= 6,
+    `família progressoes com só ${progressoes.length} padrões`,
+  );
+  for (const pattern of progressoes) {
+    assert.ok(getPattern(pattern.id));
   }
 });
 

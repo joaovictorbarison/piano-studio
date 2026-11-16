@@ -543,6 +543,18 @@ const LEVADA_RHYTHMS = {
       { step: 12, dur: 4 },
     ],
   },
+  // Valsa (3/4): baixo na 1, quinta/acorde na 2 e na 3. 12 passos (3 tempos).
+  waltz: {
+    swing: 0,
+    left: [
+      { step: 0, dur: 4, pitch: "root" },
+      { step: 8, dur: 4, pitch: "fifth" },
+    ],
+    right: [
+      { step: 4, dur: 4 },
+      { step: 8, dur: 4 },
+    ],
+  },
 };
 
 /**

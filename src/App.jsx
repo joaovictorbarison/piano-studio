@@ -179,6 +179,15 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const [saveError, setSaveError] = useState("");
   const [confirmRequest, setConfirmRequest] = useState(null);
+  /**
+   * A pilha de telas visitadas — o "voltar" único do app.
+   *
+   * Cada `navigate` empilha a tela atual; `back` desempilha. Assim, onde
+   * o aluno estiver, o botão de voltar o leva para a tela que ele estava
+   * vendo (o catálogo da qual abriu a partitura, a peça de onde abriu
+   * o padrão, a levada que tocou o botão, a rotina que abriu a sessão).
+   */
+  const [history, setHistory] = useState([]);
 
   /**
    * Abre uma confirmação e devolve uma promessa.
@@ -222,8 +231,22 @@ export default function App() {
     return () => clearTimeout(timeout);
   }, [toast]);
 
+  /**
+   * Empilha a tela atual e vai para a próxima.
+   *
+   * É o caminho de qualquer salto que o fluxo do app faz por dentro
+   * (abrir peça, levada, editor, sessão). Diferente de `navigate`, não
+   * tem desvios: quem chama já sabe aonde vai.
+   */
+  const pushTo = (nextScreen) => {
+    setHistory((current) => [...current.slice(-23), screen]);
+    setScreen(nextScreen);
+    window.scrollTo(0, 0);
+  };
+
   const navigate = (nextScreen) => {
     if (nextScreen === "sessao") return;
+    pushTo(nextScreen);
     if (nextScreen !== "editor") setEditingRoutine(null);
     if (nextScreen !== "rotina") setViewingRoutine(null);
     if (nextScreen !== "sessao-detalhe") setViewingSession(null);
@@ -231,7 +254,31 @@ export default function App() {
     if (nextScreen !== "peca") setViewingPiece(null);
     if (nextScreen !== "partitura") setViewingPattern(null);
     if (nextScreen === "teoria") setTheoryTab("ciclo");
-    setScreen(nextScreen);
+  };
+
+  /**
+   * Volta para a tela anterior (ou para a Home, quando não há histórico).
+   *
+   * Mesmo recorte de estado de `navigate`, com a diferença de que a tela
+   * de destino já existe na pilha — não empilha nada.
+   */
+  const back = () => {
+    const previous = history[history.length - 1];
+    if (!previous || previous === screen) {
+      pushTo("hoje");
+      return;
+    }
+
+    if (previous !== "editor") setEditingRoutine(null);
+    if (previous !== "rotina") setViewingRoutine(null);
+    if (previous !== "sessao-detalhe") setViewingSession(null);
+    if (previous !== "levada") setViewingLevada(null);
+    if (previous !== "peca") setViewingPiece(null);
+    if (previous !== "partitura") setViewingPattern(null);
+    if (previous === "teoria") setTheoryTab("ciclo");
+
+    setHistory((current) => current.slice(0, -1));
+    setScreen(previous);
     window.scrollTo(0, 0);
   };
 
@@ -250,50 +297,42 @@ export default function App() {
    */
   const openQuizGame = () => {
     setTheoryTab("quiz");
-    setScreen("teoria");
-    window.scrollTo(0, 0);
+    pushTo("teoria");
   };
 
   const openRoutineDetail = (routine) => {
     setViewingRoutine(routine);
-    setScreen("rotina");
-    window.scrollTo(0, 0);
+    pushTo("rotina");
   };
 
   const closeRoutineDetail = () => {
     setViewingRoutine(null);
-    setScreen("praticar");
-    window.scrollTo(0, 0);
+    back();
   };
 
   const openSessionDetail = (session) => {
     setViewingSession(session);
-    setScreen("sessao-detalhe");
-    window.scrollTo(0, 0);
+    pushTo("sessao-detalhe");
   };
 
   const closeSessionDetail = () => {
     setViewingSession(null);
-    setScreen("progresso");
-    window.scrollTo(0, 0);
+    back();
   };
 
   const openNewRoutine = () => {
     setEditingRoutine(null);
-    setScreen("editor");
-    window.scrollTo(0, 0);
+    pushTo("editor");
   };
 
   const openEditRoutine = (routine) => {
     setEditingRoutine(routine);
-    setScreen("editor");
-    window.scrollTo(0, 0);
+    pushTo("editor");
   };
 
   const cancelEditor = () => {
     setEditingRoutine(null);
-    setScreen(viewingRoutine ? "rotina" : "praticar");
-    window.scrollTo(0, 0);
+    back();
   };
 
   /**
@@ -316,9 +355,9 @@ export default function App() {
       const cameFromDetail = viewingRoutine?.id === updated.id;
       if (cameFromDetail) {
         setViewingRoutine(updated);
-        setScreen("rotina");
+        pushTo("rotina");
       } else {
-        setScreen("praticar");
+        pushTo("praticar");
       }
 
       setToast({
@@ -334,7 +373,7 @@ export default function App() {
         routines: [...previous.routines, routine],
       }));
       setViewingRoutine(routine);
-      setScreen("rotina");
+      pushTo("rotina");
       setToast({
         type: "success",
         title: "Rotina criada",
@@ -357,7 +396,7 @@ export default function App() {
       routines: [...previous.routines, copy],
     }));
     setViewingRoutine(copy);
-    setScreen("rotina");
+    pushTo("rotina");
     setToast({
       type: "success",
       title: "Rotina duplicada",
@@ -397,8 +436,7 @@ export default function App() {
     setSessionMetronome(getLastSessionMetronome(state.sessions, routine.id));
     setViewingRoutine(null);
     setViewingSession(null);
-    setScreen("sessao");
-    window.scrollTo(0, 0);
+    pushTo("sessao");
   };
 
   const startFreePractice = () => {
@@ -406,20 +444,17 @@ export default function App() {
     setSessionMetronome(getLastSessionMetronome(state.sessions, null));
     setViewingRoutine(null);
     setViewingSession(null);
-    setScreen("sessao");
-    window.scrollTo(0, 0);
+    pushTo("sessao");
   };
 
   const openLevada = (levada) => {
     setViewingLevada(levada);
-    setScreen("levada");
-    window.scrollTo(0, 0);
+    pushTo("levada");
   };
 
   const closeLevada = () => {
     setViewingLevada(null);
-    setScreen("levadas");
-    window.scrollTo(0, 0);
+    back();
   };
 
   /**
@@ -462,37 +497,26 @@ export default function App() {
     setViewingLevada(null);
     setViewingRoutine(null);
     setViewingSession(null);
-    setScreen("sessao");
-    window.scrollTo(0, 0);
+    pushTo("sessao");
   };
 
   const openCatalog = () => {
-    setScreen("catalogo");
-    window.scrollTo(0, 0);
-  };
-
-  const openRepertoire = () => {
-    setViewingPiece(null);
-    setScreen("repertorio");
-    window.scrollTo(0, 0);
+    pushTo("catalogo");
   };
 
   const openPiece = (piece) => {
     setViewingPiece(piece);
-    setScreen("peca");
-    window.scrollTo(0, 0);
+    pushTo("peca");
   };
 
   const closePiece = () => {
     setViewingPiece(null);
-    setScreen("repertorio");
-    window.scrollTo(0, 0);
+    back();
   };
 
   const closePattern = () => {
     setViewingPattern(null);
-    setScreen("biblioteca");
-    window.scrollTo(0, 0);
+    back();
   };
 
   /**
@@ -507,8 +531,7 @@ export default function App() {
     if (!pattern) return;
 
     setViewingPattern(pattern);
-    setScreen("partitura");
-    window.scrollTo(0, 0);
+    pushTo("partitura");
   };
 
   /**
@@ -638,7 +661,7 @@ export default function App() {
       pieces: previous.pieces.filter((item) => item.id !== piece.id),
     }));
     setViewingPiece(null);
-    setScreen("repertorio");
+    pushTo("repertorio");
     setToast({
       type: "success",
       title: "Peça excluída",
@@ -765,7 +788,7 @@ export default function App() {
     setSessionRoutine(null);
     setSessionMetronome(null);
     setViewingSession(session);
-    setScreen("sessao-detalhe");
+    pushTo("sessao-detalhe");
     setToast({
       type: "success",
       title: "Sessão salva",
@@ -777,7 +800,7 @@ export default function App() {
   const cancelSession = () => {
     setSessionRoutine(null);
     setSessionMetronome(null);
-    setScreen("praticar");
+    pushTo("praticar");
     setToast({
       type: "info",
       title: "Sessão descartada",
@@ -886,7 +909,7 @@ export default function App() {
     setEditingRoutine(null);
     setViewingRoutine(null);
     setViewingSession(null);
-    setScreen("hoje");
+    pushTo("hoje");
     setToast({
       type: "success",
       title: "Backup importado",
@@ -915,7 +938,7 @@ export default function App() {
 
     if (viewingRoutine?.id === routine.id) {
       setViewingRoutine(null);
-      setScreen("praticar");
+      pushTo("praticar");
     }
 
     setToast({
@@ -963,7 +986,7 @@ export default function App() {
       };
     });
 
-    setScreen("hoje");
+    pushTo("hoje");
     setToast({
       type: "success",
       title: "Tudo pronto",
@@ -998,7 +1021,7 @@ export default function App() {
     setViewingRoutine(null);
     setViewingSession(null);
     setViewingPiece(null);
-    setScreen("hoje");
+    pushTo("hoje");
     setToast({
       type: "info",
       title: "Dados apagados",
@@ -1134,7 +1157,7 @@ export default function App() {
             quiz={state.quiz}
             onQuizChange={updateQuiz}
             initialTab={theoryTab}
-            onBack={() => navigate("biblioteca")}
+            onBack={back}
           />
         );
 
@@ -1145,7 +1168,7 @@ export default function App() {
             onAddTrack={addAudioTrack}
             onRemoveTrack={removeAudioTrack}
             onResendTrack={resendAudioTrack}
-            onBack={() => navigate("biblioteca")}
+            onBack={back}
           />
         );
 
@@ -1154,7 +1177,7 @@ export default function App() {
           <PieceCatalogScreen
             pieces={state.pieces}
             onAddPiece={addPiece}
-            onBack={openRepertoire}
+            onBack={back}
             onOpenPattern={openPattern}
           />
         );
@@ -1166,7 +1189,7 @@ export default function App() {
             onOpenPiece={openPiece}
             onOpenCatalog={openCatalog}
             onCreatePiece={createOwnPiece}
-            onBack={() => navigate("biblioteca")}
+            onBack={back}
           />
         );
 
@@ -1188,7 +1211,7 @@ export default function App() {
         return (
           <PatternListScreen
             onOpenPattern={openPattern}
-            onBack={() => navigate("biblioteca")}
+            onBack={back}
           />
         );
 
@@ -1206,7 +1229,7 @@ export default function App() {
         return (
           <LevadasScreen
             onOpenLevada={openLevada}
-            onBack={() => navigate("biblioteca")}
+            onBack={back}
           />
         );
 
@@ -1254,7 +1277,7 @@ export default function App() {
         const soon = SOON_SCREENS[screen];
         if (soon) {
           return (
-            <SoonScreen screen={screen} onBack={() => navigate(soon.parent)} />
+            <SoonScreen screen={screen} onBack={back} />
           );
         }
 

@@ -170,3 +170,85 @@ Não usar cifras de sites não oficiais (ex.: blogs de acordes) — sem licença
 está anotado junto à fonte. Ruído comum aos dois IMSLP consultados: o
 site bloqueia download direto por robôs, mas as páginas e metadados foram
 conferidos via interface web.
+
+## Estado final da Fase 1 (15/11/2026)
+
+**O que de fato foi embutido (`collection: "brasil-de-raiz"`, gênero
+"Brasil", ordenado por `trailOrder`):**
+
+| # | Peça | trailOrder | patternId | Status |
+|---|------|------------|-----------|--------|
+| 1 | Ciranda Cirandinha | 1 | `pat-brasil-ciranda` | Embutida — cantiga tradicional (PD), arranjo próprio em Dó maior, 2/4, 59 notas |
+| 2 | Atirei o pau no gato | 2 | `pat-brasil-atirei-pau-no-gato` | Embutida — cantiga tradicional (PD), arranjo próprio em Dó maior, 2/4, 41 notas / 21 compassos (FÁ da frase "Mas o gato tô tô" incluída no pós-review) |
+| 3 | Hino Nacional Brasileiro | 3 | `pat-brasil-hino-nacional` | Embutida — Silva †1865 / arr. Nepomuceno †1920, Fá maior, 4/4, 157 notas / 40 compassos (fanfarra A + verso I; bloco B e o resto do verso I adiados — ver abaixo) |
+| 91 | Garota de Ipanema | 91 | — (link, nunca notação) | Link: jobim.org — protegida (Jobim †1994; Vinicius †1980) |
+| 92 | Carinhoso | 92 | — (link) | Link: Musica Brasilis — protegida até 2044 |
+| 93 | Chôros nº 1 | 93 | — (link) | Link: IMSLP — protegida até 2030 |
+| 94 | Marina | 94 | — (link) | Link: Musica Brasilis — protegida (Caymmi †2008) |
+
+Nenhuma das 7 entradas embute áudio ou letra. As 3 embutidas tocam no
+motor (PartituraScreen, modo espera com checkpoints + notas caindo).
+
+**Adiado para a Fase 2 (decisão do dono, 15/11/2026):**
+
+- **Lua Branca** e **Atraente** — as duas exigem ler a pauta; a leitura de
+  imagem/PDF nesta sessão não foi confiável (ver diagnóstico no ledger).
+  Os `trailOrder` 4 e 5 ficam reservados. Nenhuma nota foi inventada.
+- **Hino Nacional, bloco B da fanfarra e o resto do verso I** — escopo
+  intermediário honesto; o que está embutido é fanfarra A + verso I.
+- O ritmo do Hino está prosodicamente simplificado (semínimas; o hino
+  real usa pontuadas) — flag explícita para revisão do dono antes de
+  publicar.
+
+**Como o app apresenta a trilha:** filtro "Gênero: Brasil" no catálogo
+(ordem de trilha: 1, 2, 3, 91–94), botão "Ver partitura" só nas 3
+embutidas, "Ver partitura tocável" na peça pessoal quando ela carrega
+`patternId` (propagado por `createPieceFromCatalog` → `createPiece`,
+sobrevive ao backup/restore — `patternId` é pass-through no snapshot e
+coberto por testes de domínio e de backup).
+
+**Testes (`npm test`, node --test): 323 passando, 0 falhando.**
+Cobertura específica da trilha: `src/data/pieceCatalog.test.js`
+(resolve `patternId`/license/externalUrl das PD da coleção; trilha em
+[1..3, 91..94]; links sem `patternId`), `src/data/patterns/patterns.test.js`
+(todo `pat-brasil-*` existe no catálogo de padrões),
+`src/domain.test.js` (`createPieceFromCatalog` preserva `patternId`),
+`src/lib/backup.test.js` (peças sobrevivem ao round-trip do backup).
+`npm run lint`: 0 erros; 2 avisos `react(set-state-in-effect)`
+pré-existentes (anteriores à Fase 1; não introduzidos pela trilha) +
+1 aviso `no-dupe-keys` que a Fase 1 introduzira (`genre` duplicado em
+Garota de Ipanema) — corrigido no fecho (ver commit de fecho).
+`npm run build`: OK (vite 8.3.5; aviso de chunk > 500 kB é pré-existente).
+
+**Roteiro manual (automatizado via Playwright contra o build de produção;
+19/19 verificações passaram):** catálogo → filtro "Brasil" → ordem
+1,2,3,91..94 conferida → "Adicionar" Ciranda → partitura de Ciranda
+abre → aba "Notas caindo" com 59 blocos visíveis → modo espera pausa no
+checkpoint ("Esperando a sua nota") → tocar C4 no teclado conclui o 1º
+checkpoint → peça pessoal → "Ver partitura tocável" abre a partitura →
+"Exportar" backup JSON contém a peça com `patternId`
+`pat-brasil-ciranda` → reimportação do backup num contexto limpo
+restaura a peça e a partitura tocável abre (patternId preservado).
+Observação herdada: o back da partitura cai em Biblioteca (follow-up
+separado, fora do escopo da Fase 1).
+
+**Commits da Fase 0/1 (4c4ce16..HEAD):**
+
+- `4c4ce16` docs: verificação de licença da trilha Brasil de Raiz
+- `df5c818` docs: trilha Brasil de Raiz — reforço de fontes e Marina (Fase 0)
+- `1695df7` docs: nomeia o Instituto na linha da Marina (Fase 0)
+- `1d661c0` feat: catálogo com coleção e ordem de trilha; patternId na peça pessoal
+- `a8a3b48` feat: lead sheets do Módulo A da trilha Brasil de Raiz
+- `2f7ce2c` docs: Fase 1 embute 3 peças (dono decidiu; 4 e 5 na Fase 2)
+- `9726b7f` fix: lead sheets — nota faltante e fontes honestas (pós-review)
+- `42d9924` docs/tests: ponteiros honestos pós-re-review (Task 3 aprovada)
+- `fb4b96d` feat: trilha Brasil de Raiz no catálogo (Fase 1 — 3 peças + links MPB)
+- `b3d7055` fix: trilha coerente — gênero Brasil na Garota, atribuição no Hino, comentário do teste
+- `8215977` feat: trilha navegável no catálogo, com partitura tocável
+- `de301d5` feat: partitura tocável a partir da peça do repertório
+- (fecho) chore: fecho da Fase 1 da trilha Brasil de Raiz
+
+**Pendências honestas para a Fase 2:** Lua Branca e Atraente (fontes
+exigem leitor que esta sessão não teve); bloco B/verso I restante do
+Hino; revisão do ritmo simplificado do Hino pelo dono; back da partitura
+voltar para a tela de origem em vez de Biblioteca.

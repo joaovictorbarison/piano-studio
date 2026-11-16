@@ -91,16 +91,22 @@ vermelha do spec (edição Musica Brasilis = CC BY-SA 4.0 + atribuição;
 preferir a edição original via IMSLP). Verificação completa em
 `docs/trilha-brasil-de-raiz-verificacao.md` (acesso 15/11/2026).
 
-Transcrição das peças embutidas somente da edição PD (Vitale/Mattos/Viúva
-Canongia); MB CC BY-SA apenas com atribuição explícita aqui e no app.
+O app embute só melodia + cifra própria. Ciranda e Atirei são arranjos
+próprios de cantigas de roda tradicionais (PD). O Hino é melodia PD de
+Silva (arranjo de Nepomuceno), transcrita a partir das fontes consultadas
+na verificação (cifra melódica de Joanir confrontada com as correções de
+Zero Hora e com o ENADE — ver `docs/trilha-brasil-de-raiz-verificacao.md`);
+o link in-app aponta para a edição Musica Brasilis (CC BY-SA 4.0 +
+atribuição ao Instituto Musica Brasilis), sem copiar nada dessa edição
+para dentro do app. Nenhuma letra é embutida. A fonte definitiva das
+cantigas é a tradição oral (sem autor) — o Wikisource citado abaixo só traz
+a letra e serve de registro, não de partitura.
 
 | Peça | Tipo | Fonte | Licença | Data |
 |---|---|---|---|---|
 | Ciranda Cirandinha | Melodia + cifra (arranjo próprio) | Cantiga de roda tradicional — pt.wikisource.org/wiki/Ciranda_cirandinha | Domínio público (tradicional) | 15/11/2026 |
 | Atirei o pau no gato | Melodia + cifra (arranjo próprio) | Cantiga de roda tradicional — pt.wikisource.org/wiki/Atirei_o_pau_no_gato | Domínio público (tradicional) | 15/11/2026 |
-| Hino Nacional Brasileiro | Melodia + cifra | F. M. da Silva (†1865); letra de Duque-Estrada (†1927) fora do app; arranjo vocal de Nepomuceno (†1920); edição-fonte: Irmãos Vitale (scan IMSLP, PD) — imslp.org/wiki/Hino_nacional_brasileiro_(Silva,_Francisco_Manuel_da) — Musica Brasilis como alternativa (CC BY-SA 4.0 + atribuição ao Instituto Musica Brasilis) — musicabrasilis.org.br/pt-br/partituras/francisco-manuel-da-silva-hino-nacional-0/ | Domínio público no Brasil | 15/11/2026 |
-| Lua Branca | Melodia + cifra | Chiquinha Gonzaga (†1935); letra de Forrobodó fora do app; harmonização de J. Octaviano (†1962, protegida no Brasil até 2033) **não usada**; edição-fonte: Irmãos Vitale 1940 (scan Casa do Choro, PD) — acervo.casadochoro.com.br/files/uploads/scores/score_3738.pdf — Musica Brasilis como alternativa (CC BY-SA 4.0 + atribuição ao Instituto Musica Brasilis) — musicabrasilis.org.br/pt-br/partituras/chiquinha-gonzaga-lua-branca/ | Domínio público (obra) no Brasil | 15/11/2026 |
-| Atraente | Melodia + cifra | Chiquinha Gonzaga (†1935); edição-fonte: Viúva Canongia (1877, scan IMSLP, PD) — imslp.org/wiki/Atraente_(Gonzaga,_Chiquinha) | Domínio público (obra e edição) no Brasil | 15/11/2026 |
+| Hino Nacional Brasileiro | Melodia + cifra | F. M. da Silva (†1865); letra de Duque-Estrada (†1927) fora do app; arranjo vocal de Nepomuceno (†1920); verificação completa em `docs/trilha-brasil-de-raiz-verificacao.md`; link in-app: Musica Brasilis — edição CC BY-SA 4.0 (atribuição ao Instituto Musica Brasilis) — musicabrasilis.org.br/pt-br/partituras/francisco-manuel-da-silva-hino-nacional-0/ | Domínio público — Brasil (vida+70) — Silva †1865, Duque-Estrada †1927, arr. Nepomuceno †1920 — melodia embutida, letra não embutida | 15/11/2026 |
 | Garota de Ipanema | Metadados + link | Instituto Antônio Carlos Jobim — jobim.org (catálogo do app; já registrado em 06/11/2026). (re-verificação de 15/11/2026; manter 1 registro só — esta é a entrada vigente para a trilha) | Uso pessoal (link); obra protegida (Jobim †1994; Vinicius †1980) | 15/11/2026 |
 | Carinhoso | Metadados + link | Musica Brasilis — musicabrasilis.org.br/pt-br/partituras/pixinguinha-carinhoso/ | Uso pessoal (link); obra protegida no Brasil até 2037/2044 (João de Barro †1966; Pixinguinha †1973) | 15/11/2026 |
 | Chôros nº 1 | Metadados + link | IMSLP — imslp.org/wiki/Chôros_No.1,_W161_(Villa-Lobos,_Heitor) | Uso pessoal (link); obra protegida no Brasil até 2030 (Villa-Lobos †1959) | 15/11/2026 |
@@ -110,7 +116,9 @@ Nenhuma das peças acima embute áudio, letra ou arranjo moderno de autor
 vivo/protegido. As quatro de link permanecem sem notação no app até a
 obra cair em DP (Carinhoso: 2044; Chôros nº 1: 2030; Marina: 2079;
 Garota de Ipanema: 2065). O `trailOrder` 91 do Garota de
-Ipanema e o `collection: "brasil-de-raiz"` entram na Fase 1.
+Ipanema e o `collection: "brasil-de-raiz"` entraram na Fase 1. Lua Branca e
+Atraente (candidatas da Fase 0) **não** entraram na Fase 1 — ver
+`docs/trilha-brasil-de-raiz-verificacao.md`, seção "Estado final da Fase 1".
 
 ## Regras
 

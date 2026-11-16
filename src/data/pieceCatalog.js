@@ -192,7 +192,7 @@ export const PIECE_CATALOG = [
     id: "garota-de-ipanema",
     title: "Garota de Ipanema",
     composer: "Antônio Carlos Jobim / Vinicius de Moraes",
-    genre: "Bossa Nova",
+    genre: "Brasil",
     level: "intermediario",
     key: "Fá maior",
     bpm: 130,
@@ -200,7 +200,6 @@ export const PIECE_CATALOG = [
     source: "link",
     externalUrl: "https://www.jobim.org/",
     externalLabel: "Instituto Antônio Carlos Jobim",
-    genre: "Brasil",
     license: "Uso pessoal (link); obra protegida (Jobim †1994; Vinicius †1980)",
     notation: "",
     description:

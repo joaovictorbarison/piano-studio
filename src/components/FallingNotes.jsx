@@ -2,19 +2,21 @@
  * Notas caindo (motor de partitura — Lote 1).
  *
  * A vista que o aluno lê com o corpo: as notas descem **em cima da tecla**
- * a que pertencem, até a **linha de ataque** (a régua âmbar no rodapé,
- * logo acima do teclado), e somem quando chegam nela.
+ * a que pertencem, até a **linha de ataque** — a régua âmbar em 80% da
+ * altura da janela, logo acima do teclado —, e somem quando chegam nela.
  *
  * Alinhamento: o eixo horizontal é a **mesma geometria do teclado
  * virtual** (`src/lib/keyboardGeometry.js`) — cada nota é uma coluna na
  * largura da sua tecla branca ou preta. Por isso uma nota branca cai
  * sobre a branca certa e uma preta cai sobre a preta certa.
  *
- * Quem mede o tempo é o transporte: cada barra fica parada na sua
- * coluna e sobe/desce via `bottom`, calculado a cada frame a partir de
+ * Quem mede o tempo é o transporte: cada barra fica parada na sua coluna
+ * e sobe/desce via `bottom`, calculado a cada frame a partir de
  * `elapsedMs`. Sem `requestAnimationFrame` competindo com o áudio.
  *
- * Cores: mão esquerda = azul, mão direita = âmbar. A nota que o checkpoint
+ * Cores: mão esquerda = azul, mão direita = âmbar; a barra carrega uma
+ * faixa branca fina do lado da mão (esquerda à esquerda na esquerda,
+ * direita à direita na direita) — não só pela cor. A nota que o checkpoint
  * está esperando ganha um contorno branco.
  */
 
@@ -29,6 +31,9 @@ import { stepTimeSeconds } from "../lib/patternViews.js";
 
 /** Altura mínima de uma barra, em pixels. */
 const MIN_BAR_HEIGHT = 14;
+
+/** Onde fica a linha de ataque, como fração da altura da janela (0 = topo). */
+const PLAYHEAD_RATIO = 0.8;
 
 /** Cores das mãos — as mesmas do teclado e da grade. */
 const HAND_CLASSES = {
@@ -58,6 +63,8 @@ const HAND_NAMES = {
  * @param {number} [props.startMidi] Primeira altura do teclado (alinhada ao
  *   `PianoKeyboard` da tela).
  * @param {number} [props.octaves]
+ * @param {number} [props.windowSeconds] Quantos segundos de música cabem
+ *   acima da linha de ataque (2/4/6; 4 por padrão).
  */
 export function FallingNotes({
   pattern,
@@ -69,9 +76,13 @@ export function FallingNotes({
   elapsedMs = 0,
   startMidi = 48,
   octaves = 2,
+  windowSeconds = 4,
 }) {
-  // Uma janela de um compasso: é o que o aluno enxerga à frente.
-  const janelaMs = stepTimeSeconds(pattern, stepsPerBar(pattern), bpm) * 1000;
+  const janelaMs =
+    (Number(windowSeconds) > 0 ? Number(windowSeconds) : 4) * 1000;
+
+  // Quanto da janela fica abaixo da linha de ataque (a zona de pouso).
+  const abaixoDoAtaque = height * (1 - PLAYHEAD_RATIO);
 
   // `elapsedMs` vem do transporte como é — pode ser **negativo** durante o
   // pré-roll de um compasso. Nada de dobra módulo duração: a fórmula da
@@ -80,8 +91,9 @@ export function FallingNotes({
   // primeira nota ficar colada à tecla e som e vista saírem de sincronia.
   const decorrido = Number(elapsedMs) || 0;
 
-  // Pixels por milissegundo: quanto mais alta a janela, mais rápido cai.
-  const pxPorMs = janelaMs > 0 ? height / janelaMs : 0;
+  // Pixels por milissegundo: toda a faixa acima da linha de ataque é a
+  // janela de leitura.
+  const pxPorMs = (height * PLAYHEAD_RATIO) / janelaMs;
 
   // A mesma geometria do teclado: cada tecla vira uma coluna.
   const { whiteKeys, blackKeys } = buildKeys(startMidi, octaves);
@@ -116,6 +128,25 @@ export function FallingNotes({
       className="relative overflow-hidden rounded-xl border border-slate-800 bg-slate-950"
       style={{ height }}
     >
+      {/* Linhas de compasso: 1px, atrás das barras. */}
+      {Array.from({ length: pattern.bars }, (_, indice) => indice + 1)
+        .map((bar) => {
+          const inicioMs =
+            stepTimeSeconds(pattern, bar * stepsPerBar(pattern), bpm) * 1000;
+          const distanciaPx = (inicioMs - decorrido) * pxPorMs;
+
+          return { bar, distanciaPx };
+        })
+        .filter(({ distanciaPx }) => distanciaPx > -20 && distanciaPx < height)
+        .map(({ bar, distanciaPx }) => (
+          <div
+            key={bar}
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 z-0 h-px bg-slate-800"
+            style={{ bottom: `${abaixoDoAtaque + distanciaPx}px` }}
+          />
+        ))}
+
       {notes.map((note, index) => {
         const lane = lanePorMidi.get(note.midi);
 
@@ -126,9 +157,9 @@ export function FallingNotes({
 
         // O quanto falta para a nota soar, em pixels: a barra fica acima da
         // linha de ataque enquanto falta; no instante em que soa, toca a
-        // linha; depois some pelo rodapé. `decorrido` é negativo durante o
-        // pré-roll — a primeira nota desce desde o topo, em sincronia com
-        // o som.
+        // linha (e desce abaixo dela); depois some pelo rodapé.
+        // `decorrido` é negativo durante o pré-roll — a primeira nota desce
+        // desde o topo, em sincronia com o som.
         const distanciaPx = (note.startMs - decorrido) * pxPorMs;
 
         // A barra tem a altura da duração da nota — nota longa, barra
@@ -149,23 +180,37 @@ export function FallingNotes({
               onPress?.(note.midi);
             }}
             className={classNames(
-              "absolute rounded-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white",
+              "absolute z-[1] overflow-hidden rounded-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-white",
               HAND_CLASSES[note.hand] ?? "bg-slate-500",
-              lane.preta && "z-10",
-              isPending && "outline outline-2 outline-white",
+              lane.preta && "z-[2]",
+              isPending && "outline outline-2 outline-white z-[3]",
             )}
             style={{
               left: lane.left,
               width: lane.width,
-              bottom: `${distanciaPx}px`,
+              bottom: `${abaixoDoAtaque + distanciaPx}px`,
               height: `${alturaPx}px`,
             }}
-          />
+          >
+            {/* Faixa de mão: 2px na lateral (esquerda = mão esquerda). */}
+            {(note.hand === "left" || note.hand === "right") && (
+              <span
+                aria-hidden="true"
+                className={classNames(
+                  "absolute top-0 h-full w-[2px] bg-white/55",
+                  note.hand === "left" ? "left-0" : "right-0",
+                )}
+              />
+            )}
+          </button>
         );
       })}
 
-      {/* A linha de ataque: é aqui que a nota toca. */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-0.5 bg-amber-500" />
+      {/* A linha de ataque: é aqui que a nota soa. */}
+      <div
+        className="pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-amber-500"
+        style={{ bottom: `${abaixoDoAtaque}px` }}
+      />
     </div>
   );
 }

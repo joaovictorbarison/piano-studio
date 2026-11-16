@@ -83,3 +83,20 @@ test("o piloto de exercícios tem as seis partituras tocáveis", () => {
     assert.ok(getPattern(id === "tec-escala-maior" ? "esc-c-maior" : id));
   }
 });
+
+test("os seis exercícios do piloto estão ligados a uma partitura", () => {
+  const piloto = [
+    "tec-escala-maior",
+    "tec-arpejo",
+    "tec-dedilhado-triades",
+    "tec-acordes-quebrados",
+    "tec-baixo-alberti",
+    "tec-arpejo-setima",
+  ];
+
+  for (const id of piloto) {
+    const exercicio = EXERCISE_CATALOG.find((entry) => entry.id === id);
+    assert.ok(exercicio, `exercício ${id} sumiu do catálogo`);
+    assert.ok(exercicio.patternId, `exercício ${id} está sem patternId`);
+  }
+});

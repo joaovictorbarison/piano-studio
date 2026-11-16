@@ -86,6 +86,7 @@ export const EXERCISE_CATALOG = [
     category: "tecnica",
     minutes: 6,
     guidance: "Tônica, terça e quinta, subindo e descendo.",
+    patternId: "tec-arpejo",
   },
   {
     id: "tec-acordes-quebrados",
@@ -93,6 +94,7 @@ export const EXERCISE_CATALOG = [
     category: "tecnica",
     minutes: 6,
     guidance: "Mantenha a mão em arco e o polegar leve.",
+    patternId: "tec-acordes-quebrados",
   },
   {
     id: "tec-hanon",
@@ -128,6 +130,7 @@ export const EXERCISE_CATALOG = [
     category: "tecnica",
     minutes: 6,
     guidance: "1-3-5 na direita, 5-3-1 na esquerda; evite o polegar nas teclas pretas.",
+    patternId: "tec-dedilhado-triades",
   },
   {
     id: "tec-escala-dol-polegar",
@@ -142,6 +145,7 @@ export const EXERCISE_CATALOG = [
     category: "tecnica",
     minutes: 8,
     guidance: "Tônica, terça, quinta e sétima, subindo e descendo.",
+    patternId: "tec-arpejo-setima",
   },
   {
     id: "tec-baixo-alberti",
@@ -149,6 +153,7 @@ export const EXERCISE_CATALOG = [
     category: "tecnica",
     minutes: 6,
     guidance: "Baixo, agudo, médio, agudo — em colcheias, com a mão em arco.",
+    patternId: "tec-baixo-alberti",
   },
   {
     id: "tec-valsa-34",

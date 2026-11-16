@@ -76,7 +76,9 @@ export function midiToPattern(parsed, options = {}) {
     : "4/4";
   const passosPorCompasso = temposPorCompasso[timeSignature];
 
-  const notas = Array.isArray(parsed?.notes) ? parsed.notes : [];
+  const notas = (Array.isArray(parsed?.notes) ? parsed.notes : []).filter(
+    (nota) => nota?.channel !== 9,
+  );
   const solo = (Array.isArray(parsed?.tracks) ? parsed.tracks : []).length <= 1;
   const mediana = solo ? medianaInferior(notas.map((n) => n.midi)) : null;
 

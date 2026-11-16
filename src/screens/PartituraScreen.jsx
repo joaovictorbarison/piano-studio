@@ -319,8 +319,11 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
    * BPM muda sem recriar o transporte: o `setBpm` dele re-ancora o relógio
    * no passo atual sem perder sincronia nem reiniciar o padrão. (Mudar a
    * lista de deps do efeito de criação deixaria isto fora de propósito.)
+   * Também atualiza o ref de criação: trocar de mão recria o transporte
+   * com o BPM que o aluno vê na tela, não com o do arquivo original.
    */
   useEffect(() => {
+    bpmInicialRef.current = bpm;
     transportRef.current?.setBpm(bpm);
   }, [bpm]);
 

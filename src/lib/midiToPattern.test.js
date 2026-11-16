@@ -115,6 +115,20 @@ test("nota fora da grade (100 ticks) é encaixada no passo mais próximo e conta
   assert.ok(esquerda.notes[0].dur >= 1);
 });
 
+test("percussão GM (canal 9) é filtrada pelo conversor", () => {
+  const parsed = parsedDoisAcks({
+    notes: [
+      { midi: 48, startTick: 0, durTick: 240, velocity: 90, track: 0, channel: 0 },
+      { midi: 36, startTick: 0, durTick: 240, velocity: 90, track: 0, channel: 9 },
+    ],
+  });
+
+  const pattern = midiToPattern(parsed, { title: "Bateria" });
+  const esquerda = pattern.voices.find((v) => v.hand === "left");
+
+  assert.deepEqual(esquerda.notes.map((n) => n.midi), [[48]]);
+});
+
 test("bars é ceil(totalSteps / stepsPerBar) e respecta 1 compasso mínimo", () => {
   const parsed = parsedDoisAcks({
     notes: [

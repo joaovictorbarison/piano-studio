@@ -153,6 +153,24 @@ test("arquivo maior que 20 MB lança erro claro", () => {
   assert.throws(() => parseSmf(bytes), /20 ?MB/i);
 });
 
+test("nota sem note-off é rejeitada com mensagem clara", () => {
+  const bytes = new Uint8Array([
+    ...header(0, 1, 0x0070),
+    ...track([noteOn(0, 60, 100), endOfTrack]),
+  ]);
+
+  assert.throws(() => parseSmf(bytes), /note-off|truncado/);
+});
+
+test("byte de dados maior que 127 lança erro claro", () => {
+  const bytes = new Uint8Array([
+    ...header(0, 1, 0x0070),
+    ...track([{ delta: 0, bytes: [0x90, 200, 100] }, endOfTrack]),
+  ]);
+
+  assert.throws(() => parseSmf(bytes), /0–127|0-127/);
+});
+
 test("meta 0x58 com 3/4 vira timeSignature 3/4", () => {
   const bytes = smfFormat0(
     [noteOn(0, 60, 90), noteOff(240, 60)],

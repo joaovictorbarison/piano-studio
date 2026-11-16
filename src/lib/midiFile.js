@@ -203,9 +203,13 @@ function lerFaixa(bytes, offset) {
     const d2 = esperado === 2 ? bytes[cursor] : 0;
     if (esperado === 2) cursor += 1;
 
+    if (d1 > 127 || d2 > 127) {
+      throw new Error("Byte de dados fora do intervalo (0–127).");
+    }
+
     if ((status >>> 4) === 0x09 && d2 !== 0) {
       const arr = pendentes.get(d1) ?? [];
-      arr.push({ midi: d1, startTick: tick, velocity: d2 });
+      arr.push({ midi: d1, startTick: tick, velocity: d2, channel: status & 0x0f });
       pendentes.set(d1, arr);
       continue;
     }
@@ -218,15 +222,25 @@ function lerFaixa(bytes, offset) {
 
       if (arr && arr.length > 0) {
         const aberta = arr.shift();
+        if (arr.length === 0) {
+          pendentes.delete(d1);
+        }
         notes.push({
           midi: aberta.midi,
           startTick: aberta.startTick,
           durTick: Math.max(0, tick - aberta.startTick),
           velocity: aberta.velocity,
           track: -1, // preenchido pelo chamador
+          channel: aberta.channel,
         });
       }
     }
+  }
+
+  // Antes de devolver a faixa, verifica notas-on sem desligar: num SMF
+  // válido elas sempre são fechadas (o arquivo está truncado).
+  if (pendentes.size > 0) {
+    throw new Error("Nota sem note-off na faixa — o arquivo está truncado.");
   }
 
   return { events, next: fim, notes, tempoEncontrado, compassoEncontrado };

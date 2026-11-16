@@ -16,8 +16,6 @@
 /** Limite de tamanho aceito (o mesmo usado pelo fluxo de seleção). */
 export const MIDI_MAX_BYTES = 20 * 1024 * 1024;
 
-const NOTE_ON = 0x90;
-const NOTE_OFF = 0x80;
 const META = 0xff;
 const SYSEX = 0xf0;
 const ESYM = 0xf7;

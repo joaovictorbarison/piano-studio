@@ -542,6 +542,19 @@ export default function App() {
    * aberta a partir de uma sessão, este é o valor a somar ao tempo da
    * sessão — a integração com a sessão ativa fica para a próxima tarefa.
    */
+  /**
+   * Abre uma partitura a partir de um Pattern montado na hora.
+   *
+   * É o caminho do anexo .mid de uma peça (e do fluxo "Abrir MIDI"): o
+   * arquivo é convertido em Pattern só no momento de tocar, então ao
+   * abrir pela segunda vez ele volta novo (título, barras e notas
+   * derivadas do arquivo, não de um id fixo).
+   */
+  const openPatternDraft = (pattern) => {
+    setViewingPattern(pattern);
+    pushTo("partitura");
+  };
+
   const handlePatternFinish = ({ patternId, seconds }) => {
     if (!patternId) return;
 
@@ -1179,6 +1192,7 @@ export default function App() {
             onAddPiece={addPiece}
             onBack={back}
             onOpenPattern={openPattern}
+            onOpenPatternDraft={openPatternDraft}
           />
         );
 
@@ -1204,6 +1218,7 @@ export default function App() {
             onUpdate={updatePieceDetails}
             onDelete={deletePiece}
             onOpenPattern={openPattern}
+            onOpenPatternDraft={openPatternDraft}
           />
         ) : null;
 
@@ -1211,6 +1226,7 @@ export default function App() {
         return (
           <PatternListScreen
             onOpenPattern={openPattern}
+            onOpenPatternDraft={openPatternDraft}
             onBack={back}
           />
         );
@@ -1242,6 +1258,7 @@ export default function App() {
             onBack={closeLevada}
             onStartPractice={startLevadaPractice}
             onOpenPattern={openPattern}
+            onOpenPatternDraft={openPatternDraft}
           />
         ) : null;
 

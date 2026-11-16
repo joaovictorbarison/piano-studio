@@ -17,6 +17,7 @@ import {
   Eye,
   FileText,
   Music,
+  Play,
   Save,
   Trash2,
   Upload,
@@ -34,6 +35,8 @@ import {
   loadAttachment,
   saveAttachment,
 } from "../lib/attachments.js";
+import { parseSmf } from "../lib/midiFile.js";
+import { midiToPattern } from "../lib/midiToPattern.js";
 import { formatSeconds, getPieceSeconds } from "../lib/stats.js";
 
 const LEVEL_LABELS = Object.fromEntries(
@@ -67,8 +70,18 @@ function formatFileSize(bytes) {
   return `${Math.max(1, Math.round(size / 1024))} KB`;
 }
 
-function attachmentTypeLabel(type) {
+function attachmentTypeLabel(type, name = "") {
+  const ext = String(name).toLowerCase();
+
+  if (ext.endsWith(".mid") || ext.endsWith(".midi")) return "MIDI";
+
   return String(type).startsWith("image/") ? "Imagem" : "PDF";
+}
+
+function isMidiName(name = "") {
+  const ext = String(name).toLowerCase();
+
+  return ext.endsWith(".mid") || ext.endsWith(".midi");
 }
 
 export function PieceDetailScreen({
@@ -79,6 +92,7 @@ export function PieceDetailScreen({
   onUpdate,
   onDelete,
   onOpenPattern,
+  onOpenPatternDraft,
 }) {
   const [stage, setStage] = useState(piece.stage);
   const [notes, setNotes] = useState(piece.notes);
@@ -93,6 +107,7 @@ export function PieceDetailScreen({
   const [attachmentError, setAttachmentError] = useState("");
 
   const storageAvailable = isAttachmentStorageAvailable();
+  const isMidiAttachment = piece.attachment && isMidiName(piece.attachment.name);
 
   const dirty = stage !== piece.stage || notes !== piece.notes;
 
@@ -203,6 +218,39 @@ export function PieceDetailScreen({
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 0);
+  };
+
+  /**
+   * Toca a partitura MIDI anexada: lê o arquivo, converte em Pattern e abre
+   * a tela de partitura. Erros são mostrados no cartão do anexo — nunca
+   * manda para uma tela quebrada.
+   */
+  const handlePlayMidi = async () => {
+    if (!piece.attachment || !onOpenPatternDraft) return;
+
+    setAttachmentError("");
+    setOpeningAttachment(true);
+
+    const result = await loadAttachment(piece.attachment.id);
+
+    if (!result.ok) {
+      setOpeningAttachment(false);
+      setAttachmentError(result.error);
+      return;
+    }
+
+    try {
+      const parsed = parseSmf(new Uint8Array(await result.blob.arrayBuffer()));
+      const pattern = midiToPattern(parsed, { title: piece.title });
+
+      setOpeningAttachment(false);
+      onOpenPatternDraft(pattern);
+    } catch (err) {
+      setOpeningAttachment(false);
+      setAttachmentError(
+        err instanceof Error ? err.message : "Não consegui abrir o MIDI.",
+      );
+    }
   };
 
   const handleRemoveAttachment = async () => {
@@ -431,7 +479,7 @@ export function PieceDetailScreen({
                 {piece.attachment.name}
               </p>
               <p className="mt-0.5 text-xs text-slate-500">
-                {attachmentTypeLabel(piece.attachment.type)}
+                {attachmentTypeLabel(piece.attachment.type, piece.attachment.name)}
                 {formatFileSize(piece.attachment.size)
                   ? ` · ${formatFileSize(piece.attachment.size)}`
                   : ""}
@@ -439,18 +487,28 @@ export function PieceDetailScreen({
             </div>
 
             <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <Button
-                variant="secondary"
-                onClick={handleOpenAttachment}
-                disabled={attachmentBusy || openingAttachment}
-              >
-                <Eye className="h-4 w-4" />
-                {openingAttachment
-                  ? "Abrindo…"
-                  : attachmentUrl
-                    ? "Recarregar"
-                    : "Ver arquivo"}
-              </Button>
+              {isMidiAttachment ? (
+                <Button
+                  onClick={handlePlayMidi}
+                  disabled={attachmentBusy || openingAttachment}
+                >
+                  <Play className="h-4 w-4" />
+                  {openingAttachment ? "Abrindo…" : "Tocar esta partitura"}
+                </Button>
+              ) : (
+                <Button
+                  variant="secondary"
+                  onClick={handleOpenAttachment}
+                  disabled={attachmentBusy || openingAttachment}
+                >
+                  <Eye className="h-4 w-4" />
+                  {openingAttachment
+                    ? "Abrindo…"
+                    : attachmentUrl
+                      ? "Recarregar"
+                      : "Ver arquivo"}
+                </Button>
+              )}
               <Button
                 variant="secondary"
                 onClick={handleDownloadAttachment}
@@ -477,7 +535,7 @@ export function PieceDetailScreen({
               </Button>
             </div>
 
-            {attachmentUrl ? (
+            {attachmentUrl && !isMidiAttachment ? (
               <div className="mt-3">
                 {String(piece.attachment.type).startsWith("image/") ? (
                   <img

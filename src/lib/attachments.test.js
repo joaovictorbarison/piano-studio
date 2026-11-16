@@ -8,6 +8,38 @@ import {
   validateAttachmentFile,
 } from "./attachments.js";
 
+test("validateAttachmentFile aceita .mid / .midi além de PDF e imagem", () => {
+  assert.deepEqual(
+    validateAttachmentFile({
+      name: "melodia.mid",
+      type: "audio/midi",
+      size: 10 * 1024,
+    }),
+    { ok: true },
+  );
+  assert.deepEqual(
+    validateAttachmentFile({
+      name: "melodia.mid",
+      type: "audio/x-midi",
+      size: 10 * 1024,
+    }),
+    { ok: true },
+  );
+  assert.deepEqual(
+    validateAttachmentFile({
+      name: "melodia.midi",
+      type: "application/octet-stream",
+      size: 10 * 1024,
+    }),
+    { ok: true },
+  );
+  // PDF/imagem continuam aceitos (mensagem de erro fala de MIDI).
+  assert.match(
+    validateAttachmentFile({ type: "text/plain", size: 10 }).error,
+    /MIDI/,
+  );
+});
+
 test("validateAttachmentFile aceita PDF e imagem dentro do limite", () => {
   assert.deepEqual(
     validateAttachmentFile({

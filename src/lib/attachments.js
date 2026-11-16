@@ -33,11 +33,22 @@ export function validateAttachmentFile(file) {
     return { ok: false, error: "Escolha um arquivo." };
   }
 
-  const type = String(file.type ?? "");
-  const isAllowed = type === "application/pdf" || type.startsWith("image/");
+  const type = String(file.type ?? "").toLowerCase();
+  const name = String(file.name ?? "").toLowerCase();
 
-  if (!isAllowed) {
-    return { ok: false, error: "Use um PDF ou uma imagem." };
+  const isMidi =
+    name.endsWith(".mid") ||
+    name.endsWith(".midi") ||
+    type === "audio/midi" ||
+    type === "audio/x-midi" ||
+    type === "audio/mid" ||
+    type === "audio/x-step";
+
+  const isPdfOrImage =
+    type === "application/pdf" || type.startsWith("image/");
+
+  if (!isMidi && !isPdfOrImage) {
+    return { ok: false, error: "Use um MIDI, um PDF ou uma imagem." };
   }
 
   const size = Number(file.size);

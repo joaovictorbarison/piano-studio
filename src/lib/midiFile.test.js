@@ -171,6 +171,54 @@ test("byte de dados maior que 127 lança erro claro", () => {
   assert.throws(() => parseSmf(bytes), /0–127|0-127/);
 });
 
+test("mudança de programa em outro canal (0xC1) não é confundida com 2 bytes", () => {
+  const bytes = new Uint8Array([
+    ...header(0, 1, 0x0070),
+    ...track([
+      meta(0, 0x51, [0x07, 0xa1, 0x20]),
+      noteOn(0, 60, 100),
+      { delta: 0, bytes: [0xc1, 19] }, // program change, channel 2: 1 byte
+      noteOff(240, 60),
+      endOfTrack,
+    ]),
+  ]);
+
+  const parsed = parseSmf(bytes);
+  assert.equal(parsed.notes.length, 1);
+});
+
+test("pitch wheel (0xE1) é lido como 2 bytes, não como 3", () => {
+  const bytes = new Uint8Array([
+    ...header(0, 1, 0x0070),
+    ...track([
+      meta(0, 0x51, [0x07, 0xa1, 0x20]),
+      noteOn(0, 60, 100),
+      noteOff(240, 60),
+      { delta: 0, bytes: [0xe1, 0x7f, 0x00] }, // pitch wheel
+      endOfTrack,
+    ]),
+  ]);
+
+  const parsed = parseSmf(bytes);
+  assert.equal(parsed.notes.length, 1);
+});
+
+test("mensagem de sistema em tempo real (0xF8) é ignorada", () => {
+  const bytes = new Uint8Array([
+    ...header(0, 1, 0x0070),
+    ...track([
+      meta(0, 0x51, [0x07, 0xa1, 0x20]),
+      noteOn(0, 60, 100),
+      { delta: 0, bytes: [0xf8] }, // clock
+      noteOff(240, 60),
+      endOfTrack,
+    ]),
+  ]);
+
+  const parsed = parseSmf(bytes);
+  assert.equal(parsed.notes.length, 1);
+});
+
 test("meta 0x58 com 3/4 vira timeSignature 3/4", () => {
   const bytes = smfFormat0(
     [noteOn(0, 60, 90), noteOff(240, 60)],

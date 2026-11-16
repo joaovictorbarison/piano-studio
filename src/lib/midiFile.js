@@ -25,8 +25,26 @@ const META_TIME_SIG = 0x58;
 
 /** Bytes por evento, para status de canal de 8 até 0xE0 (inclusive). */
 function dataBytesFor(status) {
-  if (status === 0xc0 || status === 0xd0) return 1;
-  if (status >= 0x80 && status <= 0xe0) return 2;
+  const nibble = (status >>> 4) & 0x0f;
+
+  // Eventos de canal: 8, 9 (note off/on), A (poly aftertouch), B (CC), E (pitch wheel).
+  if (
+    nibble === 0x08 || nibble === 0x09 ||
+    nibble === 0x0a || nibble === 0x0b || nibble === 0x0e
+  ) {
+    return 2;
+  }
+
+  // C (programa) e D (pressão de canal): 1 byte.
+  if (nibble === 0x0c || nibble === 0x0d) return 1;
+
+  // Mensagens de sistema.
+  if (status === 0xf1 || status === 0xf3) return 1;   // MTC quarter frame / global program change
+  if (status === 0xf2) return 2;                      // song position pointer
+  if (status === 0xf4 || status === 0xf5 || status === 0xf6) return 0;
+  if (status === 0xf8 || status === 0xf9) return 0;
+  if (status === 0xfa || status === 0xfb || status === 0xfc) return 0;
+  if (status === 0xfd || status === 0xfe) return 0;
 
   return 0;
 }
@@ -195,6 +213,10 @@ function lerFaixa(bytes, offset) {
 
     const esperado = dataBytesFor(status);
     if (esperado === 0) {
+      // Mensagens de sistema em tempo real (clock, start/stop/continue,
+      // active sensing): o parser não precisa delas — ignora.
+      if (status >= 0xf0) continue;
+
       throw new Error("Status desconhecido no MIDI.");
     }
 

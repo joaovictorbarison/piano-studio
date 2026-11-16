@@ -335,6 +335,8 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
             onPress={handlePressMidi}
             height={300}
             elapsedMs={elapsedMs}
+            startMidi={startMidi}
+            octaves={octaves}
           />
         )}
         {tab === "grade" && (

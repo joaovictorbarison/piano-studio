@@ -52,7 +52,13 @@ import {
   PATTERN_FAMILIES,
   getPattern,
 } from "./data/patterns/index.js";
-import { clearAttachments, deleteAttachment } from "./lib/attachments.js";
+import {
+  clearAttachments,
+  deleteAttachment,
+  saveAttachment,
+} from "./lib/attachments.js";
+import { parseSmf } from "./lib/midiFile.js";
+import { midiToPattern } from "./lib/midiToPattern.js";
 import {
   clearAudioTracks,
   deleteAudioTrack,
@@ -617,6 +623,48 @@ export default function App() {
    * O `source` fica "user-file": a obra não é do catálogo nem tem link legal
    * embutido. O arquivo em si é anexado depois, no detalhe da peça.
    */
+  const addMidiPiece = async (title, file) => {
+    try {
+      // Salva o arquivo no aparelho primeiro — a peça só nasce se o anexo existir.
+      const salvo = await saveAttachment(file);
+
+      if (!salvo.ok) return { ok: false, error: salvo.error };
+
+      const parsed = parseSmf(new Uint8Array(await file.arrayBuffer()));
+      const pattern = midiToPattern(parsed, { title });
+
+      const piece = createPiece({
+        title,
+        composer: "Arquivo pessoal",
+        catalogId: null,
+        source: "user-file",
+        license: "Arquivo pessoal",
+        attachment: salvo.attachment,
+      });
+
+      setState((previous) => ({
+        ...previous,
+        pieces: [...previous.pieces, piece],
+      }));
+
+      openPatternDraft(pattern);
+
+      setToast({
+        type: "success",
+        title: "Peça criada",
+        message: `"${piece.title}" entrou no seu repertório.`,
+      });
+
+      return { ok: true };
+    } catch (err) {
+      return {
+        ok: false,
+        error:
+          err instanceof Error ? err.message : "Não consegui abrir o arquivo.",
+      };
+    }
+  };
+
   const createOwnPiece = (draft) => {
     const piece = createPiece({ ...draft, source: "user-file" });
 
@@ -1162,7 +1210,9 @@ export default function App() {
         ) : null;
 
       case "biblioteca":
-        return <LibraryScreen onNavigate={navigate} />;
+        return (
+          <LibraryScreen onNavigate={navigate} onAddMidiPiece={addMidiPiece} />
+        );
 
       case "teoria":
         return (

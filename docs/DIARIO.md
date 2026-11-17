@@ -665,3 +665,25 @@ sinal de fim.
 
 **Verificação:** 368/368 testes, lint limpo, build ok; rodagem headless
 confirma barra dupla à direita das duas claves (Alberti e Vals).
+
+## Pós-piloto — conteúdo cortado fora do SVG (16/11/2026)
+
+**O dono reportou (terceira vez):** o Waltz mostrava o 4º compasso só
+com o baixo F; os dois acordes nos tempos 2 e 3 sumiam junto com a
+cifra.
+
+**Causa raiz (definitiva):** o `Formatter` era chamado com
+`justifyWidth = largura` (a largura total do papel), mas o conteúdo
+só justifica de verdade dentro do espaço útil do pentagrama
+(`staveNoteStartX → staveNoteEndX`). O excesso transbordava além da
+borda direita do SVG — o que o navegador recortava sem aviso, deixando
+os compassos finais invisíveis e as cifras faltantes.
+
+**Correção:** `formatToStave` justifica dentro do espaço útil do
+stave; e o papel passou a 175 px por compasso para acomodar peças
+densem tais como o Baixo de Alberti (~694 px de conteúdo mínimo).
+
+**Verificação:** amostras do catálogo inteiro (as 7 peças piloto +
+49 catalogados) passam: nenhum conteúdo ultrapassa a clave; 368/368
+testes, lint limpo, build ok; rodagem em Chromium confirma conteúdo
+visível em todos os cards.

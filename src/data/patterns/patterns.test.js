@@ -100,3 +100,25 @@ test("os seis exercícios do piloto estão ligados a uma partitura", () => {
     assert.ok(exercicio.patternId, `exercício ${id} está sem patternId`);
   }
 });
+
+test("a levada de blues básico tem a forma completa de 12 compassos", () => {
+  const p = getPattern("lev-levada-04");
+
+  assert.equal(p.bars, 12);
+  assert.deepEqual(
+    p.chords.map((c) => c.symbol),
+    ["C7", "C7", "C7", "C7", "F7", "F7", "C7", "C7", "G7", "F7", "C7", "G7"],
+  );
+
+  const right = p.voices.find((v) => v.hand === "right").notes;
+  // 2 acordes por compasso × 12 compassos, cada um com 4 alturas dom7.
+  assert.equal(right.length, 12 * 2);
+  for (const nota of right) {
+    assert.equal(nota.midi.length, 4, "acorde dom7 deve ter 4 alturas");
+  }
+  // Todos os acordes são dominantes (o 9º e o 12º compassos são G7).
+  const razes = right.filter((n) => n.step % 16 === 4).map((n) => n.midi[0]);
+  for (const midi of razes.slice(0, 8)) {
+    assert.ok([60, 65, 67].includes(midi), `raiz inesperada ${midi}`);
+  }
+});

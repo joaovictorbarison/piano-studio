@@ -12,7 +12,7 @@
 
 import { NOTE_TO_PC } from "../theory.js";
 import { parsePortugueseKey } from "../../lib/keys.js";
-import { levadaPattern } from "../patternBuilders.js";
+import { chordTones, levadaPattern } from "../patternBuilders.js";
 import { LEVADA_CATALOG } from "../levadaCatalog.js";
 
 /** O estilo mais próximo de cada estilo de levada. */
@@ -63,7 +63,86 @@ function rootMidiOf(tonic) {
  * @param {Object} levada
  * @returns {Object}
  */
+/**
+ * "Blues básico 12 compassos" na forma completa: I–IV–V em C7, F7 e G7.
+ *
+ * O construtor genérico (`levadaPattern`) só repete a tónica — não existe
+ * "forma de blues" nele. Aqui o compasso vira o comping de sempre (baixo na
+ * fundamental e na quinta, mão direita nos tempos 2 e 4 com swing 0.66),
+ * agora com a harmonia mudando a cada compasso como o catálogo promete.
+ */
+const BLUES_12_BARS = [
+  // { tonic, symbol } por compasso, na ordem da forma clássica.
+  { tonic: "C", symbol: "C7" },
+  { tonic: "C", symbol: "C7" },
+  { tonic: "C", symbol: "C7" },
+  { tonic: "C", symbol: "C7" },
+  { tonic: "F", symbol: "F7" },
+  { tonic: "F", symbol: "F7" },
+  { tonic: "C", symbol: "C7" },
+  { tonic: "C", symbol: "C7" },
+  { tonic: "G", symbol: "G7" },
+  { tonic: "F", symbol: "F7" },
+  { tonic: "C", symbol: "C7" },
+  { tonic: "G", symbol: "G7" },
+];
+
+/** MIDI do baixo (uma oitava abaixo) e do acorde (no médio) por tônica. */
+const BLUES_NOTES = {
+  C: { baixo: 36, acorde: 60 }, // Dó2 / Dó4
+  F: { baixo: 41, acorde: 65 }, // Fá2 / Fá4
+  G: { baixo: 43, acorde: 67 }, // Sol2 / Sol4
+};
+
+const BAR_LENGTH = 16; // 4/4 × 4 passos por tempo
+
+function blues12Pattern(levada) {
+  const left = [];
+  const right = [];
+  const chords = [];
+
+  BLUES_12_BARS.forEach(({ tonic, symbol }, bar) => {
+    const base = bar * BAR_LENGTH;
+    const notas = BLUES_NOTES[tonic];
+    const acorde = chordTones(notas.acorde, "dom7");
+    const acento = bar === 0 || bar === 8 ? 0.9 : 0.8;
+
+    // Baixo: fundamental no tempo 1, quinta no tempo 3.
+    left.push({ step: base + 0, dur: 4, midi: [notas.baixo], vel: acento, accent: bar === 0 });
+    left.push({ step: base + 8, dur: 4, midi: [notas.baixo + 7], vel: 0.7 });
+
+    // Mão direita: acorde dominante nos contratempos do 2 e do 4.
+    right.push({ step: base + 4, dur: 2, midi: [...acorde], vel: 0.8, accent: true });
+    right.push({ step: base + 12, dur: 2, midi: [...acorde], vel: 0.7 });
+
+    chords.push({ step: base, dur: BAR_LENGTH, symbol });
+  });
+
+  return {
+    id: `lev-${levada.id}`,
+    title: levada.name,
+    level: levada.level,
+    tonic: "C",
+    mode: "major",
+    timeSignature: "4/4",
+    bpm: levada.bpmMin,
+    stepsPerBeat: 4,
+    bars: 12,
+    swing: 0.66,
+    grooveId: null,
+    voices: [
+      { hand: "left", notes: left },
+      { hand: "right", notes: right },
+    ],
+    chords,
+    tags: ["levada", "blues", "levadas"],
+    description: levada.description,
+  };
+}
+
 function patternParaLevada(levada) {
+  if (levada.id === "levada-04") return blues12Pattern(levada);
+
   const parsed = parsePortugueseKey(levada.key);
   const style = STYLE_MAP[levada.style] ?? "pop";
   const pattern = levadaPattern({

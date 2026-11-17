@@ -16,6 +16,7 @@
 export const EXERCISE_CATEGORIES = [
   { id: "aquecimento", label: "Aquecimento" },
   { id: "tecnica", label: "Técnica" },
+  { id: "progressoes", label: "Progressões" },
   { id: "leitura", label: "Leitura" },
   { id: "repertorio", label: "Repertório" },
   { id: "teoria", label: "Teoria" },
@@ -359,6 +360,72 @@ export const EXERCISE_CATALOG = [
     minutes: 8,
     guidance: "Melodia simples com a mão direita, sem partitura.",
   },
+  // Progressões — as mesmas que a tela de Partituras toca, agora executáveis dentro de rotinas.
+  {
+    id: "prog-i-v-vi-iv",
+    name: "I–V–vi–IV",
+    category: "progressoes",
+    minutes: 6,
+    guidance: "Progressão pop clássica: I–V–vi–IV.",
+    patternId: "prog-p-1-5-6-4",
+  },
+  {
+    id: "prog-ii-v-i",
+    name: "ii–V–I",
+    category: "progressoes",
+    minutes: 6,
+    guidance: "Cadência de ouro do jazz: ii–V–I.",
+    patternId: "prog-p-2-5-1",
+  },
+  {
+    id: "prog-i-iv-v-i",
+    name: "I–IV–V–I",
+    category: "progressoes",
+    minutes: 6,
+    guidance: "Cadência perfeita: I–IV–V–I.",
+    patternId: "prog-p-1-4-5-1",
+  },
+  {
+    id: "prog-i-vi-iv-v",
+    name: "I–vi–IV–V",
+    category: "progressoes",
+    minutes: 6,
+    guidance: "Doo-wop: I–vi–IV–V.",
+    patternId: "prog-p-1-6-4-5",
+  },
+  {
+    id: "prog-i-vi-ii-v",
+    name: "I–vi–ii–V",
+    category: "progressoes",
+    minutes: 6,
+    guidance: "Cadeia jazz: I–vi–ii–V.",
+    patternId: "prog-p-1-6-2-5",
+  },
+  {
+    id: "prog-ii-v-i-vi",
+    name: "ii–V–I–vi",
+    category: "progressoes",
+    minutes: 6,
+    guidance: "Turnaround: ii–V–I–vi.",
+    patternId: "prog-p-2-5-1-6",
+  },
+  {
+    id: "prog-i-iv-v-iv",
+    name: "I–IV–V–IV",
+    category: "progressoes",
+    minutes: 6,
+    guidance: "I–IV–V–IV: plagal repetida.",
+    patternId: "prog-p-1-4-5-4",
+  },
+  {
+    id: "prog-i-iv",
+    name: "I–IV",
+    category: "progressoes",
+    minutes: 6,
+    guidance: "I–IV: simples e direta.",
+    patternId: "prog-p-1-4",
+  },
+
 ];
 
 /** Índice por id, para busca rápida. */

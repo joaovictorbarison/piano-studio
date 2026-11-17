@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 
 import { PATTERN_CATALOG, getPattern } from "./index.js";
 import { LEVADA_CATALOG } from "../levadaCatalog.js";
-import { EXERCISE_CATALOG } from "../exerciseCatalog.js";
+import {
+  EXERCISE_CATALOG,
+  EXERCISE_CATEGORIES,
+} from "../exerciseCatalog.js";
 import { isValidPattern } from "../../lib/pattern.js";
 
 test("o catálogo de padrões tem ids únicos", () => {
@@ -209,6 +212,25 @@ test("os catorze exercícios do ciclo completo estão ligados a uma partitura", 
     assert.ok(
       exercicio.patternId,
       `exercício ${id} está sem patternId`,
+    );
+  }
+});
+
+test("a categoria progressões existe e tem oito exercícios ligados a padrões", () => {
+  const category = EXERCISE_CATEGORIES.find(
+    (entry) => entry.id === "progressoes",
+  );
+  assert.ok(category, "categoria progressoes ausente");
+
+  const itens = EXERCISE_CATALOG.filter(
+    (entry) => entry.category === "progressoes",
+  );
+  assert.equal(itens.length, 8);
+  for (const item of itens) {
+    assert.ok(item.patternId, `${item.id} sem patternId`);
+    assert.ok(
+      getPattern(item.patternId),
+      `${item.patternId} não está no catálogo de padrões`,
     );
   }
 });

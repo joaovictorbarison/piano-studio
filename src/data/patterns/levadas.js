@@ -68,7 +68,7 @@ function rootMidiOf(tonic) {
  *
  * O construtor genérico (`levadaPattern`) só repete a tónica — não existe
  * "forma de blues" nele. Aqui o compasso vira o comping de sempre (baixo na
- * fundamental e na quinta, mão direita nos tempos 2 e 4 com swing 0.66),
+ * fundamental e na quinta, mão direita nos tempos 2 e 4 em semínimas),
  * agora com a harmonia mudando a cada compasso como o catálogo promete.
  */
 const BLUES_12_BARS = [
@@ -111,9 +111,10 @@ function blues12Pattern(levada) {
     left.push({ step: base + 0, dur: 4, midi: [notas.baixo], vel: acento, accent: bar === 0 });
     left.push({ step: base + 8, dur: 4, midi: [notas.baixo + 7], vel: 0.7 });
 
-    // Mão direita: acorde dominante nos contratempos do 2 e do 4.
-    right.push({ step: base + 4, dur: 2, midi: [...acorde], vel: 0.8, accent: true });
-    right.push({ step: base + 12, dur: 2, midi: [...acorde], vel: 0.7 });
+    // Mão direita: acorde dominante nos contratempos do 2 e do 4, em
+    // semínimas (tempo reto): sem pulso de bandeira colcheia sob o acorde.
+    right.push({ step: base + 4, dur: 4, midi: [...acorde], vel: 0.8, accent: true });
+    right.push({ step: base + 12, dur: 4, midi: [...acorde], vel: 0.7 });
 
     chords.push({ step: base, dur: BAR_LENGTH, symbol });
   });
@@ -128,7 +129,7 @@ function blues12Pattern(levada) {
     bpm: levada.bpmMin,
     stepsPerBeat: 4,
     bars: 12,
-    swing: 0.66,
+    swing: 0,
     grooveId: null,
     voices: [
       { hand: "left", notes: left },

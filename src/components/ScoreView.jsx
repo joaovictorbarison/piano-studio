@@ -49,6 +49,7 @@ import {
   decomporPassos,
   durParaVexflow,
   midiParaChave,
+  TICKS_POR_TEMPO,
 } from "../lib/scoreViewConversion.js";
 
 /** Cor da nota que está soando — âmbar do app (amber-500). */
@@ -236,6 +237,9 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
 
   const destaques = new Set(highlight);
   const entradas = []; // { hand, step, midi, tie, staveNote }
+  // Todos os tickables (notas e pausas), para posicionar as barras no
+  // intervalo vazio entre o fim de um compasso e o início do próximo.
+  const todosTickables = []; // { step, dur, staveNote }
 
   /**
    * Constrói uma voz (uma mão) e registra cada nota para ligaduras/cifras.
@@ -254,6 +258,7 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
 
     /** Cria uma pausa gravável que cobre `durPassos` passos. */
     function criarPausas(durPassos) {
+      let base = passoAtual;
       for (const parte of decomporPassos(durPassos, stepsPerBeat)) {
         const pausa = new StaveNote({
           keys: ["b/4"],
@@ -264,7 +269,12 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
           pausa.addModifier(new Dot(), 0);
         }
         pausa.ticks = new Fraction(parte.ticks, 1);
+        const passosPausa = Math.round(
+          (parte.ticks * stepsPerBeat) / TICKS_POR_TEMPO,
+        );
         tickables.push(pausa);
+        todosTickables.push({ step: base, dur: passosPausa, staveNote: pausa });
+        base += passosPausa;
       }
     }
 
@@ -349,6 +359,7 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
         });
       }
       tickables.push(notaStave);
+      todosTickables.push({ step: grupo.step, dur: grupo.dur, staveNote: notaStave });
       passoAtual = grupo.step + grupo.dur;
     }
 
@@ -362,7 +373,7 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
   const esquerda = staff?.staves?.[0]; // hand: "left"
   const direita = staff?.staves?.[1]; // hand: "right"
 
-  const vozEsquerda = construirVoz(esquerda, "bass");
+  const vozEsquerda = construirVoz(esquerda, "bass"); // lab: ordem invertida para diagnóstico
   const vozDireita = construirVoz(direita, "treble");
 
   // --- Modificadores nas notas ANTES de formatar e desenhar ---
@@ -404,17 +415,30 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
   vozDireita.setContext(ctx).setStave(superior).draw();
   vozEsquerda.setContext(ctx).setStave(inferior).draw();
 
-  // Barras de compasso dentro da página (depois de formatar, para saber o x).
+  // Barras de compasso dentro da página (depois de formatar, para saber o
+  // x). A barra vai no PONTO MÉDIO do intervalo entre o fim do último
+  // tickable do compasso anterior e o início do primeiro deste — um vão
+  // sempre vazio, ao contrário da aproximação por margem fixa que
+  // sobrepunha a barra às cabeças.
   for (let compasso = 1; compasso < totalCompassos; compasso += 1) {
     const limite = compasso * stepsPorCompasso;
-    const primeiraDoCompasso = entradas
-      .filter((e) => e.step >= limite && e.step < limite + stepsPorCompasso)
-      .sort((a, b) => a.step - b.step)[0];
-    if (primeiraDoCompasso) {
-      const xBarra = primeiraDoCompasso.staveNote.getAbsoluteX() - 12;
-      new Barline(Barline.type.SINGLE).drawVerticalBar(superior, xBarra, false);
-      new Barline(Barline.type.SINGLE).drawVerticalBar(inferior, xBarra, false);
-    }
+    const antes = todosTickables.filter((t) => t.step < limite);
+    const depois = todosTickables.filter((t) => t.step >= limite);
+
+    if (!antes.length || !depois.length) continue;
+
+    const fim = Math.max(
+      ...antes.map(
+        (t) => t.staveNote.getAbsoluteX() + t.staveNote.getWidth(),
+      ),
+    );
+    const ini = Math.min(
+      ...depois.map((t) => t.staveNote.getAbsoluteX()),
+    );
+    const xBarra = (fim + ini) / 2;
+
+    new Barline(Barline.type.SINGLE).drawVerticalBar(superior, xBarra, false);
+    new Barline(Barline.type.SINGLE).drawVerticalBar(inferior, xBarra, false);
   }
 
   // Ligaduras: emparelha "start" com "stop" dentro de cada mão.

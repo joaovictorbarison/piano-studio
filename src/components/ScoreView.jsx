@@ -65,7 +65,7 @@ const STROKE_COLOR = "#1f2937";
 const BRAVURA_URL = "/fonts/bravura.woff2";
 
 /** Largura reservada para cada compasso no pentagrama rolável. */
-const LARGURA_POR_COMPASSO = 170;
+const LARGURA_POR_COMPASSO = 175;
 
 /** Altura do desenho (dois pentagramas + margens). */
 const ALTURA = 220;
@@ -210,35 +210,6 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
   const ctx = renderer.getContext();
   ctx.setFillStyle(STROKE_COLOR);
   ctx.setStrokeStyle(STROKE_COLOR);
-
-  // Dois pentagramas: sol acima (mão direita), fá abaixo (mão esquerda).
-  const superior = new Stave(0, 0, largura);
-  const inferior = new Stave(0, 90, largura);
-  superior.setContext(ctx);
-  inferior.setContext(ctx);
-
-  superior.addClef("treble").addTimeSignature(timeSignature);
-  inferior.addClef("bass").addTimeSignature(timeSignature);
-
-  const chave = chaveParaVexflow(staff?.key);
-  if (chave) {
-    superior.addKeySignature(chave);
-    inferior.addKeySignature(chave);
-  }
-
-  // Barra de finalização dupla (fina+grossa) ao fim das partituras —
-  // sem ela o exemplo "acaba do nada".
-  superior.setEndBarType(Barline.type.END);
-  inferior.setEndBarType(Barline.type.END);
-
-  superior.draw();
-  inferior.draw();
-
-  // Chave de agrupamento (brace) une os dois pentagramas.
-  new StaveConnector(superior, inferior)
-    .setType(StaveConnector.type.BRACE)
-    .setContext(ctx)
-    .draw();
 
   const destaques = new Set(highlight);
   const entradas = []; // { hand, step, midi, tie, staveNote }
@@ -385,11 +356,10 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
   const esquerda = staff?.staves?.[0]; // hand: "left"
   const direita = staff?.staves?.[1]; // hand: "right"
 
-  const vozEsquerda = construirVoz(esquerda, "bass"); // lab: ordem invertida para diagnóstico
+  const vozEsquerda = construirVoz(esquerda, "bass");
   const vozDireita = construirVoz(direita, "treble");
 
   // --- Modificadores nas notas ANTES de formatar e desenhar ---
-
   // Cifres de acorde acima do pentagrama de cima (mão direita).
   for (const cifra of staff?.chords || []) {
     const entrada =
@@ -415,12 +385,43 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
     }
   }
 
+  // Dois pentagramas: sol acima (mão direita), fá abaixo (mão esquerda).
+  const superior = new Stave(0, 0, largura);
+  const inferior = new Stave(0, 90, largura);
+  superior.setContext(ctx);
+  inferior.setContext(ctx);
+
+  superior.addClef("treble").addTimeSignature(timeSignature);
+  inferior.addClef("bass").addTimeSignature(timeSignature);
+
+  const chave = chaveParaVexflow(staff?.key);
+  if (chave) {
+    superior.addKeySignature(chave);
+    inferior.addKeySignature(chave);
+  }
+
+  // Barra de finalização dupla (fina+grossa) ao fim das partituras —
+  // sem ela o exemplo "acaba do nada".
+  superior.setEndBarType(Barline.type.END);
+  inferior.setEndBarType(Barline.type.END);
+
+  superior.draw();
+  inferior.draw();
+
+  // Chave de agrupamento (brace) une os dois pentagramas.
+  new StaveConnector(superior, inferior)
+    .setType(StaveConnector.type.BRACE)
+    .setContext(ctx)
+    .draw();
+
+
   // Um só Formatter para as duas vozes: alinha as mãos na horizontal.
+  // O `formatToStave` justifica o conteúdo dentro do espaço útil do
+  // pentagrama (do fim do preâmbulo até a barra final) — nunca além.
   const formatter = new Formatter();
   formatter.joinVoices([vozDireita, vozEsquerda]);
-  formatter.format([vozDireita, vozEsquerda], largura, {
+  formatter.formatToStave([vozDireita, vozEsquerda], superior, {
     context: ctx,
-    stave: superior,
   });
 
   // Desenha cada voz no seu pentagrama (armadilha 3: sem Formatter.draw()).

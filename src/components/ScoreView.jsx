@@ -40,8 +40,16 @@ import {
   Voice,
 } from "vexflow/core";
 
-import { beatsPerBar, patternSwings } from "../lib/pattern.js";
-import { durParaVexflow, midiParaChave } from "../lib/scoreViewConversion.js";
+import {
+  beatsPerBar,
+  patternSwings,
+  stepsPerBar,
+} from "../lib/pattern.js";
+import {
+  decomporPassos,
+  durParaVexflow,
+  midiParaChave,
+} from "../lib/scoreViewConversion.js";
 
 /** Cor da nota que está soando — âmbar do app (amber-500). */
 const HIGHLIGHT_COLOR = "#f59e0b";
@@ -242,11 +250,61 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
       beatValue: 4,
     }).setStrict(false);
     const tickables = [];
+    const passos = stepsPerBar(pattern) * totalCompassos;
 
+    /** Cria uma pausa gravável que cobre `durPassos` passos. */
+    function criarPausas(durPassos) {
+      for (const parte of decomporPassos(durPassos, stepsPerBeat)) {
+        const pausa = new StaveNote({
+          keys: ["b/4"],
+          duration: `${parte.duration}r`,
+          clef,
+        });
+        for (let i = 0; i < parte.dots; i++) {
+          pausa.addModifier(new Dot(), 0);
+        }
+        pausa.ticks = new Fraction(parte.ticks, 1);
+        tickables.push(pausa);
+      }
+    }
+
+    // O `step` do modelo manda: notas caem na sua posição e os vazios
+    // viram pausas — sem elas, o Formatter enfileira tudo e o X deixa
+    // de mapear para o tempo. Acordes (mesmo `step` e `dur`) viram UM
+    // StaveNote com várias alturas — é assim que o VexFlow Empilha as
+    // cabeças no mesmo X; sem isso cada nota do acorde abre um slot.
+    const grupos = [];
     for (const nota of entradaStaff?.notes || []) {
+      const ultimo = grupos[grupos.length - 1];
+      if (ultimo && ultimo.step === nota.step && ultimo.dur === nota.dur) {
+        if (
+          nota.midi !== null &&
+          !ultimo.midis.includes(nota.midi)
+        ) {
+          ultimo.midis.push(nota.midi);
+        }
+        ultimo.fontes.push(nota);
+        continue;
+      }
 
-      const { duration, ticks, dots } = durParaVexflow(nota.dur, stepsPerBeat);
-      const chaves = nota.midi !== null ? [midiParaChave(nota.midi)] : [];
+      grupos.push({
+        step: nota.step,
+        dur: nota.dur,
+        midis: nota.midi === null ? [] : [nota.midi],
+        fontes: [nota],
+      });
+    }
+
+    let passoAtual = 0;
+
+    for (const grupo of grupos) {
+      if (grupo.step > passoAtual) {
+        criarPausas(grupo.step - passoAtual);
+        passoAtual = grupo.step;
+      }
+
+      const { duration, ticks, dots } = durParaVexflow(grupo.dur, stepsPerBeat);
+      const chaves = [...grupo.midis].sort((a, b) => a - b).map(midiParaChave);
       const notaStave = new StaveNote({ keys: chaves, duration, clef, autoStem: true });
 
       // VexFlow 5 não aceita strings pontuadas ("qd", "hd") na duração: o
@@ -258,35 +316,44 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
       }
       notaStave.ticks = new Fraction(ticks, 1);
 
-      // Acende a nota que está soando — o estilo deve ser aplicado ANTES do desenho.
-      if (
-        nota.midi !== null &&
-        destaques.has(nota.midi) &&
-        (highlightStep === null || nota.step === highlightStep)
-      ) {
+      // Acende as notas que estão soando — o estilo deve ser aplicado ANTES do desenho.
+      const acende = grupo.midis.some(
+        (midi) =>
+          destaques.has(midi) &&
+          (highlightStep === null || grupo.step === highlightStep),
+      );
+      if (acende) {
         notaStave.setStyle({
           fillStyle: HIGHLIGHT_COLOR,
           strokeStyle: HIGHLIGHT_COLOR,
         });
-        notaStave.setKeyStyle(0, {
-          fillStyle: HIGHLIGHT_COLOR,
-          strokeStyle: HIGHLIGHT_COLOR,
-        });
+        for (let i = 0; i < chaves.length; i++) {
+          notaStave.setKeyStyle(i, {
+            fillStyle: HIGHLIGHT_COLOR,
+            strokeStyle: HIGHLIGHT_COLOR,
+          });
+        }
         notaStave.setStemStyle({
           fillStyle: HIGHLIGHT_COLOR,
           strokeStyle: HIGHLIGHT_COLOR,
         });
       }
 
-      entradas.push({
-        hand: entradaStaff.hand,
-        step: nota.step,
-        midi: nota.midi,
-        tie: nota.tie,
-        staveNote: notaStave,
-      });
+      for (const fonte of grupo.fontes) {
+        entradas.push({
+          hand: entradaStaff.hand,
+          step: fonte.step,
+          midi: fonte.midi,
+          tie: fonte.tie,
+          staveNote: notaStave,
+        });
+      }
       tickables.push(notaStave);
+      passoAtual = grupo.step + grupo.dur;
     }
+
+    // Pausa final até o fim do padrão: sem ela a voz não fecha o compasso.
+    if (passoAtual < passos) criarPausas(passos - passoAtual);
 
     voz.addTickables(tickables);
     return voz;

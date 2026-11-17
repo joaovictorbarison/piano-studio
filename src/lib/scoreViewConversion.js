@@ -61,6 +61,54 @@ export function durParaVexflow(dur, stepsPerBeat) {
   return { duration: entrada.duration, ticks: totalTicks, dots: entrada.dots };
 }
 
+/**
+ * Divide um intervalo de passos em pausas graváveis (durações do VexFlow).
+ *
+ * O lado vazio de uma voz precisa de pausas reais para que o pentagrama
+ * respeite o `step` de cada nota: sem elas, as notas são enfileiradas na
+ * ordem e o X deixa de mapear para o tempo. Constrói o maior bloco possível
+ * primeiro (semibreve → semicolcheia), sempre somando exatamente
+ * `passos × TICKS_POR_TEMPO / stepsPerBeat` ticks.
+ *
+ * @param {number} passos Quantos passos cobrir (>= 0).
+ * @param {number} stepsPerBeat Subdivisão do tempo.
+ * @returns {Array<{ duration: string, dots: number, ticks: number }>}
+ */
+export function decomporPassos(passos, stepsPerBeat) {
+  const spb = Number(stepsPerBeat) || 4;
+  const total = Math.trunc(Number(passos));
+
+  if (!Number.isFinite(total) || total <= 0) return [];
+
+  const alvoTicks = Math.round((total * TICKS_POR_TEMPO) / spb);
+  const partes = [];
+  let restante = alvoTicks;
+
+  // Maior primeiro; a semicolcheia é a menor unidade e sempre aparece.
+  const ordem = [...DURACOES_VEXFLOW].sort((a, b) => b.ticks - a.ticks);
+
+  while (restante > 0) {
+    const entrada = ordem.find((e) => e.ticks <= restante);
+
+    if (!entrada) {
+      // Grade exótica (spb ≠ 4, passos fracionados): emite o que restar
+      // como uma semicolcheia curta — o `setStrict(false)` do Voice
+      // tolera, e a soma continua exata.
+      partes.push({ duration: "16", dots: 0, ticks: restante });
+      break;
+    }
+
+    partes.push({
+      duration: entrada.duration,
+      dots: entrada.dots,
+      ticks: entrada.ticks,
+    });
+    restante -= entrada.ticks;
+  }
+
+  return partes;
+}
+
 /** Converte um número MIDI na clave do VexFlow ("c/4", "f#/2"…). */
 export function midiParaChave(midi) {
   const nomes = ["c", "c#", "d", "d#", "e", "f", "f#", "g", "g#", "a", "a#", "b"];

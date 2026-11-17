@@ -44,17 +44,17 @@ const RITMO = {
         { step: 18, dur: 2, midi: [60], vel: 0.7 },
         { step: 20, dur: 2, midi: [60], vel: 0.7 },
         { step: 22, dur: 2, midi: [60], vel: 0.7 },
-        { step: 24, dur: 2, midi: [64], vel: 0.7 },
-        { step: 26, dur: 2, midi: [64], vel: 0.7 },
-        { step: 28, dur: 2, midi: [64], vel: 0.7 },
-        { step: 30, dur: 2, midi: [64], vel: 0.7 },
+        { step: 24, dur: 2, midi: [60], vel: 0.7 },
+        { step: 26, dur: 2, midi: [60], vel: 0.7 },
+        { step: 28, dur: 2, midi: [60], vel: 0.7 },
+        { step: 30, dur: 2, midi: [60], vel: 0.7 },
         // Compasso 3: síncopa
-        { step: 32, dur: 2, midi: [67], vel: 0.8, accent: true },
-        { step: 34, dur: 2, midi: [67], vel: 0.7 },
-        { step: 36, dur: 4, midi: [67], vel: 0.7 },
-        { step: 40, dur: 2, midi: [67], vel: 0.7 },
-        { step: 42, dur: 2, midi: [67], vel: 0.7 },
-        { step: 44, dur: 4, midi: [67], vel: 0.7 },
+        { step: 32, dur: 2, midi: [60], vel: 0.8, accent: true },
+        { step: 34, dur: 2, midi: [60], vel: 0.7 },
+        { step: 36, dur: 4, midi: [60], vel: 0.7 },
+        { step: 40, dur: 2, midi: [60], vel: 0.7 },
+        { step: 42, dur: 2, midi: [60], vel: 0.7 },
+        { step: 44, dur: 4, midi: [60], vel: 0.7 },
         // Compasso 4: fim cadenciado
         { step: 48, dur: 4, midi: [60], vel: 0.8, accent: true },
         { step: 52, dur: 2, midi: [60], vel: 0.7 },
@@ -74,7 +74,7 @@ const CLAVES = {
   ...BASE,
   id: "lei-claves",
   title: "Leitura nas duas claves",
-  description: "Alterne clave de sol (compassos 1–2) e clave de fá (3–4).",
+  description: "Alterne mão direita (compassos 1–2) e esquerda (3–4, oitava abaixo).",
   voices: [
     {
       hand: "right",
@@ -88,7 +88,12 @@ const CLAVES = {
         { step: 20, dur: 4, midi: [69], vel: 0.7 },
         { step: 24, dur: 4, midi: [71], vel: 0.7 },
         { step: 28, dur: 4, midi: [72], vel: 0.7 },
-        // Clave de fá
+      ],
+    },
+    {
+      hand: "left",
+      notes: [
+        // Clave de fá — a mesma escala uma oitava abaixo, na mão esquerda
         { step: 32, dur: 4, midi: [48], vel: 0.8, accent: true },
         { step: 36, dur: 4, midi: [50], vel: 0.7 },
         { step: 40, dur: 4, midi: [52], vel: 0.7 },

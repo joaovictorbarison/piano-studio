@@ -223,8 +223,8 @@ const ESCALA_MENOR = {
   ...BASE,
   id: "tec-escala-menor",
   title: "Escala menor (natural e harmônica)",
+  level: "basico",
   description: "Natural ascendente e descendente, depois harmônica.",
-  mode: "minor",
   voices: [
     {
       hand: "right",
@@ -275,6 +275,7 @@ const HANON_1 = {
   ...BASE,
   id: "tec-hanon",
   title: "Hanon nº 1 (domínio público)",
+  level: "basico",
   description: "Hanon nº 1 — uníssonos em arco, começando devagar.",
   voices: [
     {
@@ -304,13 +305,14 @@ const HANON_1 = {
         { step: 42, dur: 2, midi: [71], vel: 0.7 },
         { step: 44, dur: 2, midi: [69], vel: 0.7 },
         { step: 46, dur: 2, midi: [67], vel: 0.7 },
-        { step: 48, dur: 2, midi: [64], vel: 0.8, accent: true },
-        { step: 50, dur: 2, midi: [67], vel: 0.9 },
+        { step: 48, dur: 2, midi: [65], vel: 0.8, accent: true },
+        { step: 50, dur: 2, midi: [69], vel: 0.9 },
         { step: 52, dur: 2, midi: [71], vel: 0.8 },
-        { step: 54, dur: 2, midi: [69], vel: 0.7 },
-        { step: 56, dur: 2, midi: [67], vel: 0.7 },
-        { step: 58, dur: 2, midi: [64], vel: 0.7 },
-        { step: 60, dur: 4, midi: [60], vel: 0.9, accent: true },
+        { step: 54, dur: 2, midi: [72], vel: 0.7 },
+        { step: 56, dur: 2, midi: [74], vel: 0.7 },
+        { step: 58, dur: 2, midi: [72], vel: 0.7 },
+        { step: 60, dur: 2, midi: [71], vel: 0.7 },
+        { step: 62, dur: 2, midi: [69], vel: 0.7 },
       ],
     },
   ],
@@ -322,7 +324,7 @@ const CZERNY_1 = {
   id: "tec-czerny",
   title: "Czerny — estudo de agilidade (P.D.)",
   description: "Motif czerniano em Dó: escalas em colcheias com arpejo.",
-  level: "intermediario",
+  level: "basico",
   voices: [
     {
       hand: "right",
@@ -373,6 +375,7 @@ const CROMATICA = {
   ...BASE,
   id: "tec-cromatica",
   title: "Escala cromática (2 oitavas)",
+  level: "basico",
   description: "Caminhada cromática ascendente e descendente.",
   voices: [
     {
@@ -444,13 +447,19 @@ const SALTOS = {
       ],
     },
   ],
-  chords: [{ step: 0, dur: 64, symbol: "C" }],
+  chords: [
+    { step: 0, dur: 16, symbol: "C" },
+    { step: 16, dur: 16, symbol: "F" },
+    { step: 32, dur: 16, symbol: "G" },
+    { step: 48, dur: 16, symbol: "C" },
+  ],
 };
 
 const VALSA_34 = {
   ...BASE,
   id: "tec-valsa-34",
   title: "Valsa (3/4 em Dó)",
+  level: "basico",
   description: "Valsa simples em 3/4: baixo no 1, tríade nos 2 e 3.",
   timeSignature: "3/4",
   voices: [
@@ -511,29 +520,29 @@ const VOICE_LEADING = {
     {
       hand: "right",
       notes: [
-        { step: 0, dur: 8, midi: [60], vel: 0.8, accent: true },
-        { step: 0, dur: 8, midi: [64], vel: 0.7 },
-        { step: 0, dur: 8, midi: [67], vel: 0.7 },
-        { step: 8, dur: 8, midi: [65], vel: 0.8, accent: true },
-        { step: 8, dur: 8, midi: [69], vel: 0.7 },
-        { step: 8, dur: 8, midi: [72], vel: 0.7 },
-        { step: 8, dur: 8, midi: [76], vel: 0.7 },
-        { step: 16, dur: 8, midi: [67], vel: 0.8, accent: true },
-        { step: 16, dur: 8, midi: [71], vel: 0.7 },
-        { step: 16, dur: 8, midi: [74], vel: 0.7 },
-        { step: 16, dur: 8, midi: [77], vel: 0.7 },
-        { step: 24, dur: 8, midi: [60], vel: 0.8, accent: true },
-        { step: 24, dur: 8, midi: [64], vel: 0.7 },
-        { step: 24, dur: 8, midi: [67], vel: 0.7 },
-        { step: 24, dur: 8, midi: [72], vel: 0.7 },
+        { step: 0, dur: 16, midi: [60], vel: 0.8, accent: true },
+        { step: 0, dur: 16, midi: [64], vel: 0.7 },
+        { step: 0, dur: 16, midi: [67], vel: 0.7 },
+        { step: 0, dur: 16, midi: [71], vel: 0.7 },
+        { step: 16, dur: 16, midi: [65], vel: 0.8, accent: true },
+        { step: 16, dur: 16, midi: [64], vel: 0.7 },
+        { step: 16, dur: 16, midi: [69], vel: 0.7 },
+        { step: 16, dur: 16, midi: [60], vel: 0.7 },
+        { step: 32, dur: 16, midi: [59], vel: 0.8, accent: true },
+        { step: 32, dur: 16, midi: [62], vel: 0.7 },
+        { step: 32, dur: 16, midi: [65], vel: 0.7 },
+        { step: 48, dur: 16, midi: [60], vel: 0.8, accent: true },
+        { step: 48, dur: 16, midi: [64], vel: 0.7 },
+        { step: 48, dur: 16, midi: [67], vel: 0.7 },
+        { step: 48, dur: 16, midi: [71], vel: 0.7 },
       ],
     },
   ],
   chords: [
-    { step: 0, dur: 8, symbol: "C" },
-    { step: 8, dur: 8, symbol: "Fmaj7" },
-    { step: 16, dur: 8, symbol: "G7" },
-    { step: 24, dur: 8, symbol: "C" },
+    { step: 0, dur: 16, symbol: "C" },
+    { step: 16, dur: 16, symbol: "Fmaj7" },
+    { step: 32, dur: 16, symbol: "G7" },
+    { step: 48, dur: 16, symbol: "C" },
   ],
 };
 
@@ -541,7 +550,7 @@ const SHELL_VOICING = {
   ...BASE,
   id: "tec-shell-voicing",
   title: "Shell voicing (1–3–7)",
-  description: "Shell voicing na mão direita; mão esquerda canta a fundamental.",
+  description: "Shell voicing: raiz, terça e sétima; a 5ª fica de fora.",
   level: "intermediario",
   voices: [
     {
@@ -580,21 +589,18 @@ const ROOTLESS_VOICING = {
     {
       hand: "right",
       notes: [
-        { step: 0, dur: 8, midi: [53], vel: 0.8, accent: true },
-        { step: 0, dur: 8, midi: [57], vel: 0.7 },
-        { step: 0, dur: 8, midi: [60], vel: 0.7 },
-        { step: 0, dur: 8, midi: [64], vel: 0.7 },
-        { step: 16, dur: 8, midi: [59], vel: 0.8, accent: true },
-        { step: 16, dur: 8, midi: [62], vel: 0.7 },
-        { step: 16, dur: 8, midi: [65], vel: 0.7 },
-        { step: 16, dur: 8, midi: [69], vel: 0.7 },
-        { step: 32, dur: 8, midi: [64], vel: 0.8, accent: true },
-        { step: 32, dur: 8, midi: [67], vel: 0.7 },
-        { step: 32, dur: 8, midi: [71], vel: 0.7 },
-        { step: 32, dur: 8, midi: [74], vel: 0.7 },
-        { step: 48, dur: 12, midi: [64], vel: 0.8, accent: true },
-        { step: 48, dur: 12, midi: [67], vel: 0.7 },
-        { step: 48, dur: 12, midi: [71], vel: 0.7 },
+        { step: 0, dur: 16, midi: [53], vel: 0.8, accent: true },
+        { step: 0, dur: 16, midi: [60], vel: 0.7 },
+        { step: 0, dur: 16, midi: [64], vel: 0.7 },
+        { step: 16, dur: 16, midi: [59], vel: 0.8, accent: true },
+        { step: 16, dur: 16, midi: [65], vel: 0.7 },
+        { step: 16, dur: 16, midi: [69], vel: 0.7 },
+        { step: 32, dur: 16, midi: [64], vel: 0.8, accent: true },
+        { step: 32, dur: 16, midi: [71], vel: 0.7 },
+        { step: 32, dur: 16, midi: [74], vel: 0.7 },
+        { step: 48, dur: 16, midi: [64], vel: 0.8, accent: true },
+        { step: 48, dur: 16, midi: [71], vel: 0.7 },
+        { step: 48, dur: 16, midi: [74], vel: 0.7 },
       ],
     },
   ],
@@ -610,6 +616,7 @@ const ACORDE_QUEBRADO_PEDAL = {
   ...BASE,
   id: "tec-acorde-quebrado-pedal",
   title: "Acorde quebrado com pedal",
+  level: "basico",
   description: "Arpejo de tríades com pedal; a mão esquerda segura a fundamental.",
   voices: [
     {
@@ -654,7 +661,7 @@ const ACORDE_QUEBRADO_PEDAL = {
 const PASSING_CHORD = {
   ...BASE,
   id: "tec-passing-chord",
-  title: "Passing chord: C–C#°–Dm–G7–C",
+  title: "Passing chord: C–C#dim–Dm–G7–C",
   description: "Acorde cromático de passagem entre duas funções.",
   voices: [
     {
@@ -689,7 +696,7 @@ const PASSING_CHORD = {
   ],
   chords: [
     { step: 0, dur: 8, symbol: "C" },
-    { step: 8, dur: 8, symbol: "C#°" },
+    { step: 8, dur: 8, symbol: "C#dim" },
     { step: 16, dur: 8, symbol: "Dm" },
     { step: 24, dur: 8, symbol: "G7" },
     { step: 32, dur: 16, symbol: "C" },

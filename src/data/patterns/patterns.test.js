@@ -234,3 +234,40 @@ test("a categoria progressões existe e tem oito exercícios ligados a padrões"
     );
   }
 });
+
+test("cada padrão do piloto completo tem ao menos uma nota com altura", () => {
+  const ids = [
+    "lei-ritmo",
+    "tec-escala-menor",
+    "tec-hanon",
+    "tec-czerny",
+    "tec-cromatica",
+    "tec-saltos",
+    "tec-valsa-34",
+    "tec-voice-leading",
+    "tec-shell-voicing",
+    "tec-rootless-voicing",
+    "tec-acorde-quebrado-pedal",
+    "tec-passing-chord",
+    "lei-claves",
+  ];
+
+  for (const id of ids) {
+    const pattern = getPattern(id);
+    const totalNotas = pattern.voices.reduce(
+      (acc, voice) => acc + voice.notes.length,
+      0,
+    );
+    assert.ok(totalNotas > 0, `${id} sem notas`);
+  }
+});
+
+test("lei-ritmo usa uma única altura (solfejo rítmico, não solfejo melódico)", () => {
+  const pattern = getPattern("lei-ritmo");
+  const alturas = new Set(
+    pattern.voices.flatMap((voice) =>
+      voice.notes.flatMap((note) => note.midi),
+    ),
+  );
+  assert.deepEqual([...alturas], [60]);
+});

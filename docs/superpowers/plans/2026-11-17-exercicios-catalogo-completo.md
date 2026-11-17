@@ -42,7 +42,9 @@ MIDI, `APP_VERSION`, migração de estado, `PartituraScreen`.
    caem por aí, mas o transporte economiza DOM (janela de notas); não
    duplicar notas entre vozes senão o pentagrama fica feio.
 4. **`midi: []` não renderiza** (StaveNote vazio explode) → `lei-ritmo` é
-   escrito com uma altura única (Dó4) e só varia ritmo — nunca `[]`.
+   escrito com uma altura única (Dó4) e só varia ritmo — nunca `[]`;
+   assert plançado em `patterns.test.js` ("lei-ritmo usa uma única
+   altura").
 5. **Categoria `progressoes` quebra listas de filtro** → Task 4 verifica
    diretamente; tela "À esquerda/à direita" no editor de rotina absorve
    automaticamente.

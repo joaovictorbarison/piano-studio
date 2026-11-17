@@ -713,15 +713,16 @@ cards das rotinas.
 
 **O que foi entregue:**
 
-- 11 novos padrões de técnica (escala menor, Hanon nº 1, Czerny Op. 599
-  nº 1, cromática, saltos, valsa 3/4, voice-leading, shell/rootless,
-  acorde quebrado com pedal, passing chord) + 2 de leitura
-  (ritmo/claves).
+- 11 novos padrões de técnica (escala menor natural/harmônica, Hanon
+  nº 1, motif czerniano, cromática, saltos, valsa 3/4, voice-leading,
+  shell/rootless, acorde quebrado com pedal, passing chord) + 2 de
+  leitura (ritmo/claves).
 - Categoria nova **Progressões** com as 8 cadências como exercícios
   tocáveis.
-- 21 exercícios recebem `patternId` (14 novos e 7 reaproveitados do
-  piloto, incluindo o reúso `esc-c-maior` para "Escala de dó com
-  polegar").
+- 22 exercícios do catálogo receberam `patternId` pela primeira vez
+  (14 da seção técnica/leitura e 8 da categoria Progressões). "Escala
+  de dó com polegar" recusa um padrão próprio porque já aponta para
+  `esc-c-maior`.
 - Nenhuma mudança de motor, teclado, MIDI, APP_VERSION ou migração.
 
 **Verificação:** 372/372 testes, lint (1 aviso pré-existente), build ok

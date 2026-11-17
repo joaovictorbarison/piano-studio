@@ -90,6 +90,15 @@ export function ScoreView({
   const [larguraContainer, setLarguraContainer] = useState(null);
   const [fontReady, setFontReady] = useState(false);
 
+  const totalCompassosView = Math.max(Number(pattern?.bars) || 1, 1);
+  const larguraPadrao = Math.max(totalCompassosView * LARGURA_POR_COMPASSO, 400);
+  // Peças curtas enchem o papel que o aluno está vendo; as longas mantêm a
+  // proporção por compasso (o aluno rola para ver o resto).
+  const largura =
+    totalCompassosView <= 8 && larguraContainer && larguraContainer > larguraPadrao
+      ? Math.floor(larguraContainer)
+      : larguraPadrao;
+
   // Espera a fonte Bravura carregar antes de desenhar, para o primeiro
   // quadro não sair com glifos de fallback (armadilha 1 do spike).
   useEffect(() => {
@@ -142,18 +151,12 @@ export function ScoreView({
     const elemento = internaRef.current;
     if (!elemento) return undefined;
 
-    desenhar(elemento, pattern, staff, highlight, highlightStep);
+    desenhar(elemento, pattern, staff, highlight, highlightStep, largura);
 
     return () => {
       elemento.innerHTML = "";
     };
-  }, [fontReady, pattern, staff, highlight, highlightStep]);
-
-  // Largura total do pentagrama rolável (todas as páginas em sequência).
-  const largura = Math.max(
-    (Number(pattern?.bars) || 1) * LARGURA_POR_COMPASSO,
-    400,
-  );
+  }, [fontReady, pattern, staff, highlight, highlightStep, largura]);
 
   const larguraUtil =
     larguraContainer === null
@@ -195,7 +198,7 @@ export function ScoreView({
  * @param {Object} staff Saída de `patternToStaff(pattern)`.
  * @param {number[]} highlight Alturas MIDI a acender.
  */
-function desenhar(elemento, pattern, staff, highlight, highlightStep) {
+function desenhar(elemento, pattern, staff, highlight, highlightStep, largura) {
   elemento.innerHTML = "";
 
   const stepsPerBeat = Number(pattern?.stepsPerBeat) || 4;
@@ -203,10 +206,13 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
   const bpmPorCompasso = beatsPerBar(timeSignature);
   const stepsPorCompasso = bpmPorCompasso * stepsPerBeat;
   const totalCompassos = Math.max(Number(pattern?.bars) || 1, 1);
-  const largura = Math.max(totalCompassos * LARGURA_POR_COMPASSO, 400);
+  const larguraFinal = Math.max(
+    Math.floor(Number(largura) || 0),
+    Math.max(totalCompassos * LARGURA_POR_COMPASSO, 400),
+  );
 
   const renderer = new Renderer(elemento, Renderer.Backends.SVG);
-  renderer.resize(largura, ALTURA);
+  renderer.resize(larguraFinal, ALTURA);
   const ctx = renderer.getContext();
   ctx.setFillStyle(STROKE_COLOR);
   ctx.setStrokeStyle(STROKE_COLOR);

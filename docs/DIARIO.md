@@ -687,3 +687,18 @@ densem tais como o Baixo de Alberti (~694 px de conteúdo mínimo).
 49 catalogados) passam: nenhum conteúdo ultrapassa a clave; 368/368
 testes, lint limpo, build ok; rodagem em Chromium confirma conteúdo
 visível em todos os cards.
+
+## Pós-piloto — partituras curtas não preenchiam o card (16/11/2026)
+
+**O dono reportou:** Escala maior (2 oitavas) e Baixo de Alberti ficaram
+"encolhidos" no papel, com muito branco sobrando à direita do card.
+
+**Correção:** o `ScoreView` mede a largura útil do container
+(`ResizeObserver`) e, para peças de até 8 compassos, justifica o
+conteúdo para preencher exatamente o espaço disponível — tudo passado
+pelo `formatToStave`, que garante que nada sai do papel. Peças
+compridas (12+ compassos, Brasil de Raiz) seguem com 175 px por compasso.
+
+**Verificação:** 368/368 testes, lint limpo, build ok; as três peças
+que o dono mostrou (escala, Alberti, sétima) testadas em navegador com
+card e partitura do mesmo comprimento.

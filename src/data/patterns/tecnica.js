@@ -423,7 +423,8 @@ const SALTOS = {
   ...BASE,
   id: "tec-saltos",
   title: "Saltos (tríades de Dó, Fá e Sol)",
-  description: "Saltos de 5ª e 8ª sobre tríades ascendentes.",
+  level: "basico",
+  description: "Saltos de 4ª e 5ª entre as tríades do campo harmônico de Dó.",
   voices: [
     {
       hand: "right",
@@ -572,10 +573,10 @@ const SHELL_VOICING = {
     },
   ],
   chords: [
-    { step: 0, dur: 16, symbol: "C" },
-    { step: 16, dur: 16, symbol: "F" },
-    { step: 32, dur: 16, symbol: "G" },
-    { step: 48, dur: 16, symbol: "C" },
+    { step: 0, dur: 16, symbol: "C7" },
+    { step: 16, dur: 16, symbol: "F7" },
+    { step: 32, dur: 16, symbol: "G7" },
+    { step: 48, dur: 16, symbol: "C7" },
   ],
 };
 

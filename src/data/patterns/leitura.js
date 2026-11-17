@@ -68,7 +68,7 @@ const RITMO = {
 
 /**
  * Leitura nas duas claves: Dó maior em ambas as claves — a mão direita
- * toca o agudo nos compassos 1–2 e o grave (na mesma mão) nos compassos 3–4.
+ * toca o agudo nos compassos 1–2 e a mão esquerda (clave de fá) nos compassos 3–4.
  */
 const CLAVES = {
   ...BASE,

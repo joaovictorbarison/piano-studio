@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { PATTERN_CATALOG, getPattern } from "./index.js";
 import { LEVADA_CATALOG } from "../levadaCatalog.js";
 import { EXERCISE_CATALOG } from "../exerciseCatalog.js";
+import { isValidPattern } from "../../lib/pattern.js";
 
 test("o catálogo de padrões tem ids únicos", () => {
   const ids = PATTERN_CATALOG.map((p) => p.id);
@@ -136,5 +137,35 @@ test("a levada de valsa tem compasso 3/4 e a forma completa", () => {
 
   for (const nota of p.voices.find((v) => v.hand === "right").notes) {
     assert.equal(nota.midi.length, 3, "acorde de tríade deve ter 3 alturas");
+  }
+});
+
+test("os padrões completos de técnica existem e são válidos", () => {
+  const ids = [
+    "tec-escala-menor",
+    "tec-hanon",
+    "tec-czerny",
+    "tec-cromatica",
+    "tec-saltos",
+    "tec-valsa-34",
+    "tec-voice-leading",
+    "tec-shell-voicing",
+    "tec-rootless-voicing",
+    "tec-acorde-quebrado-pedal",
+    "tec-passing-chord",
+  ];
+
+  for (const id of ids) {
+    const pattern = getPattern(id);
+    assert.ok(pattern, `pattern ${id} sumiu do catálogo`);
+    assert.ok(
+      isValidPattern(pattern),
+      `pattern ${id} falhou a isValidPattern`,
+    );
+    assert.equal(
+      pattern.tags.includes("tecnica"),
+      true,
+      `pattern ${id} fora da família tecnica`,
+    );
   }
 });

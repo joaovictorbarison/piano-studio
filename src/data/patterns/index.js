@@ -22,6 +22,7 @@
 
 import { PILOTO_PATTERNS } from "./piloto.js";
 import { TECNICA_PATTERNS } from "./tecnica.js";
+import { LEITURA_PATTERNS } from "./leitura.js";
 import { BRASIL_PATTERNS } from "./brasil.js";
 import { LEVADA_PATTERNS } from "./levadas.js";
 import { PROGRESSAO_PATTERNS } from "./progressoes.js";
@@ -36,6 +37,7 @@ import { PROGRESSAO_PATTERNS } from "./progressoes.js";
 export const PATTERN_CATALOG = [
   ...PILOTO_PATTERNS,
   ...TECNICA_PATTERNS,
+  ...LEITURA_PATTERNS,
   ...BRASIL_PATTERNS,
   ...LEVADA_PATTERNS,
   ...PROGRESSAO_PATTERNS,

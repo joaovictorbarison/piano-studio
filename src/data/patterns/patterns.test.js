@@ -169,3 +169,18 @@ test("os padrões completos de técnica existem e são válidos", () => {
     );
   }
 });
+
+test("os padrões de leitura estão no catálogo e são válidos", () => {
+  for (const id of ["lei-ritmo", "lei-claves"]) {
+    const pattern = getPattern(id);
+    assert.ok(pattern, `padrão ${id} sumiu do catálogo`);
+    assert.ok(
+      isValidPattern(pattern),
+      `padrão ${id} falhou a isValidPattern`,
+    );
+    assert.ok(
+      pattern.tags.includes("leitura"),
+      `padrão ${id} fora da família leitura`,
+    );
+  }
+});

@@ -577,3 +577,31 @@ Plano: `docs/superpowers/plans/2026-11-16-piloto-exercicios-partitura.md`.
 
 **Estado da suíte:** 364 testes passam; lint limpo (2 avisos
 pré-existentes em App.jsx/PartituraScreen.jsx); build OK.
+
+---
+
+## Pós-piloto — partitura malformada e a levada de blues (16/11/2026)
+
+**O dono reportou:** a levada "Blues básico 12 compassos" mostrava
+pentagrama de 2 compassos com cifras e sons que não correspondiam ao
+conteúdo do exercício, e a partitura estava mal formada — notas da clave
+de sol sem coincidir com as da clave de fá.
+
+**Causa raiz (engine):** `construirVoz` no `ScoreView` montava as vozes em
+fila e deixava o `Formatter` distribuir — o `step` de cada nota nunca era
+usado. Acordes (mesmo `step`) eram enfileirados e espalhados como arpejo;
+lacunas entre notas sumiam; nada alinhava entre os pentagramas.
+
+**Correção:** a grade agora é absoluta — cada voz inclui pausas nos vazios
+(`decomporPassos` em `scoreViewConversion.js`, com testes) e acorde é UM
+`StaveNote` com várias alturas (o empilhamento do VexFlow). Efeito: mapeia
+verdade para o tempo e alinha as mãos na mesma coluna; pausas aparecem no
+desenho (também técnica e Brasil de Raiz).
+
+**Conteúdo:** a levada de blues passou a ser a forma completa — 12
+compassos, I–IV–V em C7/F7/G7 com swing 0.66, cifras C G F na ordem
+clássica; escrita à mão em `src/data/patterns/levadas.js`.
+
+**Verificação:** 367 testes verdes; lint limpo; build OK; rodagem headless
+(Playwright) com os 12 compassos desenhados (2040 px, rolável), acordes
+empilhados, colunas alinhadas, sem erros no console.

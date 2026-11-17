@@ -258,13 +258,20 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
 
     /** Cria uma pausa gravável que cobre `durPassos` passos. */
     function criarPausas(durPassos) {
+      // A pausa precisa nascer na clave certa: com a chave errada, o VexFlow
+      // põe o glifo da pausa de semínima entre os dois pentagramas, onde o
+      // aluno confunde com bandeira/ornamento do acorde logo acima.
+      const chave = clef === "bass" ? "d/3" : "b/4";
       let base = passoAtual;
       for (const parte of decomporPassos(durPassos, stepsPerBeat)) {
         const pausa = new StaveNote({
-          keys: ["b/4"],
+          keys: [chave],
           duration: `${parte.duration}r`,
           clef,
         });
+        // A pausa em cinza: ela ensina o silêncio, mas não deve competir
+        // com as notas no olho do aluno.
+        pausa.setStyle({ fillStyle: "#94a3b8", strokeStyle: "#94a3b8" });
         for (let i = 0; i < parte.dots; i++) {
           pausa.addModifier(new Dot(), 0);
         }

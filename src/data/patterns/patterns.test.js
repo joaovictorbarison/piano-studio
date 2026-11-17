@@ -184,3 +184,31 @@ test("os padrões de leitura estão no catálogo e são válidos", () => {
     );
   }
 });
+
+test("os catorze exercícios do ciclo completo estão ligados a uma partitura", () => {
+  const ids = [
+    "tec-escala-menor",
+    "tec-hanon",
+    "tec-czerny",
+    "tec-cromatica",
+    "tec-saltos",
+    "tec-escala-dol-polegar",
+    "tec-valsa-34",
+    "tec-voice-leading",
+    "tec-shell-voicing",
+    "tec-rootless-voicing",
+    "tec-acorde-quebrado-pedal",
+    "tec-passing-chord",
+    "lei-ritmo",
+    "lei-claves",
+  ];
+
+  for (const id of ids) {
+    const exercicio = EXERCISE_CATALOG.find((entry) => entry.id === id);
+    assert.ok(exercicio, `exercício ${id} sumiu do catálogo`);
+    assert.ok(
+      exercicio.patternId,
+      `exercício ${id} está sem patternId`,
+    );
+  }
+});

@@ -79,6 +79,7 @@ export const EXERCISE_CATALOG = [
     category: "tecnica",
     minutes: 8,
     guidance: "Compare as duas formas e ouça a diferença do 7º grau.",
+    patternId: "tec-escala-menor",
   },
   {
     id: "tec-arpejo",
@@ -102,6 +103,7 @@ export const EXERCISE_CATALOG = [
     category: "tecnica",
     minutes: 8,
     guidance: "Comece lento; aumente o BPM só quando estiver limpo.",
+    patternId: "tec-hanon",
   },
   {
     id: "tec-czerny",
@@ -109,6 +111,7 @@ export const EXERCISE_CATALOG = [
     category: "tecnica",
     minutes: 8,
     guidance: "Trecho curto, repetido com atenção ao som.",
+    patternId: "tec-czerny",
   },
   {
     id: "tec-cromatica",
@@ -116,6 +119,7 @@ export const EXERCISE_CATALOG = [
     category: "tecnica",
     minutes: 5,
     guidance: "Dedilhado consistente e som igual em todos os dedos.",
+    patternId: "tec-cromatica",
   },
   {
     id: "tec-saltos",
@@ -123,6 +127,7 @@ export const EXERCISE_CATALOG = [
     category: "tecnica",
     minutes: 5,
     guidance: "Olhe o destino antes de saltar; sem tensão.",
+    patternId: "tec-saltos",
   },
   {
     id: "tec-dedilhado-triades",
@@ -138,6 +143,7 @@ export const EXERCISE_CATALOG = [
     category: "tecnica",
     minutes: 8,
     guidance: "O polegar passa por baixo após o 3º dedo; suba e desça sem tensão.",
+    patternId: "esc-c-maior",
   },
   {
     id: "tec-arpejo-setima",
@@ -161,6 +167,7 @@ export const EXERCISE_CATALOG = [
     category: "tecnica",
     minutes: 6,
     guidance: "Baixo no 1, acorde no 2 e no 3; sinta a acentuação da valsa.",
+    patternId: "tec-valsa-34",
   },
   {
     id: "tec-voice-leading",
@@ -168,6 +175,7 @@ export const EXERCISE_CATALOG = [
     category: "tecnica",
     minutes: 8,
     guidance: "Mova o mínimo entre dois acordes; use inversões para economizar.",
+    patternId: "tec-voice-leading",
   },
   {
     id: "tec-shell-voicing",
@@ -175,6 +183,7 @@ export const EXERCISE_CATALOG = [
     category: "tecnica",
     minutes: 6,
     guidance: "Root + 3ª + 7ª; omita a 5ª e ouça o som \"aberto\".",
+    patternId: "tec-shell-voicing",
   },
   {
     id: "tec-rootless-voicing",
@@ -182,6 +191,7 @@ export const EXERCISE_CATALOG = [
     category: "tecnica",
     minutes: 6,
     guidance: "3ª + 7ª + 9ª; sem a fundamental, como um baixista cobre a raiz.",
+    patternId: "tec-rootless-voicing",
   },
   {
     id: "tec-acorde-quebrado-pedal",
@@ -189,6 +199,7 @@ export const EXERCISE_CATALOG = [
     category: "tecnica",
     minutes: 6,
     guidance: "Use o pedal de sustain para ligar as notas sem buracos.",
+    patternId: "tec-acorde-quebrado-pedal",
   },
   {
     id: "tec-passing-chord",
@@ -196,6 +207,7 @@ export const EXERCISE_CATALOG = [
     category: "tecnica",
     minutes: 6,
     guidance: "Um acorde cromático entre dois acordes da tonalidade.",
+    patternId: "tec-passing-chord",
   },
 
   // Leitura
@@ -212,6 +224,7 @@ export const EXERCISE_CATALOG = [
     category: "leitura",
     minutes: 5,
     guidance: "Bata o pulso e conte em voz alta.",
+    patternId: "lei-ritmo",
   },
   {
     id: "lei-claves",
@@ -219,6 +232,7 @@ export const EXERCISE_CATALOG = [
     category: "leitura",
     minutes: 6,
     guidance: "Alterne mão direita e esquerda na mesma frase.",
+    patternId: "lei-claves",
   },
 
   // Repertório

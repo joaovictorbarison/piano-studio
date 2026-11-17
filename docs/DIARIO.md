@@ -702,3 +702,30 @@ compridas (12+ compassos, Brasil de Raiz) seguem com 175 px por compasso.
 **Verificação:** 368/368 testes, lint limpo, build ok; as três peças
 que o dono mostrou (escala, Alberti, sétima) testadas em navegador com
 card e partitura do mesmo comprimento.
+
+---
+
+## Catálogo inteiro com partitura tocável (17/11/2026)
+
+**O dono pediu:** estender o piloto para todo o catálogo — cada exercício
+que é notável mostra inline a partitura curta + exemplo sonoro, nos
+cards das rotinas.
+
+**O que foi entregue:**
+
+- 11 novos padrões de técnica (escala menor, Hanon nº 1, Czerny Op. 599
+  nº 1, cromática, saltos, valsa 3/4, voice-leading, shell/rootless,
+  acorde quebrado com pedal, passing chord) + 2 de leitura
+  (ritmo/claves).
+- Categoria nova **Progressões** com as 8 cadências como exercícios
+  tocáveis.
+- 21 exercícios recebem `patternId` (14 novos e 7 reaproveitados do
+  piloto, incluindo o reúso `esc-c-maior` para "Escala de dó com
+  polegar").
+- Nenhuma mudança de motor, teclado, MIDI, APP_VERSION ou migração.
+
+**Verificação:** 372/372 testes, lint (1 aviso pré-existente), build ok
+, smoke SSR com "Ouvir exemplo" aparecendo para os 21 itens.
+
+Spec: `docs/superpowers/specs/2026-11-17-exercicios-catalogo-completo-design.md`.
+Plano: `docs/superpowers/plans/2026-11-17-exercicios-catalogo-completo.md`.

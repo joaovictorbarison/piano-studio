@@ -605,3 +605,22 @@ clássica; escrita à mão em `src/data/patterns/levadas.js`.
 **Verificação:** 367 testes verdes; lint limpo; build OK; rodagem headless
 (Playwright) com os 12 compassos desenhados (2040 px, rolável), acordes
 empilhados, colunas alinhadas, sem erros no console.
+
+## Pós-piloto — barras sobre as notas e o acorde do blues (16/11/2026)
+
+**O dono reportou:** a barra de compasso da clave de fá sobrepunha notas
+(no Alberti), e havia "um símbolo de pausa" pendurado sob o acorde do
+blues.
+
+**Correções:**
+
+- Barras de compasso internas agora ficam no ponto médio do intervalo
+  vazio entre o fim do último tickable anterior e o início do primeiro
+  seguinte — nunca mais sobre as cabeças de nota.
+- Os acordes do Blues básico passaram de colcheias para semínimas
+  (tempo reto, `swing: 0`): elimina o entalhe-bandeira sob o acorde;
+  a forma I–IV–V em C7–F7–G7 em 12 compassos permanece.
+
+**Verificação:** 367/367 testes, lint limpo, build ok; rodagem headless
+confirma acorde como um único StaveNote (HTML sem bandeiras), pausas em
+colunas alternadas e barras nos vãos.

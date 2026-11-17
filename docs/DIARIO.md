@@ -624,3 +624,21 @@ blues.
 **Verificação:** 367/367 testes, lint limpo, build ok; rodagem headless
 confirma acorde como um único StaveNote (HTML sem bandeiras), pausas em
 colunas alternadas e barras nos vãos.
+
+## Pós-piloto — a pausa que "grudava" no acorde (16/11/2026)
+
+**O dono reportou de novo:** o símbolo de pausa continua aparecendo
+debaixo do acorde do Blues, se misturando nos trechos.
+
+**Causa raiz (definitiva):** as pausas da **mão esquerda** estavam
+posicionadas na altura de `b/4` na clave de fá — a posição que o VexFlow
+resolve para a pausa de semínima caía exatamente no vazio entre os dois
+pentagramas, na mesma coluna que o acorde da mão direita. Em outras
+palavras: a pausa era legítima, mas estava no lugar errado, e cada acorde
+parecia ter um ornamento pendurado.
+
+**Correção:** as pausas da voz grave agora usam `d/3` (a linha central da
+clave de fá) e as das duas vozes ficam em cinza-ardósia — o silêncio
+ensina, mas não compete com a figura. Verificação ampliada + DOM: cada
+acorde contém exatamente cabeça+cabeça+cabeça+cabeça+haste+ligadura;
+pausas ficam na linha central correta de cada clave.

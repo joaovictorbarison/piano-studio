@@ -64,6 +64,77 @@ function rootMidiOf(tonic) {
  * @returns {Object}
  */
 /**
+ * "Waltz (valsado)" em 3/4 de verdade (Fá maior, I–IV–V–I).
+ *
+ * O conversor automático do motor escalaria 4/4 × 0,75 — e o resultado
+ * fica cheio de colcheias pontuadas e pausas-de-semínima pontuadas, com
+ * uma "sensação de valsa" que ninguém ouviu. Aqui vão : baixo na 1 e
+ * acorde de tríade nos 2 e 3 (a figura do compasso), 4 compassos,
+ * tempo reto.
+ */
+const WALTZ_BARS = [
+  { tonic: "F", symbol: "F" },
+  { tonic: "Bb", symbol: "Bb" },
+  { tonic: "C", symbol: "C" },
+  { tonic: "F", symbol: "F" },
+];
+
+const WALTZ_NOTES = {
+  F: { baixo: 41, acorde: 65 }, // Fá2 / Fá4
+  Bb: { baixo: 46, acorde: 70 }, // Sib2 / Sib4
+  C: { baixo: 48, acorde: 72 }, // Dó3 / Dó5
+};
+
+const WALTZ_BAR_LENGTH = 12; // 3/4 × 4 passos por tempo
+
+function waltzPattern(levada) {
+  const left = [];
+  const right = [];
+  const chords = [];
+
+  WALTZ_BARS.forEach(({ tonic, symbol }, bar) => {
+    const base = bar * WALTZ_BAR_LENGTH;
+    const notas = WALTZ_NOTES[tonic];
+    const acorde = chordTones(notas.acorde, "maj");
+
+    // Baixo na 1; acorde de tríade na 2 e na 3 (a figura da valsa).
+    left.push({
+      step: base + 0,
+      dur: 4,
+      midi: [notas.baixo],
+      vel: 0.8,
+      accent: true,
+    });
+
+    right.push({ step: base + 4, dur: 4, midi: [...acorde], vel: 0.7 });
+    right.push({ step: base + 8, dur: 4, midi: [...acorde], vel: 0.7 });
+
+    chords.push({ step: base, dur: WALTZ_BAR_LENGTH, symbol });
+  });
+
+  return {
+    id: `lev-${levada.id}`,
+    title: levada.name,
+    level: levada.level,
+    tonic: "F",
+    mode: "major",
+    timeSignature: "3/4",
+    bpm: levada.bpmMin,
+    stepsPerBeat: 4,
+    bars: 4,
+    swing: 0,
+    grooveId: null,
+    voices: [
+      { hand: "left", notes: left },
+      { hand: "right", notes: right },
+    ],
+    chords,
+    tags: ["levada", "waltz", "levadas"],
+    description: levada.description,
+  };
+}
+
+/**
  * "Blues básico 12 compassos" na forma completa: I–IV–V em C7, F7 e G7.
  *
  * O construtor genérico (`levadaPattern`) só repete a tónica — não existe
@@ -143,6 +214,7 @@ function blues12Pattern(levada) {
 
 function patternParaLevada(levada) {
   if (levada.id === "levada-04") return blues12Pattern(levada);
+  if (levada.id === "levada-07") return waltzPattern(levada);
 
   const parsed = parsePortugueseKey(levada.key);
   const style = STYLE_MAP[levada.style] ?? "pop";

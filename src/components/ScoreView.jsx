@@ -226,6 +226,11 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep) {
     inferior.addKeySignature(chave);
   }
 
+  // Barra de finalização dupla (fina+grossa) ao fim das partituras —
+  // sem ela o exemplo "acaba do nada".
+  superior.setEndBarType(Barline.type.END);
+  inferior.setEndBarType(Barline.type.END);
+
   superior.draw();
   inferior.draw();
 

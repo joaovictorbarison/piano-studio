@@ -642,3 +642,26 @@ clave de fá) e as das duas vozes ficam em cinza-ardósia — o silêncio
 ensina, mas não compete com a figura. Verificação ampliada + DOM: cada
 acorde contém exatamente cabeça+cabeça+cabeça+cabeça+haste+ligadura;
 pausas ficam na linha central correta de cada clave.
+
+## Pós-piloto — barra de finalização e a valsa em 3/4 (16/11/2026)
+
+**O dono reportou:** tanto a Valsa quanto a Levada de marcha fazem
+"mais notas sendo tocadas do que expostas na partitura" e "a partitura
+acaba do nada"; e toda partitura precisa de uma barra de finalização
+ou repetição.
+
+**Diagnóstico:** o conversor automático escalava 4/4 → 3/4 por fator
+0,75, gerando colcheias e pausas pontuadas ilhumináveis para o aluno
+(a Valsa); a marcha já estava 1:1 entre som e desenho, só faltava o
+sinal de fim.
+
+**Correção:**
+
+- Toda partitura do app termina com barra dupla de finalização
+  (thin+gross, `Stave.setEndBarType(Barline.type.END)`).
+- A Valsa foi reescrita à mão em 3/4 (Fá maior, I–IV–V–I, baixo na 1
+  e tríade nos 2 e 3), com teste que trava os 4 compassos e a cifra.
+- A Levada de marcha, que já estava correta, herdou só a barra final.
+
+**Verificação:** 368/368 testes, lint limpo, build ok; rodagem headless
+confirma barra dupla à direita das duas claves (Alberti e Vals).

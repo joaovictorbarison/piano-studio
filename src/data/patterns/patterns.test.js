@@ -122,3 +122,19 @@ test("a levada de blues básico tem a forma completa de 12 compassos", () => {
     assert.ok([60, 65, 67].includes(midi), `raiz inesperada ${midi}`);
   }
 });
+
+test("a levada de valsa tem compasso 3/4 e a forma completa", () => {
+  const p = getPattern("lev-levada-07");
+
+  assert.equal(p.timeSignature, "3/4");
+  assert.equal(p.bars, 4);
+  assert.equal(p.swing, 0);
+  assert.deepEqual(
+    p.chords.map((c) => c.symbol),
+    ["F", "Bb", "C", "F"],
+  );
+
+  for (const nota of p.voices.find((v) => v.hand === "right").notes) {
+    assert.equal(nota.midi.length, 3, "acorde de tríade deve ter 3 alturas");
+  }
+});

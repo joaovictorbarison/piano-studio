@@ -26,6 +26,8 @@ import {
   ProgressDots,
 } from "../components/ui.jsx";
 import { Metronome } from "../components/Metronome.jsx";
+import { ExerciseScore } from "../components/ExerciseScore.jsx";
+import { patternIdForItem } from "../lib/patternLookup.js";
 
 function formatClock(milliseconds) {
   const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
@@ -36,6 +38,7 @@ function formatClock(milliseconds) {
 
 export function SessionScreen({
   routine,
+  pieces = [],
   initialMetronome = null,
   audioTracks = [],
   requestConfirm,
@@ -57,6 +60,7 @@ export function SessionScreen({
   const metronomeSettingsRef = useRef(null);
 
   const currentItem = items[itemIndex] ?? null;
+  const currentPatternId = currentItem ? patternIdForItem(currentItem, pieces) : null;
 
   /**
    * O metrônomo avisa sempre que um ajuste muda. Guardamos em uma `ref`
@@ -312,6 +316,15 @@ export function SessionScreen({
             salva neste aparelho.
           </p>
         </Card>
+
+        {currentPatternId ? (
+          <div className="mt-4">
+            <h2 className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+              Partitura do exercício
+            </h2>
+            <ExerciseScore patternId={currentPatternId} />
+          </div>
+        ) : null}
 
         {items.length > 0 && (
           <Card className="mt-4">

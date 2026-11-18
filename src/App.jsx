@@ -1111,6 +1111,7 @@ export default function App() {
       <>
         <SessionScreen
           routine={sessionRoutine}
+          pieces={state.pieces}
           initialMetronome={sessionMetronome}
           audioTracks={state.audioTracks}
           requestConfirm={requestConfirm}

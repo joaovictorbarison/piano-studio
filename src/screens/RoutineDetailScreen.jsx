@@ -29,6 +29,7 @@ import {
   PageHeader,
 } from "../components/ui.jsx";
 import { ExerciseScore } from "../components/ExerciseScore.jsx";
+import { patternIdForItem } from "../lib/patternLookup.js";
 import {
   EXERCISE_CATALOG,
   EXERCISE_CATEGORIES,
@@ -143,11 +144,7 @@ export function RoutineDetailScreen({
               const pieceId = item.pieceIds?.[0] ?? null;
               const linkedPiece = pieceId ? getPieceById(pieces, pieceId) : null;
               const levada = item.levadaId ? getLevada(item.levadaId) : null;
-              const exercise = item.exerciseId
-                ? EXERCISE_CATALOG.find((entry) => entry.id === item.exerciseId)
-                : null;
-              const patternId =
-                exercise?.patternId ?? levada?.patternId ?? null;
+              const patternId = patternIdForItem(item, pieces);
 
               return (
                 <li key={item.id}>

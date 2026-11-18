@@ -784,3 +784,28 @@ build ok.
 em App.jsx); headless verificou os 12 tons para Hanon, Czerny, I–V–vi–IV
 e Escala maior sem erros de console; Hanon em Eb renderizado com
 armadura de 3 ♭s e figuras corretas.
+
+---
+
+## Partitura inline na sessão de treino (17/11/2026)
+
+**O dono pediu:** quando o aluno está, de fato, executando a rotina
+(botão "Iniciar treino"), a partitura do exercício em andamento deve
+aparecer visível, com as mesmas opções da tela de detalhe da rotina.
+
+**O que mudou:**
+
+- `SessionScreen` renderiza inline `<ExerciseScore>` com o exercício
+  corrente (mesmo seletor de tonalidade e botão "Ouvir exemplo").
+- Novo `src/lib/patternLookup.js`: resolve `patternId` de um item de
+  rotina pelo catálogo (exercício, levada, peça); usado por
+  `RoutineDetailScreen` e `SessionScreen` (DRY).
+- `RoutineDetailScreen` agora inclui `piece.patternId` no resolução
+  (peças de Brasil de Raiz entram agora também).
+- Estado limpo, sem migração, sem nada fora do escopo de layout do
+  que já estava.
+
+**Verificação:** 382/382; lint limpo (1 aviso pré-existente em
+`App.jsx`); build ok; headless confirma a seção aparece apenas
+enquanto há exercício corrente com `patternId`, e atualiza ao clicar
+"Próximo".

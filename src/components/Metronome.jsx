@@ -443,8 +443,8 @@ export function Metronome({
         <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-500">
           {running ? (countInPlaying ? "Contagem" : "Tocando") : "Iniciar"}
         </p>
-        <div className="flex items-baseline gap-3 font-mono tracking-tight text-slate-50">
-          <span className="text-9xl font-bold">{bpm}</span>
+        <div className="flex items-baseline gap-3 tracking-tight text-slate-50">
+          <span className="text-8xl font-bold leading-none tabular-nums">{bpm}</span>
           <span className="text-3xl font-semibold text-amber-400">BPM</span>
         </div>
         <p className="text-sm text-slate-500">

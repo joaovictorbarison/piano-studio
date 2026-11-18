@@ -8,6 +8,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  Maximize,
+  Minimize,
   Minus,
   Play,
   Plus,
@@ -40,9 +42,21 @@ import {
   getBeatsPerBar,
   getNextVolume,
   normalizeCountInBars,
+  normalizeSubdivision,
+  normalizeMetronomeSound,
 } from "../lib/metronome.js";
 
 const BPM_PRESETS = [60, 80, 100, 120];
+const SUBDIVISIONS = [
+  { id: "none", label: "Nenhuma" },
+  { id: "eighth", label: "Colcheia" },
+  { id: "triplet", label: "Tercinas" },
+];
+const CLICK_SOUNDS = [
+  { id: "woodblock", label: "Madeira" },
+  { id: "bell", label: "Campainha" },
+  { id: "electronic", label: "Eletrônico" },
+];
 
 /**
  * `initial` permite começar com os ajustes da última sessão da rotina.
@@ -77,6 +91,13 @@ export function Metronome({
   const [countInBars, setCountInBars] = useState(() =>
     normalizeCountInBars(initial?.countInBars, Boolean(initial?.grooveId)),
   );
+  const [subdivision, setSubdivision] = useState(() =>
+    normalizeSubdivision(initial?.subdivision),
+  );
+  const [sound, setSound] = useState(() =>
+    normalizeMetronomeSound(initial?.sound),
+  );
+  const [fullscreen, setFullscreen] = useState(false);
   const [running, setRunning] = useState(false);
   const [busy, setBusy] = useState(false);
   const [beat, setBeat] = useState(-1);
@@ -167,6 +188,8 @@ export function Metronome({
       drumVolume,
       grooveId: activeGrooveId,
       countInBars: activeGrooveId ? countInBars : 0,
+      subdivision,
+      sound,
     });
 
     // A bateria agenda cada batida na hora; o novo volume vale para as
@@ -179,6 +202,8 @@ export function Metronome({
     drumVolume,
     activeGrooveId,
     countInBars,
+    subdivision,
+    sound,
   ]);
 
   /**
@@ -210,6 +235,8 @@ export function Metronome({
       audioTrackMode,
       drumVolume,
       countInBars: activeGrooveId ? countInBars : 0,
+      subdivision,
+      sound,
     });
   }, [
     bpm,
@@ -221,6 +248,8 @@ export function Metronome({
     audioTrackMode,
     drumVolume,
     countInBars,
+    subdivision,
+    sound,
     onChange,
   ]);
 
@@ -288,6 +317,8 @@ export function Metronome({
         drumVolume,
         grooveId: player ? activeGrooveId : null,
         countInBars: player ? countInBars : 0,
+        subdivision,
+        sound,
       });
 
       if (!started) {
@@ -357,6 +388,108 @@ export function Metronome({
 
   const VolumeIcon = volume === 0 ? VolumeX : volume < 0.5 ? Volume1 : Volume2;
 
+  // Solicitação/aceite para o modo tela cheia usando a Fullscreen API.
+  useEffect(() => {
+    if (!fullscreen) {
+      if (document.fullscreenElement === document.documentElement) {
+        return undefined;
+      }
+      // Não estamos pedindo a API neste fluxo; apenas reagimos a changes do usuário.
+      return undefined;
+    }
+
+    const onFullscreenChange = () => {
+      if (!document.fullscreenElement) setFullscreen(false);
+    };
+
+    document.addEventListener("fullscreenchange", onFullscreenChange);
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen?.().catch(() => setFullscreen(false));
+    }
+
+    return () => {
+      document.removeEventListener("fullscreenchange", onFullscreenChange);
+    };
+  }, [fullscreen]);
+
+  if (fullscreen) {
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Metrônomo em tela cheia"
+        className="fixed inset-0 z-50 flex flex-col items-center justify-center bg-slate-950 text-slate-100"
+      >
+        <header className="absolute inset-x-0 top-0 flex items-center justify-between gap-3 p-4">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-400/80">
+              Sessão em andamento
+            </p>
+            <h1 className="text-sm font-bold text-amber-200">Metrônomo</h1>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (document.fullscreenElement) document.exitFullscreen();
+              setFullscreen(false);
+            }}
+            aria-label="Sair da tela cheia"
+            className="grid min-h-12 min-w-12 place-items-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 transition hover:bg-slate-800"
+          >
+            <Minimize className="h-5 w-5" />
+          </button>
+        </header>
+
+        <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-slate-500">
+          {running ? (countInPlaying ? "Contagem" : "Tocando") : "Iniciar"}
+        </p>
+        <div className="flex items-baseline gap-3 font-mono tracking-tight text-slate-50">
+          <span className="text-9xl font-bold">{bpm}</span>
+          <span className="text-3xl font-semibold text-amber-400">BPM</span>
+        </div>
+        <p className="text-sm text-slate-500">
+          {signature} · {TIME_SIGNATURES.find((entry) => entry.id === signature)?.beatsPerBar ?? 4} tempos/compasso
+        </p>
+
+        <Button
+          onClick={handleToggle}
+          variant={running ? "secondary" : "primary"}
+          disabled={busy}
+          className="mt-2 w-48 text-lg"
+        >
+          {running ? "Parar" : "Iniciar"}
+        </Button>
+
+        <div className="flex flex-wrap justify-center gap-4">
+          {Array.from({ length: beatsPerBar }, (_, index) => {
+            const active = running && beat === index;
+            const isAccent = index === 0;
+            return (
+              <span
+                key={index}
+                aria-label={`Tempo ${index + 1}`}
+                className={classNames(
+                  "grid h-24 w-24 place-items-center rounded-full border-2 text-3xl font-bold transition motion-reduce:transform-none sm:h-28 sm:w-28",
+                  active && isAccent &&
+                    "scale-110 border-amber-300 bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/30",
+                  active && !isAccent &&
+                    "scale-105 border-slate-100 bg-slate-100 text-slate-900",
+                  !active && isAccent &&
+                    "border-amber-500/40 bg-amber-500/5 text-amber-300/70",
+                  !active &&
+                    !isAccent &&
+                    "border-slate-700 bg-slate-900 text-slate-500",
+                )}
+              >
+                {index + 1}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <Card className={className}>
       <div className="flex items-start justify-between gap-3">
@@ -372,9 +505,20 @@ export function Metronome({
           </div>
         </div>
 
-        <Badge tone={running ? "green" : "slate"}>
-          {running ? (countInPlaying ? "Contagem" : "tocando") : "parado"}
-        </Badge>
+        <div className="flex items-center gap-2">
+          <Badge tone={running ? "green" : "slate"}>
+            {running ? (countInPlaying ? "Contagem" : "tocando") : "parado"}
+          </Badge>
+          <button
+            type="button"
+            onClick={() => setFullscreen(true)}
+            aria-label="Ver metrônomo em tela cheia"
+            title="Tela cheia"
+            className="grid h-11 w-11 place-items-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 transition hover:bg-slate-800"
+          >
+            <Maximize className="h-5 w-5" />
+          </button>
+        </div>
       </div>
 
       <BackingSelector
@@ -452,6 +596,70 @@ export function Metronome({
       </div>
 
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            Subdivisão
+          </p>
+          <div
+            role="group"
+            aria-label="Subdivisão entre batidas"
+            className="mt-1.5 grid grid-cols-3 gap-1"
+          >
+            {SUBDIVISIONS.map((entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                onClick={() => setSubdivision(entry.id)}
+                aria-label={`Subdividir tempo em ${entry.label}`}
+                aria-pressed={subdivision === entry.id}
+                disabled={Boolean(activeAudioTrackId)}
+                className={classNames(
+                  "min-h-11 min-w-11 rounded-lg border text-[11px] font-bold transition disabled:cursor-not-allowed disabled:opacity-40",
+                  subdivision === entry.id
+                    ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                    : "border-slate-800 text-slate-400 hover:bg-slate-800/60 hover:text-slate-200",
+                )}
+              >
+                {entry.label}
+              </button>
+            ))}
+          </div>
+          {activeAudioTrackId && (
+            <p className="mt-1 text-[10px] text-slate-500">
+              Divisão vem da faixa enviada.
+            </p>
+          )}
+        </div>
+
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+            Timbre
+          </p>
+          <div
+            role="group"
+            aria-label="Timbre do clique"
+            className="mt-1.5 grid grid-cols-3 gap-1"
+          >
+            {CLICK_SOUNDS.map((entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                onClick={() => setSound(entry.id)}
+                aria-label={`Som de ${entry.label.toLowerCase()}`}
+                aria-pressed={sound === entry.id}
+                className={classNames(
+                  "min-h-11 min-w-11 rounded-lg border text-[11px] font-bold transition",
+                  sound === entry.id
+                    ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                    : "border-slate-800 text-slate-400 hover:bg-slate-800/60 hover:text-slate-200",
+                )}
+              >
+                {entry.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div>
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
             Compasso

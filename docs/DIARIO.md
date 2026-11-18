@@ -853,3 +853,30 @@ expandir a largura do layout para que a partitura ganhe mais
 **Verificação:** 382/382; lint limpo (1 aviso pré-existente em
 `App.jsx` + 1 aviso novo em `ExerciseScore.jsx` já existente); build
 ok; roteiros headless confirmam o layout em 430/820/1440 px.
+
+---
+
+## Sessão — metrônomo: subdivisões, sons e tela cheia (18/11/2026)
+
+**O dono pediu:** completar o F3-01 (sem tap tempo) — cliques de
+subdivisão, timbres de clique alternativos e modo de tela cheia.
+
+**O que foi entregue:**
+
+- **Subdivisão:** três opções no painel (Nenhuma · Colcheia · Tercinas).
+  Colcheia toca um clique suave no contratempo; Tercina toca dois
+  cliques suaves igualmente espaçados nos pontos 1/3 e 2/3. O clique de
+  subdivisão é 40% do volume principal e mantém o timbre escolhido.
+- **Timbre:** três opções no painel (Madeira · Campainha · Eletrônico).
+  Cada um muda o tipo de oscilador e o envelope de decaimento.
+  Trocar ao vivo não interrompe o áudio em curso.
+- **Tela cheia:** botão de Maximize no cabeçalho do metrônomo. Sai do
+  layout normal e o metrônomo ocupa a tela inteira: BPM enorme, os
+  círculos de batida grandes, botão grande de Iniciar/Parar e botão
+  de sair (Minimize). Esc / botão Minimize encerra o modo.
+- **Memória:** a sessão guarda `subdivision` e `sound` junto dos ajustes do metrônomo junto dos
+  ajustes do metrônomo; eles sobrevivem a recarregamento.
+
+**Verificação:** 386/386 testes; lint limpo (avisos pré-existentes);
+build ok. Nenhuma mudança fora do metrônomo (`metronome.js`,
+`Metronome.jsx`, `domain.js`, `domain.test.js`, `DIARIO.md`).

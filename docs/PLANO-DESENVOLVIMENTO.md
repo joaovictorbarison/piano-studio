@@ -288,9 +288,11 @@ Routine
 
 > **Fase executada em 08/11/2026 e fechada em 09/11/2026**, depois do fecho da Fase 2.
 >
-> Entrega: F3-03, F3-04, F3-05, F3-06 e F3-08 concluídas. A F3-01 ficou
-> parcial (contagem de entrada pronta); tap tempo, subdivisões, sons e tela
-> cheia seguem junto de F3-02, F3-07, F3-09 e F3-10.
+> Entrega: F3-03, F3-04, F3-05, F3-06 e F3-08 concluídas. A F3-01 fechada
+> em 18/11/2026 (subdivisões, sons e tela cheia; sem tap tempo — rejeitado
+> pelo dono) e a F3-02 fechada em 18/11/2026 (memória de BPM por exercício,
+> automática, `settings.bpmByExercise`). Seguem na fila: F3-07, F3-10;
+> F3-09 descartado por não interessar.
 
 **Objetivo:** melhorar as ferramentas de prática e criar a base de teoria,
 quiz e treino de ouvido.
@@ -301,8 +303,8 @@ quiz e treino de ouvido.
 
 | Etapa | Entrega | Status |
 |---|---|---|
-| **F3-01** | Metrônomo avançado: tap tempo, subdivisões, contagem de entrada, sons e tela cheia | Parcial — contagem de entrada pronta; tap, subdivisões, sons e tela cheia seguem |
-| **F3-02** | Memória de BPM por exercício, além da memória por rotina | Segue na próxima entrega |
+| **F3-01** | Metrônomo avançado: tap tempo (rejeitado), subdivisões, contagem de entrada, sons e tela cheia | Concluída — 18/11/2026 |
+| **F3-02** | Memória de BPM por exercício, além da memória por rotina | Concluída — 18/11/2026 |
 | **F3-03** | Backing tracks: player local, loop, volume e biblioteca CC0/domínio público | Concluída |
 | **F3-04** | Upload local de áudio no IndexedDB, com limite e aviso de backup | Concluída |
 
@@ -314,7 +316,7 @@ quiz e treino de ouvido.
 | **F3-06** | Campos harmônicos maior e menor | Concluída |
 | **F3-07** | Escalas e acordes no teclado visual | Segue na próxima entrega |
 | **F3-08** | Quiz de teoria com temas, níveis, explicação e desafio diário | Base concluída; evolução do jogo entregue em 09/11/2026 |
-| **F3-09** | Treino de ouvido: nota, intervalo, acorde, progressão e ritmo | Segue na próxima entrega |
+| **F3-09** | Treino de ouvido: nota, intervalo, acorde, progressão e ritmo | Descartada — não interessa ao dono |
 | **F3-10** | Ligação entre erro no quiz/ouvido e exercício sugerido | Segue na próxima entrega |
 
 ### Critérios de aceite
@@ -657,8 +659,9 @@ lendo o que já está salvo.
    `docs/superpowers/plans/2026-11-08-fase-3-pratica-e-teoria.md`.
 3. **Jogo de teoria entregue em 09/11/2026** como evolução da F3-08: trilha
    por assunto, estrelas, XP, desafio do dia, revisão e cartão no Hoje.
-4. **Próxima entrega:** F3-01 restante (tap tempo, subdivisões, sons e tela
-   cheia), F3-02, F3-07, F3-09 e F3-10.
+4. **Próxima entrega:** F3-07 (escalas e acordes no teclado visual —
+   depende da pausa do teclado do dono) e F3-10. F3-09 descartada; tap
+   tempo não entra (decisão do dono).
 5. Repetir o roteiro manual no Samsung, em 390 px, antes de publicar.
 6. Registrar o que funcionou e o que travou no `docs/DIARIO.md`.
 

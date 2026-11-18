@@ -906,3 +906,38 @@ do tempo 1.
 **Verificação:** 386/386 testes; lint limpo (avisos pré-existentes em
 `App.jsx`/`ExerciseScore.jsx`); build ok; conferido por screenshots em
 430 px e 1440 px, com e sem bateria selecionada.
+
+---
+
+## Sessão — F3-02: memória de BPM por exercício (18/11/2026)
+
+**O dono pediu:** seguir o F3-02 — cada exercício ganharia memória do
+andamento usado, além da memória por rotina já existente.
+
+**O que foi entregue:**
+
+- **Follow automático.** Ao avançar para um exercício (ou abrir a sessão
+  no primeiro dele), o metrônomo já está no BPM lembrado daquele exercício.
+  Nada de chip ou botão. Se o exercício nunca foi tocado no andamento,
+  o metrônomo mantém o BPM atual.
+- **Onde mora:** `settings.bpmByExercise` — opcional, sem migração, sem
+  mudar `APP_VERSION`. Chave `exercise:<exerciseId>` para catálogo e
+  `name:<nome normalizado>` para exercícios digitados (minúsculas, sem
+  acento, espaços colapsados; símbolo não identifica exercício). Teto de
+  200 entradas, descarta as mais antigas. Valores inválidos são
+  descartados (nunca viram o BPM padrão por engano).
+- **Grava:** ao avançar de exercício e ao concluir a sessão, o BPM atual
+  vai para a memória do exercício atual. "Sair sem salvar" descarta com o
+  resto da sessão.
+- **Sem chrome novo e sem cortar o áudio:** o metrônomo aplica o novo
+  andamento durante a renderização, sem remount.
+- Backing tracks e Levadas não mudaram.
+
+**Verificação:** 395/395 testes; lint limpo (só avisos pré-existentes);
+build ok; Playwright: rotina com Hanon a 60 e Escala cromática a 120 —
+sessão reaberta segue a memória (Hanon 60 → Escala 120), sem erros no
+console.
+
+**Decisões registradas:** tap tempo continua fora (decisão do dono);
+F3-09 (treino de ouvido) foi descartada por não interessar; F3-01 e
+F3-02 marcadas como concluídas no PLANO-DESENVOLVIMENTO.

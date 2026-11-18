@@ -750,3 +750,37 @@ vista, e o botão Ouvir exemplo toca a versão nova.
 
 **Verificação:** 376/376 testes (novas asserções de montagem em D e em A);
 build ok.
+
+---
+
+## Transposição inline para qualquer exercício (17/11/2026)
+
+**O dono pediu:**
+
+1. Corrigir o bug: escolher C# no seletor produzia partitura vazia
+   (tabela de escalas não tinha "C#").
+2. Generalizar o seletor de tonalidade para **todos** os exercícios com
+   partitura inline (técnica, leitura, levadas, Brasil de Raiz, progressões).
+
+**O que mudou:**
+
+- `src/data/theory.js`: C# maior (7 ♯), B maior (5 ♯) e Cb maior (7 ♭)
+  adicionados a `MAJOR_SCALES`.
+- Novo `src/lib/transposePattern.js`: `transposePattern(pattern,
+  tonic)` — desloca cada altura pelo mesmo intervalo, normalizado em
+  [-6,+6], transpõe cifres (raiz + sufixo), preserva `mode`, `swing` e
+  vozes; não muta o padrão original.
+- `ExerciseScore.jsx`: o seletor de chips agora aparece em **toda**
+  partitura (antes, só em `prog-*`); trocando de tom repinta cifra,
+  clave e solo chain transport conforme.
+- Afinaça inicial: começa em C para padrões em Dó; para padrões em
+  outros tons (ex.: lev-levada-02 em Sol), começa no tom original do
+  catálogo.
+- `transposePattern.test.js`: 6 asserções — direções (+2/-1), cifres,
+  nunca transposição negativa dobrável, preserva todas as alturas,
+  cobre os 12 tons.
+
+**Verificação:** 382/382 testes; lint limpo (1 aviso pré-existente
+em App.jsx); headless verificou os 12 tons para Hanon, Czerny, I–V–vi–IV
+e Escala maior sem erros de console; Hanon em Eb renderizado com
+armadura de 3 ♭s e figuras corretas.

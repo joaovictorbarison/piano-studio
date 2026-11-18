@@ -23,6 +23,7 @@ import { Play, Square } from "lucide-react";
 
 import { getPattern } from "../data/patterns/index.js";
 import { buildProgressionPattern } from "../data/patterns/progressoes.js";
+import { transposePattern } from "../lib/transposePattern.js";
 import { patternToStaff } from "../lib/patternViews.js";
 import { createPatternTransport } from "../lib/patternPlayer.js";
 import { ScoreView } from "./ScoreView.jsx";
@@ -35,11 +36,6 @@ const TICK_MS = 25;
 const TONIC_OPTIONS = [
   "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B",
 ];
-
-/** Prefixo dos `patternId` que são progressões. */
-function isProgressionPatternId(id) {
-  return typeof id === "string" && /^prog-./.test(id);
-}
 
 /** Extrai o id de progressão de uma patternId `prog-<id>`. */
 function progressionIdFromPatternId(patternId) {
@@ -75,32 +71,42 @@ class ScoreBoundary extends Component {
 }
 
 export function ExerciseScore({ patternId }) {
-  const isProgression = isProgressionPatternId(patternId);
+  const basePattern = useMemo(() => getPattern(patternId), [patternId]);
+  const defaultTonic = String(basePattern?.tonic ?? "C");
 
-  const [selectedTonic, setSelectedTonic] = useState("C");
+  const [selectedTonic, setSelectedTonic] = useState(defaultTonic);
+
+  // Ao abrir um exercício novo, a tônica começa em cima da do catálogo.
+  useEffect(() => {
+    setSelectedTonic(defaultTonic);
+  }, [defaultTonic]);
+
+  const progressionId = useMemo(
+    () => progressionIdFromPatternId(patternId),
+    [patternId],
+  );
 
   // Uma falha na montagem do staff também fica contida (a do desenho, na
   // boundary acima): padrão inválido vira "sem partitura", nunca tela branca.
   const staff = useMemo(() => {
     try {
-      if (isProgression) {
-        const progressionId = progressionIdFromPatternId(patternId);
-        const built = progressionId
-          ? buildProgressionPattern(progressionId, selectedTonic)
-          : null;
-        return built
-          ? { pattern: built, staff: patternToStaff(built) }
-          : null;
-      }
+      if (!basePattern) return null;
 
-      const pattern = getPattern(patternId);
-      return pattern ? { pattern, staff: patternToStaff(pattern) } : null;
+      const pattern = progressionId
+        ? buildProgressionPattern(progressionId, selectedTonic)
+        : selectedTonic !== defaultTonic
+          ? transposePattern(basePattern, selectedTonic)
+          : basePattern;
+
+      if (!pattern) return null;
+
+      return { pattern, staff: patternToStaff(pattern) };
     } catch (error) {
       // eslint-disable-next-line no-console
       console.warn("ExerciseScore: não foi possível montar a partitura", error);
       return null;
     }
-  }, [patternId, isProgression, selectedTonic]);
+  }, [basePattern, defaultTonic, progressionId, selectedTonic]);
 
   const pattern = staff?.pattern ?? null;
 
@@ -163,32 +169,30 @@ export function ExerciseScore({ patternId }) {
 
   return (
     <div className="mt-2 rounded-xl border border-slate-800 bg-slate-900/40 p-2">
-      {isProgression ? (
-        <div className="mb-2 flex flex-wrap items-center gap-1.5">
-          <span className="mr-1 text-[10px] uppercase tracking-[0.16em] text-slate-500">
-            Tonalidade
-          </span>
-          {TONIC_OPTIONS.map((opcao) => {
-            const ativo = opcao === selectedTonic;
-            return (
-              <button
-                key={opcao}
-                type="button"
-                onClick={() => setSelectedTonic(opcao)}
-                aria-label={`Tocar esta progressão em ${opcao}`}
-                aria-pressed={ativo}
-                className={`grid min-h-8 min-w-9 place-items-center rounded-md border px-1.5 text-[11px] font-semibold transition ${
-                  ativo
-                    ? "border-amber-500/40 bg-amber-500/15 text-amber-300"
-                    : "border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200"
-                }`}
-              >
-                {opcao}
-              </button>
-            );
-          })}
-        </div>
-      ) : null}
+      <div className="mb-2 flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 text-[10px] uppercase tracking-[0.16em] text-slate-500">
+          Tonalidade
+        </span>
+        {TONIC_OPTIONS.map((opcao) => {
+          const ativo = opcao === selectedTonic;
+          return (
+            <button
+              key={opcao}
+              type="button"
+              onClick={() => setSelectedTonic(opcao)}
+              aria-label={`Tocar este exercício em ${opcao}`}
+              aria-pressed={ativo}
+              className={`grid min-h-8 min-w-9 place-items-center rounded-md border px-1.5 text-[11px] font-semibold transition ${
+                ativo
+                  ? "border-amber-500/40 bg-amber-500/15 text-amber-300"
+                  : "border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200"
+              }`}
+            >
+              {opcao}
+            </button>
+          );
+        })}
+      </div>
       <ScoreBoundary>
         <ScoreView pattern={pattern} staff={staff.staff} fluid />
       </ScoreBoundary>

@@ -22,10 +22,8 @@ export const FLAT_ORDER = ["Bb", "Eb", "Ab", "Db", "Gb", "Cb", "Fb"];
 export const NOTE_TO_PC = {
   C: 0,
   "C#": 1,
-  Db: 1,
   D: 2,
   "D#": 3,
-  Eb: 3,
   E: 4,
   Fb: 4,
   "E#": 5,
@@ -40,6 +38,8 @@ export const NOTE_TO_PC = {
   Bb: 10,
   B: 11,
   Cb: 11,
+  Db: 1,
+  Eb: 3,
   "B#": 0,
   // Bemóis e sustenidos duplos: aparecem na grafia de acordes como Cdim7
   // (C–Eb–Gb–Bbb) e em empréstimos modais.
@@ -243,3 +243,15 @@ export function buildHarmonicField(tonic, mode = "major") {
     };
   });
 }
+
+/**
+ * Escalas maiores estendidas para as tonalidades de 6/7 acidentes.
+ *
+ * F# e Gb já aparecem no mapa acima (mesma altura); estes são os relativos
+ * alterados para a grafia exclusiva de cada ascendente sustenido/bemolizado.
+ */
+Object.assign(MAJOR_SCALES, {
+  "C#": ["C#", "D#", "E#", "F#", "G#", "A#", "B#"],
+  Cb: ["Cb", "Db", "Eb", "Fb", "Gb", "Ab", "Bb"],
+  B: ["B", "C#", "D#", "E", "F#", "G#", "A#"],
+});

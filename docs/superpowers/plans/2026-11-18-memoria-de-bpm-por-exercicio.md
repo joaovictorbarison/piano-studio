@@ -156,7 +156,7 @@ test("isValidState aceita settings sem bpmByExercise (dados antigos)", () => {
 });
 ```
 
-(Verificar `createInitialState` nos testes existentes; usa-se o mesmo helper que `isValidState aceita estado criado pelo próprio app` já usa. `normalizeState` trata o campo ausente porque `createSettings` faz `?? {}`.)
+(O helper é `createEmptyState`, o mesmo da assertiva de `isValidState` existente. `normalizeState` trata o campo ausente porque `createSettings` faz o default.)
 
 - [ ] **Step 2: rodar e ver falhar**
 

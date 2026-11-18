@@ -417,7 +417,7 @@ export class MetronomeEngine {
       this.scheduleClick(this.nextNoteTime, isAccent, 1);
       const secper = secondsPerBeat(this.bpm);
       for (const offset of subdivisionsFor(secper, this.subdivision)) {
-        this.scheduleClick(this.nextNoteTime + offset, isAccent, 0.4);
+        this.scheduleClick(this.nextNoteTime + offset, false, 0.4);
       }
       this.queueVisualBeat(beat, isAccent, this.nextNoteTime, isCountIn);
 

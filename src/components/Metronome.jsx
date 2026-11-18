@@ -65,6 +65,8 @@ const CLICK_SOUNDS = [
  * esses valores ao concluir.
  * `onCollapse`, quando informado, mostra um botão para recolher o metrônomo
  * no próprio cabeçalho — o padrão para telas que alternam recolhido/aberto.
+ * `bpmSignal`, quando informado, ajusta o andamento sempre que o objeto
+ * muda — a tela envia um novo objeto a cada troca de exercício.
  */
 export function Metronome({
   initial = null,
@@ -72,6 +74,7 @@ export function Metronome({
   className = "",
   audioTracks = [],
   onCollapse = null,
+  bpmSignal = null,
 }) {
   const initialAccompaniment = normalizeAccompaniment(initial ?? {});
   const [bpm, setBpm] = useState(() => clampBpm(initial?.bpm ?? DEFAULT_BPM));
@@ -209,6 +212,17 @@ export function Metronome({
     subdivision,
     sound,
   ]);
+
+  // Ajuste derivado durante a renderização ("prop changed" no React):
+  // reaplica o BPM pedido pela tela a cada troca de sinal. `lastBpmSignal`
+  // compara o objeto recebido — a tela envia um novo objeto a cada troca.
+  const [lastBpmSignal, setLastBpmSignal] = useState(null);
+  if (bpmSignal && bpmSignal !== lastBpmSignal) {
+    setLastBpmSignal(bpmSignal);
+    if (Number.isFinite(Number(bpmSignal.bpm))) {
+      setBpm(clampBpm(Number(bpmSignal.bpm)));
+    }
+  }
 
   /**
    * Mantém a faixa no mesmo andamento do clique.

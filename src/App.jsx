@@ -437,6 +437,29 @@ export default function App() {
     });
   };
 
+  /**
+   * Ingestor de partes da memória de BPM por exercício (F3-02).
+   *
+   * Faz merge das chaves recebidas em `settings.bpmByExercise`. Não cria
+   * entradas para chaves vazias (a tela já filtra) — isto é só o
+   * mesclador de estado com persistência automática pelo efeito de
+   * `saveState`.
+   */
+  const recordExerciseBpms = (entries) => {
+    if (!entries || typeof entries !== "object") return;
+
+    setState((previous) => ({
+      ...previous,
+      settings: {
+        ...previous.settings,
+        bpmByExercise: {
+          ...(previous.settings.bpmByExercise ?? {}),
+          ...entries,
+        },
+      },
+    }));
+  };
+
   const startRoutine = (routine) => {
     setSessionRoutine(routine);
     setSessionMetronome(getLastSessionMetronome(state.sessions, routine.id));
@@ -1114,6 +1137,8 @@ export default function App() {
           pieces={state.pieces}
           initialMetronome={sessionMetronome}
           audioTracks={state.audioTracks}
+          exerciseBpmMemory={state.settings.bpmByExercise ?? {}}
+          onExerciseBpmRecord={recordExerciseBpms}
           requestConfirm={requestConfirm}
           onFinish={finishSession}
           onCancel={cancelSession}

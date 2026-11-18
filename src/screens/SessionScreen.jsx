@@ -28,6 +28,8 @@ import {
 import { Metronome } from "../components/Metronome.jsx";
 import { ExerciseScore } from "../components/ExerciseScore.jsx";
 import { patternIdForItem } from "../lib/patternLookup.js";
+import { exerciseBpmKey } from "../lib/exerciseBpm.js";
+import { clampBpm } from "../lib/metronome.js";
 
 function formatClock(milliseconds) {
   const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
@@ -41,6 +43,8 @@ export function SessionScreen({
   pieces = [],
   initialMetronome = null,
   audioTracks = [],
+  exerciseBpmMemory = {},
+  onExerciseBpmRecord = null,
   requestConfirm,
   onFinish,
   onCancel,
@@ -62,6 +66,26 @@ export function SessionScreen({
   const currentItem = items[itemIndex] ?? null;
   const currentPatternId = currentItem ? patternIdForItem(currentItem, pieces) : null;
   const partituraVisivel = Boolean(currentPatternId);
+
+  const currentExBpmKey = currentItem ? exerciseBpmKey(currentItem) : null;
+  const rememberedBpm = currentExBpmKey
+    ? exerciseBpmMemory?.[currentExBpmKey] ?? null
+    : null;
+  const bpmSignal = rememberedBpm ? { bpm: rememberedBpm, id: itemIndex } : null;
+
+  /**
+   * Grava na memória do app o andamento usado no exercício atual.
+   *
+   * Idempotente: ao avançar ou concluir, o mesmo valor é mesclado no
+   * `settings.bpmByExercise` — não duplica, não perde o mais novo.
+   */
+  const flushCurrentItemBpm = useCallback(() => {
+    if (!currentItem || !onExerciseBpmRecord) return;
+    const key = exerciseBpmKey(currentItem);
+    const bpm = metronomeSettingsRef.current?.bpm;
+    if (!key || !Number.isFinite(Number(bpm))) return;
+    onExerciseBpmRecord({ [key]: clampBpm(Number(bpm)) });
+  }, [currentItem, onExerciseBpmRecord]);
 
   /**
    * O metrônomo avisa sempre que um ajuste muda. Guardamos em uma `ref`
@@ -127,6 +151,7 @@ export function SessionScreen({
    * estado do React ainda não teria sido atualizado.
    */
   const finishSession = async (nextResults = results, elapsed = flushElapsed()) => {
+    flushCurrentItemBpm();
     if (finishingRef.current) return;
 
     const wasRunning = running;
@@ -163,6 +188,7 @@ export function SessionScreen({
   };
 
   const handleNext = () => {
+    flushCurrentItemBpm();
     const elapsed = flushElapsed();
 
     // Registra o tempo do exercício atual antes de avançar. É isso que
@@ -397,6 +423,7 @@ export function SessionScreen({
               audioTracks={audioTracks}
               onChange={handleMetronomeChange}
               onCollapse={() => setMetronomeOpen(false)}
+              bpmSignal={bpmSignal}
               className="mt-4"
             />
           </div>

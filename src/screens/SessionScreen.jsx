@@ -61,6 +61,7 @@ export function SessionScreen({
 
   const currentItem = items[itemIndex] ?? null;
   const currentPatternId = currentItem ? patternIdForItem(currentItem, pieces) : null;
+  const partituraVisivel = Boolean(currentPatternId);
 
   /**
    * O metrônomo avisa sempre que um ajuste muda. Guardamos em uma `ref`
@@ -223,7 +224,7 @@ export function SessionScreen({
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/90 px-4 py-3 backdrop-blur">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-amber-500/25 bg-amber-500/10 text-amber-300">
               <Music className="h-4 w-4" />
@@ -243,8 +244,9 @@ export function SessionScreen({
         </div>
       </header>
 
-      <main className="mx-auto max-w-lg px-4 py-5 pb-10">
-        <Card className="text-center">
+      <main className="mx-auto max-w-5xl px-4 py-5 pb-10 sm:px-6 lg:py-8">
+        <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
+          <Card className={`text-center ${partituraVisivel ? "" : "lg:col-span-2"}`}>
           {items.length > 0 ? (
             <>
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
@@ -315,19 +317,21 @@ export function SessionScreen({
             O tempo continua contando até você pausar. Ao concluir, a sessão é
             salva neste aparelho.
           </p>
-        </Card>
+          </Card>
 
-        {currentPatternId ? (
-          <div className="mt-4">
-            <h2 className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
-              Partitura do exercício
-            </h2>
-            <ExerciseScore patternId={currentPatternId} />
-          </div>
-        ) : null}
+          {partituraVisivel ? (
+            <div className="mt-4 lg:mt-0">
+              <h2 className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                Partitura do exercício
+              </h2>
+              <ExerciseScore patternId={currentPatternId} fluid />
+            </div>
+          ) : null}
+        </div>
 
+        <div className="mt-4 grid gap-4 lg:grid-cols-2">
         {items.length > 0 && (
-          <Card className="mt-4">
+          <Card>
             <h2 className="text-sm font-bold text-slate-100">Exercícios</h2>
             <div className="mt-3 space-y-2">
               {items.map((item, index) => {
@@ -365,7 +369,7 @@ export function SessionScreen({
           </Card>
         )}
 
-        <Card className="mt-4">
+        <Card>
           <label
             htmlFor="session-note"
             className="block text-[11px] font-bold uppercase tracking-wider text-slate-400"
@@ -384,6 +388,7 @@ export function SessionScreen({
             Opcional. A anotação aparece no histórico da sessão.
           </p>
         </Card>
+        </div>
 
         <button
           type="button"

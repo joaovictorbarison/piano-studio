@@ -809,3 +809,24 @@ aparecer visível, com as mesmas opções da tela de detalhe da rotina.
 `App.jsx`); build ok; headless confirma a seção aparece apenas
 enquanto há exercício corrente com `patternId`, e atualiza ao clicar
 "Próximo".
+
+---
+
+## Sessão responsiva para desktop e tablet (17/11/2026)
+
+**O dono pediu:** a tela de executar a rotina está formatada para celular
+mesmo no computador — quer responsivo para ambos.
+
+**O que mudou:**
+
+- `<main>` passa de `max-w-lg` para `max-w-5xl`.
+- Dois `lg:grid-cols-2`: timer à esquerda + partitura à direita (e a
+  partitura pode ser `fluid` para rolar conforme necessário na tela
+  atual); lista de exercícios + anotação lado a lado abaixo; metrônomo em
+  linha inteira.
+- Mobile (< 1024 px): layout empilhado idêntico ao anterior.
+- Header amplia para `max-w-5xl` junto.
+
+**Verificação:** 382/382; lint limpo (1 aviso pré-existente); build ok;
+roteiros para celular 430 px, tablet 820 px e desktop 1440 px — todos
+reram tidos (`celular.png`, `tablet.png`, `desktop.png`).

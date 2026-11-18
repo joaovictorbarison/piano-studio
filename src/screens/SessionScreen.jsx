@@ -390,42 +390,34 @@ export function SessionScreen({
         </Card>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setMetronomeOpen((previous) => !previous)}
-          aria-expanded={metronomeOpen}
-          aria-controls="session-metronome"
-          className="mt-4 flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 px-4 py-3 text-left transition hover:border-slate-700"
-        >
-          <span className="flex items-center gap-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-slate-700 bg-slate-800/70 text-amber-300">
-              <Timer className="h-4 w-4" />
-            </span>
-            <span>
-              <span className="block text-sm font-semibold text-slate-200">
-                Metrônomo
-              </span>
-              <span className="block text-[11px] text-slate-500">
-                BPM, compasso e acento no primeiro tempo
-              </span>
-            </span>
-          </span>
-          <ChevronDown
-            className={`h-4 w-4 shrink-0 text-slate-500 transition ${
-              metronomeOpen ? "rotate-180" : ""
-            }`}
-          />
-        </button>
-
-        {metronomeOpen && (
+        {metronomeOpen ? (
           <div id="session-metronome">
             <Metronome
               initial={initialMetronome}
               audioTracks={audioTracks}
               onChange={handleMetronomeChange}
-              className="mt-3"
+              onCollapse={() => setMetronomeOpen(false)}
+              className="mt-4"
             />
           </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setMetronomeOpen(true)}
+            aria-expanded={false}
+            aria-controls="session-metronome"
+            className="mt-4 flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 px-4 py-3 text-left transition hover:border-slate-700"
+          >
+            <span className="flex items-center gap-3">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-slate-700 bg-slate-800/70 text-amber-300">
+                <Timer className="h-4 w-4" />
+              </span>
+              <span className="text-sm font-semibold text-slate-200">
+                Metrônomo
+              </span>
+            </span>
+            <ChevronDown className="h-4 w-4 shrink-0 text-slate-500 transition" />
+          </button>
         )}
       </main>
     </div>

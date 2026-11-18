@@ -160,3 +160,27 @@ campos no carregamento. `SessionSave` já normaliza via
 - Percussion-assignment dedicada dos contratempos.
 - Controles para o nível do clique de subdivisão.
 - Visualização de compasso.
+
+---
+
+## 6. Correção de design (18/11/2026)
+
+Após a entrega (`63b5403`), o dono revisou o resultado e pediu um ajuste de
+apresentação. Três pontos:
+
+1. **Cabeçalho único.** A pílula de recolher ("Metrônomo / BPM, compasso e
+   acento no primeiro tempo" + chevron) duplicava o cabeçalho interno do card
+   ("Metrônomo / O primeiro tempo de cada compasso é mais agudo" + selo +
+   tela cheia). Agora: recolhido, só a pílula mínima (ícone + "Metrônomo" +
+   chevron); aberto, o card único, com um chevron para cima como último
+   botão do cabeçalho (ao lado do selo e do botão de tela cheia), via prop
+   `onCollapse` de `Metronome`. Nos usos fora da sessão (Backing tracks,
+   Levadas) nada muda — sem a prop, o chevron não aparece.
+2. **Volumes um acima do outro (Option B).** No desktop, "Volume" e
+   "Volume da bateria" passam a ocupar linhas inteiras empilhadas; no
+   celular viram uma linha compacta de duas colunas (touch targets 44 px).
+   "Compasso" passa a compartilhar a linha com "Entrada" (quando há
+   bateria/contagem); sem bateria, "Compasso" ocupa a linha inteira.
+3. **Clique de subdivisão sem acento.** Só o tempo 1 do compasso usa o
+   clique acentuado; colcheia/tercina emitem o timbre padrão (também no
+   tempo 1) com volume reduzido (40%). Implementado em `dbb94c8`.

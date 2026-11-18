@@ -880,3 +880,29 @@ subdivisão, timbres de clique alternativos e modo de tela cheia.
 **Verificação:** 386/386 testes; lint limpo (avisos pré-existentes);
 build ok. Nenhuma mudança fora do metrônomo (`metronome.js`,
 `Metronome.jsx`, `domain.js`, `domain.test.js`, `DIARIO.md`).
+
+---
+
+## Sessão — metrônomo: correção de design (18/11/2026)
+
+**O dono pediu:** arranjar o layout do metrônomo na sessão — a "cápsula"
+de fora repetia o cabeçalho do card de dentro; os volumes estavam
+alinhados de um jeito estranho; e a subdivisão não devia herdar o acento
+do tempo 1.
+
+**O que foi entregue:**
+
+- **Cabeçalho único.** Recolhido, aparece só a pílula mínima (ícone +
+  "Metrônomo" + chevron); expandido, o card mostra um único cabeçalho com
+  um chevron para cima no fim da fileira de botões (recolhe o metrônomo).
+  Backing tracks e Levadas não mudam.
+- **Volumes empilhados (Option B).** No desktop, "Volume" e
+  "Volume da bateria" ocupam linhas inteiras, um acima do outro; no
+  celular ficam numa linha compacta de duas colunas. "Compasso" divide a
+  linha com "Entrada"; sem bateria, ocupa a própria linha.
+- **Subdivisão sem acento** — colcheia/tercina com o timbre padrão e
+  volume 40%, inclusive no tempo 1 (só o tempo 1 do metrônomo acentua).
+
+**Verificação:** 386/386 testes; lint limpo (avisos pré-existentes em
+`App.jsx`/`ExerciseScore.jsx`); build ok; conferido por screenshots em
+430 px e 1440 px, com e sem bateria selecionada.

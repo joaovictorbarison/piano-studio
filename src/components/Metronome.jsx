@@ -8,6 +8,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  ChevronUp,
   Maximize,
   Minimize,
   Minus,
@@ -62,12 +63,15 @@ const CLICK_SOUNDS = [
  * `initial` permite começar com os ajustes da última sessão da rotina.
  * `onChange` avisa a tela sempre que um ajuste muda, para a sessão salvar
  * esses valores ao concluir.
+ * `onCollapse`, quando informado, mostra um botão para recolher o metrônomo
+ * no próprio cabeçalho — o padrão para telas que alternam recolhido/aberto.
  */
 export function Metronome({
   initial = null,
   onChange = null,
   className = "",
   audioTracks = [],
+  onCollapse = null,
 }) {
   const initialAccompaniment = normalizeAccompaniment(initial ?? {});
   const [bpm, setBpm] = useState(() => clampBpm(initial?.bpm ?? DEFAULT_BPM));
@@ -518,6 +522,17 @@ export function Metronome({
           >
             <Maximize className="h-5 w-5" />
           </button>
+          {onCollapse && (
+            <button
+              type="button"
+              onClick={onCollapse}
+              aria-label="Recolher metrônomo"
+              title="Recolher"
+              className="grid h-11 w-11 place-items-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 transition hover:bg-slate-800"
+            >
+              <ChevronUp className="h-5 w-5" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -660,7 +675,7 @@ export function Metronome({
           </div>
         </div>
 
-        <div>
+        <div className={activeGrooveId ? "" : "sm:col-span-2"}>
           <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
             Compasso
           </p>
@@ -694,7 +709,41 @@ export function Metronome({
           )}
         </div>
 
-        <div>
+        {activeGrooveId && (
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              Entrada
+            </p>
+            <button
+              type="button"
+              onClick={() => setCountInBars((previous) => (previous ? 0 : 1))}
+              aria-pressed={countInBars === 1}
+              className={classNames(
+                "mt-1.5 min-h-11 w-full rounded-lg border px-3 text-xs font-bold transition",
+                countInBars === 1
+                  ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                  : "border-slate-800 text-slate-400 hover:bg-slate-800/60 hover:text-slate-200",
+              )}
+            >
+              Contagem de 1 compasso
+            </button>
+          </div>
+        )}
+      </div>
+
+      {activeAudioTrackId && selectedTrack && (
+        <TrackPlayer
+          ref={trackPlayerRef}
+          track={selectedTrack}
+          bpm={bpm}
+          running={running}
+          onError={setError}
+          onReady={() => setError("")}
+        />
+      )}
+
+      <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-1">
+        <div className={activeGrooveId ? "" : "col-span-2 sm:col-span-1"}>
           <div className="flex items-center justify-between gap-2">
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
               Volume
@@ -731,21 +780,8 @@ export function Metronome({
             className="mt-1.5 h-11 w-full cursor-pointer touch-pan-y touch-pinch-zoom accent-amber-500"
           />
         </div>
-      </div>
 
-      {activeAudioTrackId && selectedTrack && (
-        <TrackPlayer
-          ref={trackPlayerRef}
-          track={selectedTrack}
-          bpm={bpm}
-          running={running}
-          onError={setError}
-          onReady={() => setError("")}
-        />
-      )}
-
-      {activeGrooveId && (
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {activeGrooveId && (
           <div>
             <div className="flex items-center justify-between gap-2">
               <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
@@ -769,27 +805,8 @@ export function Metronome({
               className="mt-1.5 h-11 w-full cursor-pointer touch-pan-y touch-pinch-zoom accent-amber-500"
             />
           </div>
-
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-              Entrada
-            </p>
-            <button
-              type="button"
-              onClick={() => setCountInBars((previous) => (previous ? 0 : 1))}
-              aria-pressed={countInBars === 1}
-              className={classNames(
-                "mt-1.5 min-h-11 w-full rounded-lg border px-3 text-xs font-bold transition",
-                countInBars === 1
-                  ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
-                  : "border-slate-800 text-slate-400 hover:bg-slate-800/60 hover:text-slate-200",
-              )}
-            >
-              Contagem de 1 compasso
-            </button>
-          </div>
-        </div>
-      )}
+        )}
+      </div>
 
       <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/50 px-3 py-4">
         <div

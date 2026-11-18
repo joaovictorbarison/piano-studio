@@ -16,8 +16,10 @@ comportamento seguro quando não há histórico (mantém o BPM atual).
 
 ## 2. Comportamento (o que o aluno vê)
 
-- Ao abrir uma sessão (ou avançar para o próximo exercício), o metrônomo vai
-  **sozinho** para o último BPM daquele exercício.
+- Ao abrir uma sessão com exercícios vinculados (rotina ou levada) ou avançar
+  para o próximo, o metrônomo vai **sozinho** para o último BPM daquele
+  exercício. Sessões sem exercícios (prática livre) não têm o que lembrar
+  e se comportam como antes.
 - Se o exercício nunca teve um BPM anotado, o metrônomo **mantém o BPM que
   estiver tocando** — nenhum salto surpresa.
 - A memória é atualizada ao avançar de exercício e ao concluir a sessão.
@@ -71,5 +73,23 @@ comportamento seguro quando não há histórico (mantém o BPM atual).
 - `npm test`, `npm run lint`, `npm run build` verdes.
 - Manual: sessão com dois exercícios de catálogo; ajustar BPM diferente para
   cada um; concluir; abrir outra sessão e conferir que o BPM segue os
-  exercícios. Practice livre de um exercício digitado duas vezes: também
-  lembra.
+  exercícios. Verificar também: ajustar o BPM no meio da sessão precisa ficar
+  valendo (o cronômetro re-renderiza a cada 500 ms) e recolher/reabrir o
+  metrônomo precisa preservar o andamento ajustado.
+
+## 6. Ajuste pós-implementação (18/11/2026)
+
+Na revisão do ramo completo, um reviewer externo apontou que o sinal era
+um objeto novo a cada render, e o `setBpm` de ajuste durante a renderização
+reaplicava o BPM lembrado a cada tick do cronômetro — desfazendo a correção
+do aluno em menos de um segundo, e destruindo a memória ao recolher/reabrir
+o metrônomo (remount). Corrigido em 3 partes:
+
+1. `SessionScreen` memoiza o `bpmSignal` em `[rememberedBpm, itemIndex]`;
+2. `Metronome` compara o sinal por conteúdo (`bpm` e `id`), não por identidade;
+3. O metrônomo passou a ficar montado com `hidden` quando recolhido — recolher
+   não desmonta mais o componente, então nada da sessão se perde no toggle.
+
+Também: o merge ao vivo em `App.jsx` passou por `normalizeBpmMemory`, o que
+manteve o teto de 200 entradas, o clamp e o teto de 64 chars de chave no
+caminho quente.

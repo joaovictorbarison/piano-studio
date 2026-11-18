@@ -68,6 +68,7 @@ import {
 import { suggestGrooveForLevada } from "./lib/groove.js";
 import { formatKey } from "./lib/keys.js";
 import { clearState, loadState, saveState } from "./lib/storage.js";
+import { normalizeBpmMemory } from "./lib/exerciseBpm.js";
 import { downloadBackup, parseBackupFile } from "./lib/backup.js";
 import { AboutScreen } from "./screens/AboutScreen.jsx";
 import { BackingTracksScreen } from "./screens/BackingTracksScreen.jsx";
@@ -452,10 +453,10 @@ export default function App() {
       ...previous,
       settings: {
         ...previous.settings,
-        bpmByExercise: {
+        bpmByExercise: normalizeBpmMemory({
           ...(previous.settings.bpmByExercise ?? {}),
           ...entries,
-        },
+        }),
       },
     }));
   };

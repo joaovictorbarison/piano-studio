@@ -216,8 +216,13 @@ export function Metronome({
   // Ajuste derivado durante a renderização ("prop changed" no React):
   // reaplica o BPM pedido pela tela a cada troca de sinal. `lastBpmSignal`
   // compara o objeto recebido — a tela envia um novo objeto a cada troca.
+  // Compara por conteúdo, não por identidade: mesmo que o objeto chegue
+  // recriado, o BPM só muda quando id ou valor mudam.
   const [lastBpmSignal, setLastBpmSignal] = useState(null);
-  if (bpmSignal && bpmSignal !== lastBpmSignal) {
+  if (
+    bpmSignal
+    && (bpmSignal.bpm !== lastBpmSignal?.bpm || bpmSignal.id !== lastBpmSignal?.id)
+  ) {
     setLastBpmSignal(bpmSignal);
     if (Number.isFinite(Number(bpmSignal.bpm))) {
       setBpm(clampBpm(Number(bpmSignal.bpm)));

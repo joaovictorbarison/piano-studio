@@ -941,3 +941,24 @@ console.
 **Decisões registradas:** tap tempo continua fora (decisão do dono);
 F3-09 (treino de ouvido) foi descartada por não interessar; F3-01 e
 F3-02 marcadas como concluídas no PLANO-DESENVOLVIMENTO.
+
+---
+
+## Sessão — F3-02: correção da memória de BPM após review (18/11/2026)
+
+**O que a revisão pegou:** na entrega do F3-02, o sinal de BPM era um
+objeto novo a cada render; o `setBpm` de ajuste do React virava a correção
+do aluno em menos de um segundo após qualquer ajuste (o cronômetro
+re-renderiza a cada 500 ms) e o recolher/reabrir o metrônomo apagava o
+andamento ajustado.
+
+**O que foi corrigido:**
+
+1. `SessionScreen` memoiza o sinal em `[rememberedBpm, itemIndex]`;
+2. `Metronome` compara por conteúdo (`bpm` e `id`), não por identidade;
+3. O metrônomo recolhido fica montado com `hidden` — nada se perde no toggle;
+4. O merge ao vivo em `App.jsx` passou por `normalizeBpmMemory`.
+
+**Verificação:** Playwright vermelho antes do fix (reproduziu o snap-back),
+verde depois (Hanon 60 ao abrir → ajuste para 80 fica; toggle conserva).
+395/395 testes; lint sem novidades; build ok.

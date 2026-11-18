@@ -6,7 +6,7 @@
  * quando o navegador reduz a atualização em segundo plano.
  */
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckCircle2,
   ChevronDown,
@@ -71,7 +71,12 @@ export function SessionScreen({
   const rememberedBpm = currentExBpmKey
     ? exerciseBpmMemory?.[currentExBpmKey] ?? null
     : null;
-  const bpmSignal = rememberedBpm ? { bpm: rememberedBpm, id: itemIndex } : null;
+  // Objeto estável entre re-renders do cronômetro (novo a cada tick) — a
+  // reaplicação do BPM lembrado acontece só na troca de exercício.
+  const bpmSignal = useMemo(
+    () => (rememberedBpm ? { bpm: rememberedBpm, id: itemIndex } : null),
+    [rememberedBpm, itemIndex],
+  );
 
   /**
    * Grava na memória do app o andamento usado no exercício atual.
@@ -416,18 +421,19 @@ export function SessionScreen({
         </Card>
         </div>
 
-        {metronomeOpen ? (
-          <div id="session-metronome">
-            <Metronome
-              initial={initialMetronome}
-              audioTracks={audioTracks}
-              onChange={handleMetronomeChange}
-              onCollapse={() => setMetronomeOpen(false)}
-              bpmSignal={bpmSignal}
-              className="mt-4"
-            />
-          </div>
-        ) : (
+        {/* O metrônomo fica montado: recolher só alterna a visibilidade,
+            preservando andamento, volumes e o estado interno do metrônomo. */}
+        <div id="session-metronome" hidden={!metronomeOpen}>
+          <Metronome
+            initial={initialMetronome}
+            audioTracks={audioTracks}
+            onChange={handleMetronomeChange}
+            onCollapse={() => setMetronomeOpen(false)}
+            bpmSignal={bpmSignal}
+            className="mt-4"
+          />
+        </div>
+        {!metronomeOpen && (
           <button
             type="button"
             onClick={() => setMetronomeOpen(true)}

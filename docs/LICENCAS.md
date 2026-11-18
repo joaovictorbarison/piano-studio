@@ -115,6 +115,8 @@ a letra e serve de registro, não de partitura.
 |---|---|---|---|---|
 | Ciranda Cirandinha | Melodia + cifra (arranjo próprio) | Cantiga de roda tradicional — pt.wikisource.org/wiki/Ciranda_cirandinha | Domínio público (tradicional) | 15/11/2026 |
 | Atirei o pau no gato | Melodia + cifra (arranjo próprio) | Cantiga de roda tradicional — pt.wikisource.org/wiki/Atirei_o_pau_no_gato | Domínio público (tradicional) | 15/11/2026 |
+| Lua Branca (modinha da *Forrobodó*) | Melodia + cifra (arranjo próprio, cifra própria) | Chiquinha Gonzaga (1847–1935) — composição 1911; libreto Peixoto/Bettencourt (†1973/1941) **não** embutido; harmonização J. Octaviano (†1962) **nunca**; referência: Acervo Digital Chiquinha Gonzaga — `lua-branca_piano.pdf` (Edição E. A. M. nº 497; ©2016 Acervo Digital) e `lua-branca_piano_cifra.pdf`, observados no arquivo pessoal em 18/11/2026 | Domínio público — Brasil (vida+70) — Gonzaga †1935 — melodia medida nota a nota; cifra própria; letra não embutida | 18/11/2026 |
+| Ó Abre Alas (Marcha Carnavalesca) | Melodia + cifra (arranjo próprio, cifra própria) | Chiquinha Gonzaga (1847–1935) — gênero marcha carnavalesca, comp. 1899; referência: Acervo Digital Chiquinha Gonzaga — `o-abre-alas_canto-e-piano_cifra.pdf` (©2011 Acervo Digital), observado no arquivo pessoal em 18/11/2026 | Domínio público — Brasil (vida+70) — Gonzaga †1935 — melodia medida nota a nota; cifra própria; letra não embutida | 18/11/2026 |
 | Hino Nacional Brasileiro | Melodia + cifra | F. M. da Silva (†1865); letra de Duque-Estrada (†1927) fora do app; arranjo vocal de Nepomuceno (†1920); verificação completa em `docs/trilha-brasil-de-raiz-verificacao.md`; link in-app: Musica Brasilis — edição CC BY-SA 4.0 (atribuição ao Instituto Musica Brasilis) — musicabrasilis.org.br/pt-br/partituras/francisco-manuel-da-silva-hino-nacional-0/ | Domínio público — Brasil (vida+70) — Silva †1865, Duque-Estrada †1927, arr. Nepomuceno †1920 — melodia embutida, letra não embutida | 15/11/2026 |
 | Garota de Ipanema | Metadados + link | Instituto Antônio Carlos Jobim — jobim.org (catálogo do app; já registrado em 06/11/2026). (re-verificação de 15/11/2026; manter 1 registro só — esta é a entrada vigente para a trilha) | Uso pessoal (link); obra protegida (Jobim †1994; Vinicius †1980) | 15/11/2026 |
 | Carinhoso | Metadados + link | Musica Brasilis — musicabrasilis.org.br/pt-br/partituras/pixinguinha-carinhoso/ | Uso pessoal (link); obra protegida no Brasil até 2037/2044 (João de Barro †1966; Pixinguinha †1973) | 15/11/2026 |
@@ -128,6 +130,10 @@ Garota de Ipanema: 2065). O `trailOrder` 91 do Garota de
 Ipanema e o `collection: "brasil-de-raiz"` entraram na Fase 1. Lua Branca e
 Atraente (candidatas da Fase 0) **não** entraram na Fase 1 — ver
 `docs/trilha-brasil-de-raiz-verificacao.md`, seção "Estado final da Fase 1".
+**Fase 2 (18/11/2026):** Lua Branca entra `trailOrder` 4 e Ó Abre Alas
+(escolha do dono, substituindo a Atraente) entra em `trailOrder` 5 —
+ver `docs/trilha-brasil-de-raiz-verificacao.md` (correção do compasso de
+Lua Branca para 2/4 e registro da Ó Abre Alas).
 
 ## Regras
 

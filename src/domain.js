@@ -613,7 +613,9 @@ function normalizeMetronome(input) {
     input.signature !== undefined ||
     input.volume !== undefined ||
     input.grooveId !== undefined ||
-    input.audioTrackId !== undefined;
+    input.audioTrackId !== undefined ||
+    input.subdivision !== undefined ||
+    input.sound !== undefined;
 
   if (!hasValue) return null;
 
@@ -634,6 +636,12 @@ function normalizeMetronome(input) {
     drumVolume:
       input.drumVolume === undefined ? 0.7 : clampVolume(input.drumVolume),
     countInBars: grooveId && Number(input.countInBars) !== 0 ? 1 : 0,
+    subdivision: ["eighth", "triplet"].includes(String(input.subdivision ?? ""))
+      ? String(input.subdivision)
+      : "none",
+    sound: ["bell", "electronic"].includes(String(input.sound ?? ""))
+      ? String(input.sound)
+      : "woodblock",
   };
 }
 

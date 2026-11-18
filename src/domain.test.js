@@ -113,6 +113,8 @@ test("createPracticeSession guarda e normaliza os ajustes do metrônomo", () => 
     audioTrackMode: "original",
     drumVolume: 0.7,
     countInBars: 0,
+    subdivision: "none",
+    sound: "woodblock",
   });
 });
 
@@ -156,6 +158,8 @@ test("getLastSessionMetronome usa a sessão mais recente da rotina", () => {
     audioTrackMode: "original",
     drumVolume: 0.7,
     countInBars: 0,
+    subdivision: "none",
+    sound: "woodblock",
   });
   assert.equal(getLastSessionMetronome(sessions, "rot_b").bpm, 100);
   assert.equal(getLastSessionMetronome(sessions, "rot_c"), null);
@@ -187,6 +191,8 @@ test("getLastSessionMetronome separa prática livre das rotinas", () => {
     audioTrackMode: "original",
     drumVolume: 0.7,
     countInBars: 0,
+    subdivision: "none",
+    sound: "woodblock",
   });
   assert.equal(getLastSessionMetronome(sessions, "rot_a").bpm, 90);
 });
@@ -767,4 +773,49 @@ test("isValidState aceita quiz opcional e recusa quiz malformado", () => {
     isValidState({ ...state, quiz: { ...state.quiz, days: "hoje" } }),
     false,
   );
+});
+
+test("normalizeMetronome persiste subdivisão e timbre sonoro (round-trip)", () => {
+  const session = createPracticeSession({
+    minutes: 5,
+    metronome: {
+      bpm: 80,
+      signature: "4/4",
+      volume: 0.8,
+      subdivision: "eighth",
+      sound: "bell",
+    },
+  });
+
+  assert.deepEqual(session.metronome, {
+    bpm: 80,
+    signature: "4/4",
+    volume: 0.8,
+    grooveId: null,
+    audioTrackId: null,
+    audioTrackName: "",
+    audioTrackMode: "original",
+    drumVolume: 0.7,
+    countInBars: 0,
+    subdivision: "eighth",
+    sound: "bell",
+  });
+
+  // Valor inválido cai no default, não quebra.
+  const sessionBad = createPracticeSession({
+    minutes: 5,
+    metronome: { bpm: 80, subdivision: "olha_o_disco", sound: "oscilator" },
+  });
+
+  assert.equal(sessionBad.metronome.subdivision, "none");
+  assert.equal(sessionBad.metronome.sound, "woodblock");
+
+  // Sessão sem os campos é idêntica a antes: defaults.
+  const sessionPlain = createPracticeSession({
+    minutes: 5,
+    metronome: { bpm: 60, volume: 0.5 },
+  });
+
+  assert.equal(sessionPlain.metronome.subdivision, "none");
+  assert.equal(sessionPlain.metronome.sound, "woodblock");
 });

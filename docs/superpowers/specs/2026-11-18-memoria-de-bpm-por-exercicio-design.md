@@ -37,10 +37,11 @@ comportamento seguro quando não há histórico (mantém o BPM atual).
 2. **Onde mora:** `settings.bpmByExercise: Record<string, number>`.
    Campo **opcional**. Ausente = `{}`. Sem migração e sem `APP_VERSION`
    bump — mesmo critério de F3-01.
-3. **Normalização (`createSettings`):** chaves de texto não-vazias; valores
-   convertidos com `clampBpm` (40–220), não-finitos são descartados; no
-   máximo 200 entradas (as mais recentes vencem — `Object.entries` na ordem
-   de inserção, mantendo as primeiras 200, o que é aceitável para este uso).
+3. **Normalização (`createSettings`):** chaves de texto não-vazias (máx. 64
+   chars); valores convertidos com `Number()`, não-finitos são descartados;
+   finitos são clampados a 40–220 via `clampBpm`; no máximo 200 entradas —
+   as mais antigas são descartadas, mantém-se as últimas 200 em ordem de
+   inserção.
 4. **Qual valor é gravado:** o `bpm` corrente do metrônomo
    (`metronomeSettingsRef.current.bpm`) no instante da troca de exercício e
    na conclusão. Nenhum outro campo do metrônomo participa da memória.

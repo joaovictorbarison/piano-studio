@@ -830,3 +830,26 @@ mesmo no computador — quer responsivo para ambos.
 **Verificação:** 382/382; lint limpo (1 aviso pré-existente); build ok;
 roteiros para celular 430 px, tablet 820 px e desktop 1440 px — todos
 reram tidos (`celular.png`, `tablet.png`, `desktop.png`).
+
+---
+
+## Sessão executada — largura expandida sem grid de duas colunas (18/11/2026)
+
+**O dono pediu:** em vez de duas colunas no computador/tablet,
+expandir a largura do layout para que a partitura ganhe mais
+área e reduza a rolagem.
+
+**O que mudou:**
+
+- `<main>` amplia para `max-w-7xl` (header acompanha).
+- O card do timer fica sem expandir (max-w-4xl, centralizado) —
+  no desktop ele não fica estranho largo demais; no celular permanece
+  full-width (utilitárias md: implícitas).
+- A partitura ocupa toda a largura disponível via `fluid`
+  (curtas auto-expandem até 8 compassos; as longas rolam horizontalmente).
+- Lista de exercícios e anotação dividem a largura 50/50
+  no desktop (`flex-row lg:flex-1`).
+
+**Verificação:** 382/382; lint limpo (1 aviso pré-existente em
+`App.jsx` + 1 aviso novo em `ExerciseScore.jsx` já existente); build
+ok; roteiros headless confirmam o layout em 430/820/1440 px.

@@ -224,7 +224,7 @@ export function SessionScreen({
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <header className="sticky top-0 z-40 border-b border-slate-800 bg-slate-950/90 px-4 py-3 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
             <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-amber-500/25 bg-amber-500/10 text-amber-300">
               <Music className="h-4 w-4" />
@@ -244,9 +244,9 @@ export function SessionScreen({
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-5 pb-10 sm:px-6 lg:py-8">
-        <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
-          <Card className={`text-center ${partituraVisivel ? "" : "lg:col-span-2"}`}>
+      <main className="mx-auto max-w-7xl px-4 py-5 pb-10 sm:px-6 lg:py-8">
+        <div>
+          <Card className="w-full max-w-4xl mx-auto text-center">
           {items.length > 0 ? (
             <>
               <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
@@ -320,7 +320,7 @@ export function SessionScreen({
           </Card>
 
           {partituraVisivel ? (
-            <div className="mt-4 lg:mt-0">
+            <div className="mt-4">
               <h2 className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
                 Partitura do exercício
               </h2>
@@ -329,9 +329,9 @@ export function SessionScreen({
           ) : null}
         </div>
 
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
+        <div className="mt-4 flex flex-col gap-4 lg:flex-row">
         {items.length > 0 && (
-          <Card>
+          <Card className="lg:flex-1">
             <h2 className="text-sm font-bold text-slate-100">Exercícios</h2>
             <div className="mt-3 space-y-2">
               {items.map((item, index) => {
@@ -369,7 +369,7 @@ export function SessionScreen({
           </Card>
         )}
 
-        <Card>
+        <Card className="lg:flex-1">
           <label
             htmlFor="session-note"
             className="block text-[11px] font-bold uppercase tracking-wider text-slate-400"

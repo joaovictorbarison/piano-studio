@@ -30,10 +30,7 @@ import {
 } from "../components/ui.jsx";
 import { ExerciseScore } from "../components/ExerciseScore.jsx";
 import { patternIdForItem } from "../lib/patternLookup.js";
-import {
-  EXERCISE_CATALOG,
-  EXERCISE_CATEGORIES,
-} from "../data/exerciseCatalog.js";
+import { EXERCISE_CATEGORIES } from "../data/exerciseCatalog.js";
 import { getLevada } from "../data/levadaCatalog.js";
 import { calculateRoutineMinutes } from "../domain.js";
 import { getPieceById, getPieceTitle } from "../lib/repertoire.js";

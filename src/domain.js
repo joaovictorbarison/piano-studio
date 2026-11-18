@@ -30,6 +30,7 @@ import {
   clampBpm,
   clampVolume,
 } from "./lib/metronome.js";
+import { normalizeBpmMemory } from "./lib/exerciseBpm.js";
 import { createQuizProgress, normalizeQuizProgress } from "./lib/quizProgress.js";
 
 /**
@@ -762,6 +763,7 @@ export function createSettings(input = {}) {
     theme,
     onboardingDone: Boolean(input.onboardingDone),
     level: normalizeLevel(input.level),
+    bpmByExercise: normalizeBpmMemory(input.bpmByExercise),
     createdAt: input.createdAt || new Date().toISOString(),
   };
 }

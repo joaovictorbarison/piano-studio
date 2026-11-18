@@ -15,6 +15,7 @@ import {
   createPracticeSession,
   createRoutine,
   createRoutineItem,
+  createSettings,
   duplicateRoutine,
   getLastSessionMetronome,
   getSessionItems,
@@ -818,4 +819,18 @@ test("normalizeMetronome persiste subdivisão e timbre sonoro (round-trip)", () 
 
   assert.equal(sessionPlain.metronome.subdivision, "none");
   assert.equal(sessionPlain.metronome.sound, "woodblock");
+});
+
+test("createSettings devolve bpmByExercise vazio por padrão e normaliza o que vem", () => {
+  assert.deepEqual(createSettings().bpmByExercise, {});
+  assert.deepEqual(
+    createSettings({ bpmByExercise: { a: 90, b: "abc", c: 300 } }).bpmByExercise,
+    { a: 90, c: 220 },
+  );
+});
+
+test("isValidState aceita settings sem bpmByExercise (dados antigos)", () => {
+  const state = createEmptyState();
+  delete state.settings.bpmByExercise;
+  assert.equal(isValidState(state), true);
 });

@@ -8,11 +8,15 @@ import {
   TIME_SIGNATURES,
   clampBpm,
   clampVolume,
+  clickParams,
   getBeatsPerBar,
   getDrumBarIndex,
   getNextVolume,
   normalizeCountInBars,
   secondsPerBeat,
+  subdivisionsFor,
+  normalizeSubdivision,
+  normalizeMetronomeSound,
 } from "./metronome.js";
 
 test("clampBpm mantém o andamento dentro dos limites", () => {
@@ -76,4 +80,38 @@ test("getDrumBarIndex esconde a bateria durante a contagem", () => {
   assert.equal(getDrumBarIndex(2, 1), 1);
   assert.equal(getDrumBarIndex(0, 0), 0);
   assert.equal(getDrumBarIndex(3, 0), 3);
+});
+
+test("subdivisionsFor devolve os cliques extras corretos", () => {
+  assert.deepEqual(subdivisionsFor(1, "none"), []);
+  assert.deepEqual(subdivisionsFor(1, "eighth"), [0.5]);
+  assert.deepEqual(subdivisionsFor(1, "triplet"), [1 / 3, 2 / 3]);
+  assert.deepEqual(subdivisionsFor(2, "eighth"), [1]);
+  assert.deepEqual(subdivisionsFor(2, "triplet"), [2 / 3, 4 / 3]);
+});
+
+test("normalizeSubdivision/normalizeMetronomeSound toleram lixo", () => {
+  assert.equal(normalizeSubdivision("colcheia"), "none");
+  assert.equal(normalizeSubdivision("eighth"), "eighth");
+  assert.equal(normalizeSubdivision("eighth "), "eighth");
+  assert.equal(normalizeSubdivision("triplet"), "triplet");
+  assert.equal(normalizeSubdivision("TRIPLET"), "triplet");
+
+  assert.equal(normalizeMetronomeSound("woodblock"), "woodblock");
+  assert.equal(normalizeMetronomeSound("bell"), "bell");
+  assert.equal(normalizeMetronomeSound("BELL"), "bell");
+  assert.equal(normalizeMetronomeSound("electronic"), "electronic");
+  assert.equal(normalizeMetronomeSound(" electronic "), "electronic");
+  assert.equal(normalizeMetronomeSound("garbage"), "woodblock");
+});
+
+test("clickParams respeita o timbre selecionado", () => {
+  assert.deepEqual(clickParams("woodblock", false), { type: "triangle", frequency: 1040, decay: 0.035 });
+  assert.deepEqual(clickParams("woodblock", true), { type: "triangle", frequency: 1560, decay: 0.035 });
+  assert.deepEqual(clickParams("bell", false), { type: "sine", frequency: 990, decay: 0.09 });
+  assert.deepEqual(clickParams("bell", true), { type: "sine", frequency: 1560, decay: 0.09 });
+  assert.deepEqual(clickParams("electronic", false), { type: "square", frequency: 990, decay: 0.045 });
+  assert.deepEqual(clickParams("electronic", true), { type: "square", frequency: 1560, decay: 0.045 });
+  // timbre desconhecido do fallback do woodblock
+  assert.deepEqual(clickParams("junk", true), { type: "triangle", frequency: 1560, decay: 0.035 });
 });

@@ -106,6 +106,75 @@ export function secondsPerBeat(bpm) {
   return 60 / clampBpm(bpm);
 }
 
+/** Tolerado pela UI: `subdivision` sempre estaria em um desses valores. */
+export const SUBDIVISIONS = ["none", "eighth", "triplet"];
+
+/** Tolerados pela UI: `sound` sempre estaria em um desses valores. */
+export const SOUNDS = ["woodblock", "bell", "electronic"];
+
+/**
+ * Normaliza o valor de `subdivision`.
+ *
+ * @param {unknown} value
+ * @returns {"none"|"eighth"|"triplet"}
+ */
+export function normalizeSubdivision(value) {
+  const s = String(value ?? "").trim().toLowerCase();
+  if (SUBDIVISIONS.includes(s)) return s;
+
+  return "none";
+}
+
+/**
+ * Normaliza o valor de `sound`.
+ *
+ * @param {unknown} value
+ * @returns {"woodblock"|"bell"|"electronic"}
+ */
+export function normalizeMetronomeSound(value) {
+  const s = String(value ?? "").trim().toLowerCase();
+  if (SOUNDS.includes(s)) return s;
+
+  return "woodblock";
+}
+
+/**
+ * Sub divisão(ões) do tempo principal, em segundos relativos ao início do
+ * tempo. O `none` é vazio; `eighth` gera o clique do contratempo; `triplet`
+ * gera os dois cliques do terço central.
+ *
+ * @param {number} segundosPorTempo Duração de um tempo em segundos.
+ * @param {"none"|"eighth"|"triplet"} subdivision
+ * @returns {number[]} Deslocamentos em segundos, a partir de 0.
+ */
+export function subdivisionsFor(segundosPorTempo, subdivision) {
+  const s = Number(segundosPorTempo);
+  if (!Number.isFinite(s) || s <= 0) return [];
+
+  if (subdivision === "eighth") return [s / 2];
+  if (subdivision === "triplet") return [s / 3, (2 * s) / 3];
+
+  return [];
+}
+
+/**
+ * Parâmetros de um clique (timbre + frequência + duração do envelope).
+ *
+ * @param {"woodblock"|"bell"|"electronic"} sound
+ * @param {boolean} isAccent
+ * @returns {{ type: OscillatorType, frequency: number, decay: number }}
+ */
+export function clickParams(sound, isAccent) {
+  const s = String(sound ?? "woodblock");
+  if (s === "bell") {
+    return { type: "sine", frequency: isAccent ? 1560 : 990, decay: 0.09 };
+  }
+  if (s === "electronic") {
+    return { type: "square", frequency: isAccent ? 1560 : 990, decay: 0.045 };
+  }
+  return { type: "triangle", frequency: isAccent ? 1560 : 1040, decay: 0.035 };
+}
+
 /**
  * Decide se a contagem de entrada está ligada.
  *
@@ -164,6 +233,8 @@ export class MetronomeEngine {
     this.drumVolume = 0.7;
     this.grooveId = null;
     this.countInBars = 0;
+    this.subdivision = "none";
+    this.sound = "woodblock";
     this.running = false;
   }
 
@@ -211,6 +282,8 @@ export class MetronomeEngine {
     drumVolume = this.drumVolume,
     grooveId = this.grooveId,
     countInBars = this.countInBars,
+    subdivision = this.subdivision,
+    sound = this.sound,
   } = {}) {
     this.bpm = clampBpm(bpm);
     this.beatsPerBar = Math.max(1, Math.round(beatsPerBar) || 4);
@@ -221,6 +294,8 @@ export class MetronomeEngine {
       countInBars,
       Boolean(this.grooveId),
     );
+    this.subdivision = normalizeSubdivision(subdivision);
+    this.sound = normalizeMetronomeSound(sound);
 
     const context = await this.ensureContext();
     if (!context) return false;
@@ -253,11 +328,13 @@ export class MetronomeEngine {
    *   countInBars?: 0|1
    * }} [options]
    */
-  update({ bpm, beatsPerBar, volume, drumVolume, grooveId, countInBars } = {}) {
+  update({ bpm, beatsPerBar, volume, drumVolume, grooveId, countInBars, subdivision, sound } = {}) {
     if (bpm !== undefined) this.bpm = clampBpm(bpm);
     if (volume !== undefined) this.volume = clampVolume(volume);
     if (drumVolume !== undefined) this.drumVolume = clampVolume(drumVolume);
     if (grooveId !== undefined) this.grooveId = grooveId ? String(grooveId) : null;
+    if (subdivision !== undefined) this.subdivision = normalizeSubdivision(subdivision);
+    if (sound !== undefined) this.sound = normalizeMetronomeSound(sound);
 
     if (countInBars !== undefined || grooveId !== undefined) {
       this.countInBars = normalizeCountInBars(
@@ -337,7 +414,11 @@ export class MetronomeEngine {
       const seconds = secondsPerBeat(this.bpm);
       const isCountIn = this.barIndex < this.countInBars;
 
-      this.scheduleClick(this.nextNoteTime, isAccent);
+      this.scheduleClick(this.nextNoteTime, isAccent, 1);
+      const secper = secondsPerBeat(this.bpm);
+      for (const offset of subdivisionsFor(secper, this.subdivision)) {
+        this.scheduleClick(this.nextNoteTime + offset, isAccent, 0.4);
+      }
       this.queueVisualBeat(beat, isAccent, this.nextNoteTime, isCountIn);
 
       if (!isCountIn && this.grooveId) {
@@ -359,30 +440,35 @@ export class MetronomeEngine {
   }
 
   /**
-   * Cria o som de um clique.
+   * Cria o som de um clique principal (tempo do compasso).
    *
    * O primeiro tempo do compasso é mais agudo e mais forte (acento). Os
    * outros são mais graves, para o ouvido perceber o ciclo.
    *
-   * @param {number} time Momento no relógio do áudio.
+   * @param {number} time
    * @param {boolean} isAccent
+   * @param {number} [volumeScale] Multiplicador de volume (1 ou menor para suave).
    */
-  scheduleClick(time, isAccent) {
+  scheduleClick(time, isAccent, volumeScale = 1) {
     const context = this.context;
     if (!context) return;
 
+    const params = clickParams(this.sound, isAccent);
     const oscillator = context.createOscillator();
     const gain = context.createGain();
 
     // Nunca usamos volume 0 no exponentialRamp: ele não aceita zero.
-    const peak = Math.max(0.0001, this.volume * (isAccent ? 0.9 : 0.55));
+    const peak = Math.max(
+      0.0001,
+      this.volume * (isAccent ? 0.9 : 0.55) * volumeScale,
+    );
 
-    oscillator.type = "sine";
-    oscillator.frequency.setValueAtTime(isAccent ? 1320 : 880, time);
+    oscillator.type = params.type;
+    oscillator.frequency.setValueAtTime(params.frequency, time);
 
     gain.gain.setValueAtTime(0.0001, time);
     gain.gain.exponentialRampToValueAtTime(peak, time + 0.002);
-    gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.06);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + params.decay);
 
     oscillator.connect(gain);
     gain.connect(context.destination);
@@ -391,7 +477,7 @@ export class MetronomeEngine {
     this.sources.add(oscillator);
 
     oscillator.start(time);
-    oscillator.stop(time + 0.08);
+    oscillator.stop(time + params.decay + 0.02);
   }
 
   /**

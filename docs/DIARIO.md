@@ -730,3 +730,23 @@ cards das rotinas.
 
 Spec: `docs/superpowers/specs/2026-11-17-exercicios-catalogo-completo-design.md`.
 Plano: `docs/superpowers/plans/2026-11-17-exercicios-catalogo-completo.md`.
+
+---
+
+## Progressões — seletor de tonalidade inline (17/11/2026)
+
+**O dono pediu:** a opção, dentro do card do exercício, de trocar a
+tonalidade em que as 8 progressões estão escritos (o app sempre usava Dó
+maior).
+
+**Decisão:** não manter 11 tabelas de tonalidades prontas. A própria
+biblioteca já guardo as progressões como numerais romanos
+(`I–V–vi–IV`, `ii–V–I`…), então `buildProgressionPattern(id, tonic)`
+reconstrói o padrão inteiro (vozes + cifras) na hora na tônica escolhida.
+
+**O que aparece no card:** linha de chips (C, C#, D, Eb, E, F, F#, G,
+Ab, A, Bb, B) sobre a partitura; trocar de tom remonta a partitura na
+vista, e o botão Ouvir exemplo toca a versão nova.
+
+**Verificação:** 376/376 testes (novas asserções de montagem em D e em A);
+build ok.

@@ -54,6 +54,40 @@ function patternParaProgressao(id) {
 }
 
 /**
+ * Constrói o `Pattern` de uma progressão no tom escolhido pelo aluno.
+ *
+ * A numeração romana é a mesma em qualquer tom; o que muda são as alturas.
+ * É o suficiente para o aluno treinar a mesma cadência em qualquer tonalidade.
+ *
+ * @param {string} progressionId Id da biblioteca (ex.: "p-1-5-6-4").
+ * @param {string} [tonic] Tônica em ASCII ("C", "F#", "Bb"); na falta, Dó.
+ * @returns {import("../../lib/pattern.js").Pattern|null}
+ */
+export function buildProgressionPattern(progressionId, tonic = "C") {
+  const source = getProgression(progressionId);
+
+  if (!source) return null;
+
+  const built = progressionPattern({
+    id: `prog-${progressionId}`,
+    title: source.name,
+    progressionId,
+    tonic,
+    mode: "major",
+    level: source.level,
+    bpm: 92,
+  });
+
+  return {
+    ...built,
+    description: source.description,
+    tags: [...built.tags, "progressoes"],
+  };
+}
+
+export { patternParaProgressao };
+
+/**
  * As progressões executáveis, na ordem de nível.
  *
  * @type {Array<import("../../lib/pattern.js").Pattern>}

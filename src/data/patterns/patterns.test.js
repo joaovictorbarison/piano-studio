@@ -8,6 +8,7 @@ import {
   EXERCISE_CATEGORIES,
 } from "../exerciseCatalog.js";
 import { isValidPattern } from "../../lib/pattern.js";
+import { buildProgressionPattern } from "./progressoes.js";
 
 test("o catálogo de padrões tem ids únicos", () => {
   const ids = PATTERN_CATALOG.map((p) => p.id);
@@ -270,4 +271,27 @@ test("lei-ritmo usa uma única altura (solfejo rítmico, não solfejo melódico)
     ),
   );
   assert.deepEqual([...alturas], [60]);
+});
+
+test("buildProgressionPattern monta a progressão na tônica pedida", () => {
+  const pattern = buildProgressionPattern("p-1-5-6-4", "D");
+  assert.ok(pattern);
+  assert.equal(pattern.tonic, "D");
+  const cifres = pattern.chords.map((c) => c.symbol).join(" ");
+  assert.match(cifres, /D/);
+  assert.match(cifres, /A/);
+  assert.match(cifres, /B/);
+  assert.match(cifres, /G/);
+
+  const patternEmA = buildProgressionPattern("p-1-5-6-4", "A");
+  assert.equal(patternEmA.tonic, "A");
+  const cifresA = patternEmA.chords.map((c) => c.symbol).join(" ");
+  assert.match(cifresA, /A/);
+  assert.match(cifresA, /E/);
+  assert.match(cifresA, /F#/);
+  assert.match(cifresA, /D/);
+});
+
+test("buildProgressionPattern devolve null para id desconhecido", () => {
+  assert.equal(buildProgressionPattern("inexistente", "C"), null);
 });

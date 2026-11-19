@@ -1119,3 +1119,33 @@ lista (busca única), criar peça própria → anexar PDF+PNG pelo card →
 selo no card → detalhe com 2 arquivos → viewer com as duas páginas em
 sequência → sessão da rotina com a partitura → "No repertório" após
 anexar no card do catálogo.
+
+---
+
+## Sessão — Catálogo enxuto: acordeon por gênero e cards que abrem (19/11/2026)
+
+**O dono pediu:** os cards estavam grandes e com informação demais; queria
+cards mais enxutos que "abrem", organizados por gênero como menus que
+abrem, sem os selos de link/domínio público e sem "Sem partitura
+tocável".
+
+**O que foi entregue:**
+
+- **Acordeon por gênero** — as seções (Clássico, Pop, Folk, Ragtime,
+  Infantil, Brasil, Pessoal) ficam fechadas por padrão com a contagem
+  de peças; toque no cabeçalho abre/fecha. Com busca ou filtro ativo,
+  as seções abrem sozinhas para mostrar os resultados.
+- **Card compacto** — fechado mostra só título, compositor, o selo
+  verde "Partitura tocável" (quando tem) e o clipe de anexo (quando
+  tem). Abrir revela key, nível, selo de anexo, a descrição e as
+  ações (Ver partitura / Adicionar / Abrir / Anexar).
+- **Saíram dos cards:** os selos "Domínio público" / "Arquivo
+  pessoal" de fonte (continuam em verde/azul no nível, e o "Arquivo
+  pessoal" fica no card aberto), "Link externo" e "Sem partitura
+  tocável". O filtro de gênero saiu (o acordeon faz esse papel); a
+  trilha Brasil de Raiz continua em ordem pedagógica dentro do grupo.
+
+**Verificação:** 402/402 testes; lint limpo (só avisos pré-existentes);
+build ok; Playwright: seções fechadas por padrão, abrir Brasil mostra
+a trilha em ordem pedagógica, card abre mostra selo/anexo/descrição/
+ações, busca "lua" abre a seção sozinha com 1 resultado.

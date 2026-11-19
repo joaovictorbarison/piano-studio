@@ -2,14 +2,27 @@
  * Tela "Catálogo de peças" (F2-03).
  *
  * O lugar único das peças: as do catálogo (domínio público e links legais)
- * e as do repertório pessoal (arquivo próprio), numa lista só, com a mesma
- * busca e os mesmos filtros. Em qualquer card dá para anexar o PDF ou a
- * foto direto — na peça do catálogo o anexo cria/acha a entrada no seu
+ * e as do repertório pessoal (arquivo próprio), organizadas por gênero
+ * como menus que abrem. Em qualquer card dá para anexar o PDF ou a foto
+ * direto — na peça do catálogo o anexo cria/acha a entrada no seu
  * repertório antes de guardar o arquivo.
+ *
+ * Card enxuto: fechado, mostra só título, compositor e os dois sinais que
+ * importam (partitura tocável e anexo). Abrir revela a descrição e as
+ * ações — a informação de licença/fonte não polui o card.
  */
 
 import { useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, Music, Paperclip, Plus, Search, X } from "lucide-react";
+import {
+  ArrowLeft,
+  Check,
+  ChevronDown,
+  Music,
+  Paperclip,
+  Plus,
+  Search,
+  X,
+} from "lucide-react";
 
 import {
   Badge,
@@ -23,24 +36,14 @@ import {
   normalizePieceSearch,
 } from "../data/pieceCatalog.js";
 import { getPattern } from "../data/patterns/index.js";
-import { LEVELS, PIECE_SOURCES, pieceAttachments } from "../domain.js";
+import { LEVELS, pieceAttachments } from "../domain.js";
 import { attachmentsByCatalogId } from "../lib/repertoire.js";
 
 const LEVEL_LABELS = Object.fromEntries(
   LEVELS.map((level) => [level.id, level.label]),
 );
 
-const SOURCE_LABELS = Object.fromEntries(
-  PIECE_SOURCES.map((source) => [source.id, source.label]),
-);
-
-const SOURCE_TONES = {
-  "public-domain": "green",
-  link: "blue",
-  "user-file": "amber",
-};
-
-const GENRE_OPTIONS = [...PIECE_GENRES, "Pessoal"];
+const GENRE_ORDER = [...PIECE_GENRES, "Pessoal"];
 
 const PIECE_KEYS = [...new Set(PIECE_CATALOG.map((piece) => piece.key))]
   .concat(["—"])
@@ -56,11 +59,16 @@ export function PieceCatalogScreen({
   onOpenPattern,
 }) {
   const [query, setQuery] = useState("");
-  const [genre, setGenre] = useState("");
   const [level, setLevel] = useState("");
   const [key, setKey] = useState("");
   const [onlyAttached, setOnlyAttached] = useState(false);
-  const [attachTarget, setAttachTarget] = useState(null); // { kind, item } | null
+  const [attachTarget, setAttachTarget] = useState(null); // item | null
+  // Por padrão os gêneros ficam fechados ("menus que abrem"); com
+  // busca/filtro ativo, as seções abrem sozinhas para mostrar os resultados.
+  const [collapsed, setCollapsed] = useState(() =>
+    Object.fromEntries(GENRE_ORDER.map((genre) => [genre, true])),
+  ); // gênero -> bool
+  const [openCards, setOpenCards] = useState(() => new Set()); // "kind:id"
   const fileInputRef = useRef(null);
 
   const catalogIds = useMemo(
@@ -112,26 +120,52 @@ export function PieceCatalogScreen({
         );
         if (!haystack.includes(q)) return false;
       }
-      if (genre && item.genre !== genre) return false;
       if (level && item.level !== level) return false;
       if (key && item.key !== key) return false;
       if (onlyAttached && !hasAttachment(item)) return false;
       return true;
     };
 
-    const filtered = cards.filter(match);
+    return cards.filter(match);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cards, query, level, key, onlyAttached, attachmentByCatalogId]);
 
-    // A trilha Brasil de Raiz usa trailOrder para se apresentar na ordem
-    // pedagógica (1..3, depois 91..94). Sem trailOrder vai para o fim.
-    if (genre === "Brasil") {
-      const trailOrder = (item) =>
-        Number.isFinite(item.trailOrder) ? item.trailOrder : Infinity;
-      return [...filtered].sort((a, b) => trailOrder(a) - trailOrder(b));
+  // Agrupa por gênero e mantém a ordem da trilha Brasil de Raiz.
+  const sections = useMemo(() => {
+    const groups = new Map();
+
+    for (const item of visiblePieces) {
+      if (!groups.has(item.genre)) groups.set(item.genre, []);
+      groups.get(item.genre).push(item);
     }
 
-    return filtered;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cards, query, genre, level, key, onlyAttached, attachmentByCatalogId]);
+    return GENRE_ORDER.filter((genre) => groups.has(genre)).map((genre) => {
+      let items = groups.get(genre);
+      if (genre === "Brasil") {
+        const trailOrder = (item) =>
+          Number.isFinite(item.trailOrder) ? item.trailOrder : Infinity;
+        items = [...items].sort((a, b) => trailOrder(a) - trailOrder(b));
+      }
+      return { genre, items };
+    });
+  }, [visiblePieces]);
+
+  // Com busca/filtro ativo, o acordeon fica aberto para mostrar os resultados.
+  const filtering = Boolean(query || level || key || onlyAttached);
+  const isSectionOpen = (genre) => (filtering ? true : !collapsed[genre]);
+  const toggleSection = (genre) =>
+    setCollapsed((previous) => ({ ...previous, [genre]: !previous[genre] }));
+
+  const cardKey = (item) => `${item.kind}:${item.id}`;
+  const isCardOpen = (item) => openCards.has(cardKey(item));
+  const toggleCard = (item) =>
+    setOpenCards((previous) => {
+      const next = new Set(previous);
+      const keyName = cardKey(item);
+      if (next.has(keyName)) next.delete(keyName);
+      else next.add(keyName);
+      return next;
+    });
 
   const pickFilesFor = (item) => {
     setAttachTarget(item);
@@ -164,7 +198,7 @@ export function PieceCatalogScreen({
       <PageHeader
         eyebrow="Biblioteca"
         title="Catálogo de peças"
-        subtitle="As peças do catálogo e as suas, num só lugar. O conteúdo protegido aparece como link para uma fonte legal — anexe o seu PDF direto no card."
+        subtitle="As peças do catálogo e as suas, num só lugar — toque no gênero para abrir. O conteúdo protegido aparece como link para uma fonte legal."
       />
 
       <Card className="mb-4">
@@ -184,13 +218,7 @@ export function PieceCatalogScreen({
           </div>
         </label>
 
-        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <FilterSelect
-            label="Gênero"
-            value={genre}
-            onChange={setGenre}
-            options={GENRE_OPTIONS}
-          />
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <FilterSelect
             label="Nível"
             value={level}
@@ -235,7 +263,7 @@ export function PieceCatalogScreen({
         </p>
       </Card>
 
-      {visiblePieces.length === 0 ? (
+      {sections.length === 0 ? (
         <Card className="text-center">
           <p className="text-sm font-semibold text-slate-300">
             Nenhuma peça com esses filtros.
@@ -245,7 +273,6 @@ export function PieceCatalogScreen({
             className="mt-4"
             onClick={() => {
               setQuery("");
-              setGenre("");
               setLevel("");
               setKey("");
               setOnlyAttached(false);
@@ -256,96 +283,166 @@ export function PieceCatalogScreen({
         </Card>
       ) : (
         <div className="space-y-2.5">
-          {visiblePieces.map((item) => {
-            const alreadyAdded =
-              item.kind === "catalog" && catalogIds.has(item.id);
-            const attached = hasAttachment(item);
+          {sections.map(({ genre, items }) => {
+            const open = isSectionOpen(genre);
 
             return (
-              <Card key={`${item.kind}:${item.id}`}>
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 flex-1">
-                    <h2 className="text-sm font-bold text-slate-100">
-                      {item.title}
-                    </h2>
-                    <p className="mt-0.5 text-xs text-slate-400">
-                      {item.composer}
-                    </p>
-                    <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      <Badge tone="amber">{item.genre}</Badge>
-                      {item.level ? (
-                        <Badge tone="blue">
-                          {LEVEL_LABELS[item.level] ?? item.level}
-                        </Badge>
-                      ) : null}
-                      {item.key ? <Badge>{item.key}</Badge> : null}
-                      <Badge tone={SOURCE_TONES[item.source] ?? "slate"}>
-                        {SOURCE_LABELS[item.source] ?? item.source}
-                      </Badge>
-                      {item.patternId && getPattern(item.patternId) ? (
-                        <Badge tone="green">Partitura tocável</Badge>
-                      ) : (
-                        <Badge tone="slate">Sem partitura tocável</Badge>
-                      )}
-                      {attached ? (
-                        <Badge tone="amber">
-                          <Paperclip className="h-3 w-3" aria-hidden="true" />
-                          Partitura anexada
-                        </Badge>
-                      ) : null}
-                    </div>
-                    <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                      {item.description}
-                    </p>
-                  </div>
+              <section key={genre}>
+                <button
+                  type="button"
+                  onClick={() => toggleSection(genre)}
+                  aria-expanded={open}
+                  className="flex w-full items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-800/50 px-3 py-2.5 text-left transition hover:border-slate-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60"
+                >
+                  <span className="flex items-center gap-2.5">
+                    <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-amber-400/90">
+                      {genre}
+                    </span>
+                    <Badge tone="slate">
+                      {items.length} {items.length === 1 ? "peça" : "peças"}
+                    </Badge>
+                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${
+                      open ? "rotate-180" : ""
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
 
-                  <div className="flex shrink-0 flex-col items-stretch gap-2">
-                    {item.kind === "catalog" ? (
-                      <>
-                        {item.patternId && onOpenPattern ? (
-                          <Button
-                            variant="primary"
-                            onClick={() => onOpenPattern(item.patternId)}
-                          >
-                            <Music className="h-4 w-4" />
-                            Ver partitura
-                          </Button>
-                        ) : null}
-                        <Button
-                          variant={alreadyAdded ? "ghost" : "secondary"}
-                          disabled={alreadyAdded}
-                          onClick={() => onAddPiece(item)}
+                {open ? (
+                  <div className="mt-1.5 space-y-1.5">
+                    {items.map((item) => {
+                      const cardOpen = isCardOpen(item);
+                      const alreadyAdded =
+                        item.kind === "catalog" && catalogIds.has(item.id);
+                      const attached = hasAttachment(item);
+
+                      return (
+                        <div
+                          key={cardKey(item)}
+                          className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/60"
                         >
-                          {alreadyAdded ? (
-                            <>
-                              <Check className="h-4 w-4" />
-                              No repertório
-                            </>
-                          ) : (
-                            <>
-                              <Plus className="h-4 w-4" />
-                              Adicionar
-                            </>
-                          )}
-                        </Button>
-                      </>
-                    ) : (
-                      <Button variant="secondary" onClick={() => onOpenPiece?.(item.piece)}>
-                        Abrir
-                      </Button>
-                    )}
-                    <Button
-                      variant="ghost"
-                      onClick={() => pickFilesFor(item)}
-                      aria-label={`Anexar partitura a ${item.title}`}
-                      className="min-h-9"
-                    >
-                      <Paperclip className="h-4 w-4" />
-                      Anexar
-                    </Button>
+                          <button
+                            type="button"
+                            onClick={() => toggleCard(item)}
+                            aria-expanded={cardOpen}
+                            className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition hover:bg-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60"
+                          >
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-semibold text-slate-100">
+                                {item.title}
+                              </span>
+                              <span className="mt-0.5 block truncate text-xs text-slate-500">
+                                {item.composer}
+                              </span>
+                            </span>
+                            {item.patternId && getPattern(item.patternId) ? (
+                              <Badge tone="green" className="shrink-0">
+                                Partitura tocável
+                              </Badge>
+                            ) : null}
+                            {attached ? (
+                              <Paperclip
+                                className="h-4 w-4 shrink-0 text-amber-300"
+                                aria-label="Partitura anexada"
+                              />
+                            ) : null}
+                            <ChevronDown
+                              className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${
+                                cardOpen ? "rotate-180" : ""
+                              }`}
+                              aria-hidden="true"
+                            />
+                          </button>
+
+                          {cardOpen ? (
+                            <div className="border-t border-slate-800 px-3 py-2.5">
+                              <div className="flex flex-wrap gap-1.5">
+                                {item.key ? <Badge>{item.key}</Badge> : null}
+                                {item.level ? (
+                                  <Badge tone="blue">
+                                    {LEVEL_LABELS[item.level] ?? item.level}
+                                  </Badge>
+                                ) : null}
+                                {item.kind === "own" ? (
+                                  <Badge tone="amber">Arquivo pessoal</Badge>
+                                ) : null}
+                                {attached ? (
+                                  <Badge tone="amber">
+                                    <Paperclip
+                                      className="h-3 w-3"
+                                      aria-hidden="true"
+                                    />
+                                    Partitura anexada
+                                  </Badge>
+                                ) : null}
+                                {item.patternId && getPattern(item.patternId) ? (
+                                  <Badge tone="green">Partitura tocável</Badge>
+                                ) : null}
+                              </div>
+                              <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                                {item.description}
+                              </p>
+                              <div className="mt-2.5 flex flex-wrap items-center gap-2">
+                                {item.kind === "catalog" ? (
+                                  <>
+                                    {item.patternId && onOpenPattern ? (
+                                      <Button
+                                        variant="primary"
+                                        className="min-h-9 px-3 text-xs"
+                                        onClick={() => onOpenPattern(item.patternId)}
+                                      >
+                                        <Music className="h-4 w-4" />
+                                        Ver partitura
+                                      </Button>
+                                    ) : null}
+                                    <Button
+                                      variant={alreadyAdded ? "ghost" : "secondary"}
+                                      className="min-h-9 px-3 text-xs"
+                                      disabled={alreadyAdded}
+                                      onClick={() => onAddPiece(item)}
+                                    >
+                                      {alreadyAdded ? (
+                                        <>
+                                          <Check className="h-4 w-4" />
+                                          No repertório
+                                        </>
+                                      ) : (
+                                        <>
+                                          <Plus className="h-4 w-4" />
+                                          Adicionar
+                                        </>
+                                      )}
+                                    </Button>
+                                  </>
+                                ) : (
+                                  <Button
+                                    variant="secondary"
+                                    className="min-h-9 px-3 text-xs"
+                                    onClick={() => onOpenPiece?.(item.piece)}
+                                  >
+                                    Abrir
+                                  </Button>
+                                )}
+                                <Button
+                                  variant="ghost"
+                                  className="min-h-9 px-3 text-xs"
+                                  onClick={() => pickFilesFor(item)}
+                                  aria-label={`Anexar partitura a ${item.title}`}
+                                >
+                                  <Paperclip className="h-3.5 w-3.5" />
+                                  Anexar
+                                </Button>
+                              </div>
+                            </div>
+                          ) : null}
+                        </div>
+                      );
+                    })}
                   </div>
-                </div>
-              </Card>
+                ) : null}
+              </section>
             );
           })}
         </div>

@@ -40,16 +40,17 @@ function loadPdfjs() {
 /** Desenha uma página do PDF num canvas, nítida em telas retina. */
 function PdfPage({ doc, pageNumber, widthRef }) {
   const canvasRef = useRef(null);
-  const cancelledRef = useRef(false);
 
   useEffect(() => {
     if (!doc) return undefined;
 
-    cancelledRef.current = false;
+    // Estado por invocação: o StrictMode monta o efeito duas vezes em dev,
+    // e cada montagem precisa da sua própria "bandeira" e da sua tarefa.
+    const state = { cancelled: false, task: null };
 
     (async () => {
       const page = await doc.getPage(pageNumber);
-      if (cancelledRef.current || !canvasRef.current) return;
+      if (state.cancelled || !canvasRef.current) return;
 
       const unscaled = page.getViewport({ scale: 1 });
       const cssWidth = Math.min(widthRef.current?.clientWidth || 800, 1100);
@@ -60,17 +61,29 @@ function PdfPage({ doc, pageNumber, widthRef }) {
       const canvas = canvasRef.current;
       canvas.width = Math.floor(viewport.width);
       canvas.height = Math.floor(viewport.height);
-      await page.render({
+
+      state.task = page.render({
         canvasContext: canvas.getContext("2d"),
         viewport,
-      }).promise;
-    })().catch(() => {
-      // Erros de desenho já aconteceram no carregamento do documento — aqui
-      // deixamos a página em branco em vez de derrubar a tela.
+      });
+      try {
+        await state.task.promise;
+      } catch (err) {
+        if (state.cancelled) return; // cancelamento de propósito
+        // Não derruba a tela, mas o erro precisa aparecer no console para
+        // diagnóstico (imagens de scan que o pdf.js não consegue decodificar).
+        console.error("ScoreViewer: falha ao desenhar a página", err);
+      }
+    })().catch((err) => {
+      if (state.cancelled) return;
+      console.error("ScoreViewer: falha ao desenhar a página", err);
     });
 
     return () => {
-      cancelledRef.current = true;
+      state.cancelled = true;
+      // O pdf.js não aceita duas render() simultâneas no mesmo canvas:
+      // cancela a tarefa em voo para que a outra montagem possa reusar o canvas.
+      if (state.task) state.task.cancel();
     };
   }, [doc, pageNumber, widthRef]);
 
@@ -123,7 +136,9 @@ function AttachmentBlock({ attachment, caption }) {
       try {
         const data = await result.blob.arrayBuffer();
         const pdfjs = await loadPdfjs();
-        const task = pdfjs.getDocument({ data });
+        // Scans antigos (CCITT/JBig2/JPEG 2000) são decodificados pelos
+        // módulos WASM que ficam em public/pdfjs-wasm.
+        const task = pdfjs.getDocument({ data, wasmUrl: "/pdfjs-wasm/" });
         created.task = task;
         const loaded = await task.promise;
         if (cancelledRef.current) {

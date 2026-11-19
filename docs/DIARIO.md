@@ -1173,3 +1173,35 @@ abrir "Lua Branca" (não estava no repertório) → cria na hora e abre
 detalhe com todas as informações (estágio, anotações, partitura,
 anexo, licença) → voltar ao catálogo mostra "No repertório" e o botão
 "Abrir" continua levando ao detalhe.
+
+---
+
+## Sessão — Partitura em branco no anexo do scan antigo (The Entertainer) — 19/11/2026
+
+**O dono relatou:** "Adicionei esse pdf na peça The Entertainer, mas na
+exibição em meu app está aparecendo tudo em branco."
+
+**Causa raiz (dupla):**
+
+1. O PDF é um scan de 2002 (4 páginas, imagens `CCITTFaxDecode`
+   K=-1, 1 bit — PDF 1.1 do PDFlib). A v6 do pdf.js decodifica CCITT
+   e JBig2 via **módulos WebAssembly externos** (`jbig2.wasm`), e o
+   app nunca passou `wasmUrl` — as imagens falhavam em silêncio
+   ("Jbig2 failed to initialize") e o canvas ficava vazio. Corrigido
+   copiando `jbig2.wasm`, `openjpeg.wasm` e `qcms_bg.wasm` para
+   `public/pdfjs-wasm/` e declarando `wasmUrl: "/pdfjs-wasm/"` no
+   `getDocument`.
+2. O StrictMode do React monta os efeitos duas vezes em dev e o pdf.js
+   recusa `render()` concorrente no mesmo canvas — a tarefa de render
+   agora é cancelada na limpeza do efeito, com estado por invocação
+   (a flag compartilhada entre as duas montagens deixava as duas
+   renderizarem).
+
+**Como foi verificado:** o PDF do The Entertainer (anexo real do dono)
+renderiza as 4 páginas com conteúdo; o PDF vetorial de teste continua
+funcionando; zero erros de console; tela cheia confere.
+
+**Verificação:** 402/402 testes; lint limpo; build ok; Playwright:
+em branco → páginas completas renderizadas, incluindo o modo tela
+cheia. Os avisos de console viraram erro legível via
+`console.error` (falha de desenho antes sumia em silêncio).

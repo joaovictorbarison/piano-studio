@@ -26,7 +26,10 @@ apenas no aparelho dele.
 O parser e o conversor de MIDI são próprios (`src/lib/midiFile.js`,
 `src/lib/midiToPattern.js`); nenhuma biblioteca de MIDI é embutida.
 Os PDFs anexados são exibidos no próprio aparelho com a biblioteca
-pdf.js (licença Apache-2.0) — nenhuma partitura é copiada ou
+pdf.js (licença Apache-2.0), junto com os módulos WebAssembly que o
+pacote distribui (`public/pdfjs-wasm/` — jbig2, openjpeg, qcms, mesma
+licença e copyright dos autores do pdf.js) para decodificar as imagens
+dos PDFs-scan CCITT/JBig2/JPEG 2000. Nenhuma partitura é copiada ou
 redistribuída pelo app; nenhuma letra ou arranjo de terceiros entra
 na partitura embutida.
 

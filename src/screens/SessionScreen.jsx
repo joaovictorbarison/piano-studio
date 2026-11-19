@@ -29,6 +29,7 @@ import { Metronome } from "../components/Metronome.jsx";
 import { ExerciseScore } from "../components/ExerciseScore.jsx";
 import { ScoreViewer } from "../components/ScoreViewer.jsx";
 import { isReadableAttachment } from "../lib/attachments.js";
+import { pieceAttachments } from "../domain.js";
 import { patternIdForItem } from "../lib/patternLookup.js";
 import { exerciseBpmKey } from "../lib/exerciseBpm.js";
 import { clampBpm } from "../lib/metronome.js";
@@ -68,15 +69,16 @@ export function SessionScreen({
   const currentItem = items[itemIndex] ?? null;
   const currentPatternId = currentItem ? patternIdForItem(currentItem, pieces) : null;
   const partituraVisivel = Boolean(currentPatternId);
-  // A peça do repertório vinculada a este item, com o anexo legível (PDF
-  // ou foto), para mostrar a partitura direto aqui — sem sair da sessão.
+  // A peça do repertório vinculada a este item, com os anexos legíveis
+  // (PDF ou fotos), para mostrar a partitura direto aqui — sem sair da sessão.
   const currentPiece = useMemo(() => {
     const id = currentItem?.pieceIds?.[0];
     return id ? (pieces.find((piece) => piece.id === id) ?? null) : null;
   }, [currentItem, pieces]);
-  const currentPieceAttachment = isReadableAttachment(currentPiece?.attachment)
-    ? currentPiece.attachment
-    : null;
+  const currentPieceAttachments = useMemo(
+    () => pieceAttachments(currentPiece).filter(isReadableAttachment),
+    [currentPiece],
+  );
 
   const currentExBpmKey = currentItem ? exerciseBpmKey(currentItem) : null;
   const rememberedBpm = currentExBpmKey
@@ -370,13 +372,13 @@ export function SessionScreen({
             </div>
           ) : null}
 
-          {currentPieceAttachment ? (
+          {currentPieceAttachments.length > 0 ? (
             <div className="mt-4">
               <h2 className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
                 Partitura da peça
               </h2>
               <ScoreViewer
-                attachment={currentPieceAttachment}
+                attachments={currentPieceAttachments}
                 title={currentPiece?.title}
                 heightClassName="h-[52vh]"
               />

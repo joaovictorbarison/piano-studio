@@ -44,6 +44,7 @@ import {
   getLastSessionMetronome,
   touchAudioTrack,
   updatePiece as updatePieceModel,
+  pieceAttachments,
   updateRoutine,
 } from "./domain.js";
 import { createPieceFromCatalog } from "./data/pieceCatalog.js";
@@ -76,7 +77,6 @@ import { HomeScreen } from "./screens/HomeScreen.jsx";
 import { LevadasScreen } from "./screens/LevadasScreen.jsx";
 import { LevadaPracticeScreen } from "./screens/LevadaPracticeScreen.jsx";
 import { LibraryScreen } from "./screens/LibraryScreen.jsx";
-import { ScoresLibraryScreen } from "./screens/ScoresLibraryScreen.jsx";
 import { MoreScreen } from "./screens/MoreScreen.jsx";
 import { OnboardingScreen } from "./screens/OnboardingScreen.jsx";
 import { PartituraScreen } from "./screens/PartituraScreen.jsx";
@@ -114,7 +114,6 @@ const SCREEN_TO_TAB = {
   biblioteca: "biblioteca",
   catalogo: "biblioteca",
   repertorio: "biblioteca",
-  "minhas-partituras": "biblioteca",
   peca: "biblioteca",
   levadas: "biblioteca",
   levada: "biblioteca",
@@ -705,6 +704,94 @@ export default function App() {
     });
   };
 
+  /**
+   * Anexa arquivos a uma peça do repertório (mesma regra do detalhe da
+   * peça: PDF, foto ou MIDI; vários de uma vez; até 10 MB cada).
+   * Falhas parciais são toleradas e viram aviso no toast.
+   */
+  const attachFilesToPiece = async (pieceId, files) => {
+    const list = Array.from(files ?? []);
+    if (list.length === 0) return;
+
+    const results = await Promise.all(
+      list.map((file) => saveAttachment(file)),
+    );
+    const saved = results
+      .filter((result) => result.ok)
+      .map((result) => result.attachment);
+    const failed = list.length - saved.length;
+
+    if (saved.length === 0) {
+      setToast({
+        type: "error",
+        title: "Não consegui guardar os arquivos",
+        message: results[0]?.error ?? "Tente arquivos menores (até 10 MB).",
+      });
+      return;
+    }
+
+    setState((previous) => {
+      const piece = previous.pieces.find((item) => item.id === pieceId);
+      if (!piece) return previous;
+
+      const attachments = [...pieceAttachments(piece), ...saved];
+      const updated = updatePieceModel(piece, {
+        attachments,
+        attachment: attachments[attachments.length - 1] ?? null,
+      });
+
+      return {
+        ...previous,
+        pieces: previous.pieces.map((item) =>
+          item.id === pieceId ? updated : item,
+        ),
+      };
+    });
+    setViewingPiece((previous) => {
+      if (previous?.id !== pieceId) return previous;
+
+      const attachments = [...pieceAttachments(previous), ...saved];
+      return updatePieceModel(previous, {
+        attachments,
+        attachment: attachments[attachments.length - 1] ?? null,
+      });
+    });
+
+    setToast({
+      type: "success",
+      title: "Partitura anexada",
+      message:
+        failed > 0
+          ? `${saved.length} salvo(s); ${failed} não pôde(ceram) ser salvo(s).`
+          : saved.length === 1
+            ? "O arquivo ficou salvo neste aparelho."
+            : `${saved.length} arquivos ficaram salvos neste aparelho.`,
+    });
+  };
+
+  /**
+   * Anexa arquivos direto pelo card do catálogo. Se a peça ainda não está
+   * no repertório, ela é criada na hora a partir do catálogo e já nasce
+   * com os anexos.
+   */
+  const attachToCatalogPiece = async (catalogPiece, files) => {
+    const existing = state.pieces.find(
+      (piece) => piece.catalogId === catalogPiece.id,
+    );
+
+    let targetId = existing?.id ?? null;
+    if (!targetId) {
+      const created = createPieceFromCatalog(catalogPiece);
+      setState((previous) => ({
+        ...previous,
+        pieces: [...previous.pieces, created],
+      }));
+      targetId = created.id;
+    }
+
+    await attachFilesToPiece(targetId, files);
+  };
+
   const updatePieceDetails = (id, changes) => {
     setState((previous) => {
       const current = previous.pieces.find((piece) => piece.id === id);
@@ -723,24 +810,29 @@ export default function App() {
       previous?.id === id ? updatePieceModel(previous, changes) : previous,
     );
 
-    const touchouAnexo = "attachment" in changes;
+    const touchouAnexo = "attachment" in changes || "attachments" in changes;
+    const anexosVazios =
+      touchouAnexo &&
+      !changes.attachment &&
+      (!Array.isArray(changes.attachments) ||
+        changes.attachments.length === 0);
 
     setToast({
       type: "success",
       title: touchouAnexo ? "Arquivo atualizado" : "Peça atualizada",
       message: touchouAnexo
-        ? changes.attachment
-          ? "O arquivo ficou salvo neste aparelho."
-          : "O arquivo foi removido deste aparelho."
+        ? anexosVazios
+          ? "O arquivo foi removido deste aparelho."
+          : "O arquivo ficou salvo neste aparelho."
         : "O estágio e as anotações foram salvos.",
     });
   };
 
   const deletePiece = async (piece) => {
-    // O arquivo anexado vive fora do estado principal (IndexedDB). Apagamos
-    // junto para não deixar um blob órfão ocupando espaço no aparelho.
-    if (piece.attachment) {
-      await deleteAttachment(piece.attachment.id);
+    // Os anexos vivem fora do estado principal (IndexedDB). Apagamos
+    // junto para não deixar blobs órfãos ocupando espaço no aparelho.
+    for (const attachment of pieceAttachments(piece)) {
+      await deleteAttachment(attachment.id);
     }
 
     setState((previous) => ({
@@ -1269,6 +1361,9 @@ export default function App() {
           <PieceCatalogScreen
             pieces={state.pieces}
             onAddPiece={addPiece}
+            onAttachToPiece={attachFilesToPiece}
+            onAttachToCatalogPiece={attachToCatalogPiece}
+            onOpenPiece={openPiece}
             onBack={back}
             onOpenPattern={openPattern}
             onOpenPatternDraft={openPatternDraft}
@@ -1282,16 +1377,6 @@ export default function App() {
             onOpenPiece={openPiece}
             onOpenCatalog={openCatalog}
             onCreatePiece={createOwnPiece}
-            onBack={back}
-          />
-        );
-
-      case "minhas-partituras":
-        return (
-          <ScoresLibraryScreen
-            pieces={state.pieces}
-            onOpenPiece={openPiece}
-            onOpenRepertoire={() => pushTo("repertorio")}
             onBack={back}
           />
         );
@@ -1365,7 +1450,7 @@ export default function App() {
             key={state.settings.userName}
             settings={state.settings}
             attachmentCount={
-              state.pieces.filter((piece) => piece.attachment).length
+              state.pieces.filter((piece) => pieceAttachments(piece).length > 0).length
             }
             audioTrackCount={state.audioTracks.length}
             onSaveName={saveName}

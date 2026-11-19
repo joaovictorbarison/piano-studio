@@ -1080,3 +1080,42 @@ build ok; Playwright: adicionar Lua Branca do catálogo → anexar PDF no
 detalhe → voltar ao catálogo → selo no card → filtro ligado lista
 apenas anexadas (contador e estado vazio conferem) → "Limpar filtros"
 restaura a lista.
+
+---
+
+## Sessão — Catálogo unificado: peças próprias, anexo pelo card e vários arquivos (19/11/2026)
+
+**O dono pediu:** (1) as peças próprias no mesmo lugar das do catálogo —
+"quero um lugar único"; (2) poder anexar o PDF/foto direto no card;
+(3) subir mais de um arquivo para compor uma partitura (uma partitura
+dividida em duas fotos).
+
+**O que foi entregue:**
+
+- **"Minhas partituras" acabou** — a lista única é o **Catálogo de
+  peças**: as do catálogo (domínio público e links legais) e as suas,
+  numa lista só, com a mesma busca e os mesmos filtros, contador e
+  trilha Brasil de Raiz em ordem pedagógica. O seu repertório segue
+  como está (estágio, anotações, tempo por peça).
+- **Anexo direto no card** — qualquer card tem o botão "Anexar"
+  (clipe): escolhe um **ou mais** arquivos (PDF, foto, MIDI). Numa
+  peça do catálogo que ainda não está no seu repertório, ela é criada
+  na hora com os arquivos já anexados; numa sua, anexa direto. O selo
+  "Partitura anexada" aparece no card na hora.
+- **Vários arquivos = uma partitura** — o modelo de anexo virou lista
+  (`pieceAttachments`), com o `attachment` antigo mantido em sincronia
+  (sem migração, sem mudar `APP_VERSION`). O visualizador mostra todos
+  os arquivos em sequência contínua — PDF por páginas, imagem inteira;
+  a sua partitura dividida em duas fotos funciona como estava. Cada
+  arquivo tem no detalhe baixar/remover individual; "Remover" remove
+  só aquele arquivo. Backup preserva a lista de metadados.
+- **Biblioteca** — o card "Minhas partituras" saiu (o catálogo cobre);
+  o card do catálogo diz "Peças do catálogo e as suas próprias — com
+  o PDF anexado no card."
+
+**Verificação:** 402/402 testes; lint limpo (só avisos pré-existentes);
+build ok; Playwright desktop e mobile: catálogo e suas peças na mesma
+lista (busca única), criar peça própria → anexar PDF+PNG pelo card →
+selo no card → detalhe com 2 arquivos → viewer com as duas páginas em
+sequência → sessão da rotina com a partitura → "No repertório" após
+anexar no card do catálogo.

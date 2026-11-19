@@ -227,3 +227,25 @@ test("o backup exporta o patternProgress e o quiz juntos", () => {
   });
   assert.equal(result.state.quiz.xp, 60);
 });
+
+test("createBackupPayload preserva a lista de anexos (metadados apenas)", () => {
+  const state = sampleState();
+  state.pieces.push(
+    createPiece({
+      title: "Multi",
+      attachments: [
+        { id: "att_1", name: "a.pdf", type: "application/pdf", size: 100 },
+        { id: "att_2", name: "b.jpg", type: "image/jpeg", size: 200 },
+      ],
+    }),
+  );
+
+  const payload = createBackupPayload(state);
+
+  assert.deepEqual(
+    payload.data.pieces[0].attachments.map((a) => a.id),
+    ["att_1", "att_2"],
+  );
+  assert.equal("blob" in payload.data.pieces[0].attachments[0], false);
+  assert.equal("blob" in payload.data.pieces[0].attachments[1], false);
+});

@@ -6,6 +6,7 @@
  */
 
 import { normalizePieceSearch } from "../data/pieceCatalog.js";
+import { pieceAttachments } from "../domain.js";
 
 /**
  * Filtra as peças do repertório por busca e estágio.
@@ -55,7 +56,7 @@ export function getPieceById(pieces, id) {
  */
 export function piecesWithAttachments(pieces) {
   const list = Array.isArray(pieces) ? pieces : [];
-  return list.filter((piece) => Boolean(piece?.attachment?.id));
+  return list.filter((piece) => pieceAttachments(piece).length > 0);
 }
 
 /**
@@ -70,9 +71,9 @@ export function attachmentsByCatalogId(pieces) {
   const map = new Map();
 
   for (const piece of list) {
-    const attachment = piece?.attachment;
-    if (piece?.catalogId && attachment?.id) {
-      map.set(String(piece.catalogId), attachment);
+    const attachments = pieceAttachments(piece);
+    if (piece?.catalogId && attachments.length > 0) {
+      map.set(String(piece.catalogId), attachments[attachments.length - 1]);
     }
   }
 

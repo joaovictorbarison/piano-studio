@@ -156,6 +156,8 @@ export const PIECE_STAGES = [
  * @property {string} description
  * @property {string|null} patternId   Padrão tocável da partitura (null = sem partitura).
  * @property {{ id: string, name: string, type: string, size: number }|null} attachment
+ *             Legado: um anexo só. `attachments` guarda a lista e manda na leitura.
+ * @property {Array<{ id: string, name: string, type: string, size: number }>} attachments
  * @property {string} createdAt
  * @property {string} updatedAt
  */
@@ -348,6 +350,47 @@ function normalizeAttachment(input) {
 }
 
 /**
+ * Normaliza uma lista de anexos (PDF, imagem, MIDI).
+ *
+ * Aceita uma lista ou um objeto solto (formato antigo, `attachment`).
+ *
+ * @param {unknown} input
+ * @returns {Array<{ id: string, name: string, type: string, size: number }>}
+ */
+export function normalizeAttachments(input) {
+  const list = Array.isArray(input) ? input : input && typeof input === "object" ? [input] : [];
+  const attachments = [];
+
+  for (const item of list) {
+    const normalized = normalizeAttachment(item);
+    if (normalized) attachments.push(normalized);
+  }
+
+  return attachments;
+}
+
+/**
+ * Os anexos de uma peça, na ordem: o campo novo (`attachments`) manda;
+ * o formato antigo (`attachment`, um arquivo só) é lido como lista de um.
+ *
+ * Sem isso, remover todos os arquivos de uma peça faria o arquivo antigo
+ * "voltar" (o campo velho ainda estaria gravado).
+ *
+ * @param {{ attachments?: unknown, attachment?: unknown }|null|undefined} piece
+ * @returns {Array<{ id: string, name: string, type: string, size: number }>}
+ */
+export function pieceAttachments(piece) {
+  if (!piece || typeof piece !== "object") return [];
+
+  const list = Array.isArray(piece.attachments) ? normalizeAttachments(piece.attachments) : [];
+  if (list.length > 0) return list;
+
+  const legacy = normalizeAttachment(piece.attachment);
+  return legacy ? [legacy] : [];
+}
+
+
+/**
  * Normaliza uma lista de ids vinda de dados antigos ou importados.
  *
  * `null` e `undefined` não podem virar as strings "null"/"undefined": isso
@@ -380,6 +423,8 @@ export function createPiece(input = {}) {
     ? input.timeSignature
     : DEFAULT_TIME_SIGNATURE;
 
+  const attachments = normalizeAttachments(input.attachments ?? input.attachment);
+
   return {
     id: input.id || createId("pec"),
     catalogId: input.catalogId ? String(input.catalogId) : null,
@@ -403,7 +448,8 @@ export function createPiece(input = {}) {
     notation: String(input.notation ?? "").trim(),
     description: String(input.description ?? "").trim(),
     patternId: input.patternId ? String(input.patternId) : null,
-    attachment: normalizeAttachment(input.attachment),
+    attachment: normalizeAttachment(input.attachment ?? attachments[attachments.length - 1]),
+    attachments,
     createdAt: input.createdAt || now,
     updatedAt: input.updatedAt || now,
   };

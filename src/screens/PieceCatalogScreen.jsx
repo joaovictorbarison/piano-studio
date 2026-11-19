@@ -1,11 +1,14 @@
 /**
  * Tela "Catálogo de peças" (F2-03).
  *
- * O aluno explora a lista pronta e adiciona ao repertório pessoal. Peças com
- * fonte protegida entram apenas como metadados + link legal.
+ * O lugar único das peças: as do catálogo (domínio público e links legais)
+ * e as do repertório pessoal (arquivo próprio), numa lista só, com a mesma
+ * busca e os mesmos filtros. Em qualquer card dá para anexar o PDF ou a
+ * foto direto — na peça do catálogo o anexo cria/acha a entrada no seu
+ * repertório antes de guardar o arquivo.
  */
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, Music, Paperclip, Plus, Search, X } from "lucide-react";
 
 import {
@@ -17,10 +20,10 @@ import {
 import {
   PIECE_CATALOG,
   PIECE_GENRES,
-  filterPieces,
+  normalizePieceSearch,
 } from "../data/pieceCatalog.js";
 import { getPattern } from "../data/patterns/index.js";
-import { LEVELS, PIECE_SOURCES } from "../domain.js";
+import { LEVELS, PIECE_SOURCES, pieceAttachments } from "../domain.js";
 import { attachmentsByCatalogId } from "../lib/repertoire.js";
 
 const LEVEL_LABELS = Object.fromEntries(
@@ -37,46 +40,119 @@ const SOURCE_TONES = {
   "user-file": "amber",
 };
 
-const PIECE_KEYS = [...new Set(PIECE_CATALOG.map((piece) => piece.key))].sort(
-  (a, b) => a.localeCompare(b, "pt-BR"),
-);
+const GENRE_OPTIONS = [...PIECE_GENRES, "Pessoal"];
 
-export function PieceCatalogScreen({ pieces, onAddPiece, onBack, onOpenPattern }) {
+const PIECE_KEYS = [...new Set(PIECE_CATALOG.map((piece) => piece.key))]
+  .concat(["—"])
+  .sort((a, b) => a.localeCompare(b, "pt-BR"));
+
+export function PieceCatalogScreen({
+  pieces,
+  onAddPiece,
+  onAttachToPiece,
+  onAttachToCatalogPiece,
+  onOpenPiece,
+  onBack,
+  onOpenPattern,
+}) {
   const [query, setQuery] = useState("");
   const [genre, setGenre] = useState("");
   const [level, setLevel] = useState("");
   const [key, setKey] = useState("");
   const [onlyAttached, setOnlyAttached] = useState(false);
+  const [attachTarget, setAttachTarget] = useState(null); // { kind, item } | null
+  const fileInputRef = useRef(null);
 
   const catalogIds = useMemo(
     () => new Set(pieces.map((piece) => piece.catalogId).filter(Boolean)),
     [pieces],
   );
 
-  // Peças do catálogo que o aluno já tem no repertório com anexo (PDF ou foto).
+  // Anexos do repertório por catalogId (peças do catálogo já em estudo).
   const attachmentByCatalogId = useMemo(
     () => attachmentsByCatalogId(pieces),
     [pieces],
   );
 
+  const cards = useMemo(() => {
+    const own = (Array.isArray(pieces) ? pieces : [])
+      .filter((piece) => piece && !piece.catalogId) // as que vieram do catálogo não repetem
+      .map((piece) => ({
+        kind: "own",
+        id: piece.id,
+        title: piece.title,
+        composer: piece.composer || "Arquivo pessoal",
+        genre: "Pessoal",
+        level: piece.level,
+        key: piece.key || "",
+        source: piece.source,
+        patternId: piece.patternId ?? null,
+        description:
+          piece.description || "Peça do seu repertório (arquivo pessoal).",
+        piece,
+      }));
+
+    const catalog = PIECE_CATALOG.map((piece) => ({ kind: "catalog", ...piece }));
+
+    return [...catalog, ...own];
+  }, [pieces]);
+
+  const hasAttachment = (item) =>
+    item.kind === "own"
+      ? pieceAttachments(item.piece).length > 0
+      : attachmentByCatalogId.has(item.id);
+
   const visiblePieces = useMemo(() => {
-    const filtered = filterPieces({ query, genre, level, key });
+    const q = normalizePieceSearch(query);
 
-    const ordered = (() => {
-      // A trilha Brasil de Raiz usa trailOrder para se apresentar na ordem
-      // pedagógica (1..3, depois 91..94). Sem trailOrder vai para o fim.
-      if (genre !== "Brasil") return filtered;
+    const match = (item) => {
+      if (q) {
+        const haystack = normalizePieceSearch(
+          `${item.title} ${item.composer}`,
+        );
+        if (!haystack.includes(q)) return false;
+      }
+      if (genre && item.genre !== genre) return false;
+      if (level && item.level !== level) return false;
+      if (key && item.key !== key) return false;
+      if (onlyAttached && !hasAttachment(item)) return false;
+      return true;
+    };
 
-      const trailOrder = (piece) =>
-        Number.isFinite(piece.trailOrder) ? piece.trailOrder : Infinity;
+    const filtered = cards.filter(match);
 
+    // A trilha Brasil de Raiz usa trailOrder para se apresentar na ordem
+    // pedagógica (1..3, depois 91..94). Sem trailOrder vai para o fim.
+    if (genre === "Brasil") {
+      const trailOrder = (item) =>
+        Number.isFinite(item.trailOrder) ? item.trailOrder : Infinity;
       return [...filtered].sort((a, b) => trailOrder(a) - trailOrder(b));
-    })();
+    }
 
-    return onlyAttached
-      ? ordered.filter((piece) => attachmentByCatalogId.has(piece.id))
-      : ordered;
-  }, [query, genre, level, key, onlyAttached, attachmentByCatalogId]);
+    return filtered;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cards, query, genre, level, key, onlyAttached, attachmentByCatalogId]);
+
+  const pickFilesFor = (item) => {
+    setAttachTarget(item);
+    fileInputRef.current?.click();
+  };
+
+  const handleFilesChosen = (event) => {
+    const input = event.target;
+    const files = Array.from(input.files ?? []);
+    const target = attachTarget;
+    // Limpa o input para permitir escolher os mesmos arquivos de novo depois.
+    input.value = "";
+    setAttachTarget(null);
+    if (!target || files.length === 0) return;
+
+    if (target.kind === "own") {
+      onAttachToPiece?.(target.piece.id, files);
+    } else {
+      onAttachToCatalogPiece?.(target, files);
+    }
+  };
 
   return (
     <div>
@@ -88,7 +164,7 @@ export function PieceCatalogScreen({ pieces, onAddPiece, onBack, onOpenPattern }
       <PageHeader
         eyebrow="Biblioteca"
         title="Catálogo de peças"
-        subtitle="Escolha uma peça para adicionar ao seu repertório. O conteúdo protegido aparece como link para uma fonte legal."
+        subtitle="As peças do catálogo e as suas, num só lugar. O conteúdo protegido aparece como link para uma fonte legal — anexe o seu PDF direto no card."
       />
 
       <Card className="mb-4">
@@ -113,7 +189,7 @@ export function PieceCatalogScreen({ pieces, onAddPiece, onBack, onOpenPattern }
             label="Gênero"
             value={genre}
             onChange={setGenre}
-            options={PIECE_GENRES}
+            options={GENRE_OPTIONS}
           />
           <FilterSelect
             label="Nível"
@@ -180,34 +256,38 @@ export function PieceCatalogScreen({ pieces, onAddPiece, onBack, onOpenPattern }
         </Card>
       ) : (
         <div className="space-y-2.5">
-          {visiblePieces.map((piece) => {
-            const alreadyAdded = catalogIds.has(piece.id);
+          {visiblePieces.map((item) => {
+            const alreadyAdded =
+              item.kind === "catalog" && catalogIds.has(item.id);
+            const attached = hasAttachment(item);
 
             return (
-              <Card key={piece.id}>
+              <Card key={`${item.kind}:${item.id}`}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
                     <h2 className="text-sm font-bold text-slate-100">
-                      {piece.title}
+                      {item.title}
                     </h2>
                     <p className="mt-0.5 text-xs text-slate-400">
-                      {piece.composer}
+                      {item.composer}
                     </p>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
-                      <Badge tone="amber">{piece.genre}</Badge>
-                      <Badge tone="blue">
-                        {LEVEL_LABELS[piece.level] ?? piece.level}
+                      <Badge tone="amber">{item.genre}</Badge>
+                      {item.level ? (
+                        <Badge tone="blue">
+                          {LEVEL_LABELS[item.level] ?? item.level}
+                        </Badge>
+                      ) : null}
+                      {item.key ? <Badge>{item.key}</Badge> : null}
+                      <Badge tone={SOURCE_TONES[item.source] ?? "slate"}>
+                        {SOURCE_LABELS[item.source] ?? item.source}
                       </Badge>
-                      <Badge>{piece.key}</Badge>
-                      <Badge tone={SOURCE_TONES[piece.source] ?? "slate"}>
-                        {SOURCE_LABELS[piece.source] ?? piece.source}
-                      </Badge>
-                      {piece.patternId && getPattern(piece.patternId) ? (
+                      {item.patternId && getPattern(item.patternId) ? (
                         <Badge tone="green">Partitura tocável</Badge>
                       ) : (
                         <Badge tone="slate">Sem partitura tocável</Badge>
                       )}
-                      {attachmentByCatalogId.has(piece.id) ? (
+                      {attached ? (
                         <Badge tone="amber">
                           <Paperclip className="h-3 w-3" aria-hidden="true" />
                           Partitura anexada
@@ -215,36 +295,53 @@ export function PieceCatalogScreen({ pieces, onAddPiece, onBack, onOpenPattern }
                       ) : null}
                     </div>
                     <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                      {piece.description}
+                      {item.description}
                     </p>
                   </div>
 
                   <div className="flex shrink-0 flex-col items-stretch gap-2">
-                    {piece.patternId && onOpenPattern ? (
-                      <Button
-                        variant="primary"
-                        onClick={() => onOpenPattern(piece.patternId)}
-                      >
-                        <Music className="h-4 w-4" />
-                        Ver partitura
+                    {item.kind === "catalog" ? (
+                      <>
+                        {item.patternId && onOpenPattern ? (
+                          <Button
+                            variant="primary"
+                            onClick={() => onOpenPattern(item.patternId)}
+                          >
+                            <Music className="h-4 w-4" />
+                            Ver partitura
+                          </Button>
+                        ) : null}
+                        <Button
+                          variant={alreadyAdded ? "ghost" : "secondary"}
+                          disabled={alreadyAdded}
+                          onClick={() => onAddPiece(item)}
+                        >
+                          {alreadyAdded ? (
+                            <>
+                              <Check className="h-4 w-4" />
+                              No repertório
+                            </>
+                          ) : (
+                            <>
+                              <Plus className="h-4 w-4" />
+                              Adicionar
+                            </>
+                          )}
+                        </Button>
+                      </>
+                    ) : (
+                      <Button variant="secondary" onClick={() => onOpenPiece?.(item.piece)}>
+                        Abrir
                       </Button>
-                    ) : null}
+                    )}
                     <Button
-                      variant={alreadyAdded ? "ghost" : "secondary"}
-                      disabled={alreadyAdded}
-                      onClick={() => onAddPiece(piece)}
+                      variant="ghost"
+                      onClick={() => pickFilesFor(item)}
+                      aria-label={`Anexar partitura a ${item.title}`}
+                      className="min-h-9"
                     >
-                      {alreadyAdded ? (
-                        <>
-                          <Check className="h-4 w-4" />
-                          No repertório
-                        </>
-                      ) : (
-                        <>
-                          <Plus className="h-4 w-4" />
-                          Adicionar
-                        </>
-                      )}
+                      <Paperclip className="h-4 w-4" />
+                      Anexar
                     </Button>
                   </div>
                 </div>
@@ -253,6 +350,17 @@ export function PieceCatalogScreen({ pieces, onAddPiece, onBack, onOpenPattern }
           })}
         </div>
       )}
+
+      {/* Um único input escondido para todos os cards */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        accept="application/pdf,image/*,.mid,.midi"
+        className="sr-only"
+        aria-label="Escolher arquivos para anexar"
+        onChange={handleFilesChosen}
+      />
     </div>
   );
 }

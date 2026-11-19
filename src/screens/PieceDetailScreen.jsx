@@ -27,6 +27,7 @@ import {
   LEVELS,
   PIECE_SOURCES,
   PIECE_STAGES,
+  pieceAttachments,
 } from "../domain.js";
 import {
   attachmentTypeLabel,
@@ -34,6 +35,7 @@ import {
   formatAttachmentSize,
   isAttachmentStorageAvailable,
   isMidiAttachmentName,
+  isReadableAttachment,
   loadAttachment,
   saveAttachment,
 } from "../lib/attachments.js";
@@ -81,7 +83,12 @@ export function PieceDetailScreen({
   const [attachmentError, setAttachmentError] = useState("");
 
   const storageAvailable = isAttachmentStorageAvailable();
-  const isMidiAttachment = piece.attachment && isMidiAttachmentName(piece.attachment.name);
+  const attachments = pieceAttachments(piece);
+  const hasAttachments = attachments.length > 0;
+  const readableAttachments = attachments.filter(isReadableAttachment);
+  const midiAttachment = attachments.find((attachment) =>
+    isMidiAttachmentName(attachment.name),
+  );
 
   const dirty = stage !== piece.stage || notes !== piece.notes;
 
@@ -91,30 +98,43 @@ export function PieceDetailScreen({
 
   const handleChooseAttachment = async (event) => {
     const input = event.target;
-    const file = input.files?.[0];
+    const files = Array.from(input.files ?? []);
 
-    // Limpa o input para permitir escolher o mesmo arquivo de novo depois.
+    // Limpa o input para permitir escolher os mesmos arquivos de novo depois.
     input.value = "";
 
-    if (!file) return;
+    if (files.length === 0) return;
 
     setAttachmentError("");
     setAttachmentBusy(true);
 
-    // Ao trocar o arquivo, reaproveitamos o id: o registro antigo é
-    // sobrescrito em vez de deixar um arquivo órfão no IndexedDB.
-    const result = await saveAttachment(file, {
-      id: piece.attachment?.id,
-    });
+    const results = await Promise.all(
+      files.map((file) => saveAttachment(file)),
+    );
 
     setAttachmentBusy(false);
 
-    if (!result.ok) {
-      setAttachmentError(result.error);
+    const saved = results
+      .filter((result) => result.ok)
+      .map((result) => result.attachment);
+    const failed = files.length - saved.length;
+
+    if (saved.length === 0) {
+      setAttachmentError(results[0]?.error || "Não foi possível guardar os arquivos.");
       return;
     }
 
-    onUpdate(piece.id, { attachment: result.attachment });
+    const attachments = [...pieceAttachments(piece), ...saved];
+    onUpdate(piece.id, {
+      attachments,
+      attachment: attachments[attachments.length - 1] ?? null,
+    });
+
+    if (failed > 0) {
+      setAttachmentError(
+        `${saved.length} arquivo(s) salvo(s); ${failed} não pôde(ceram) ser salvo(s).`,
+      );
+    }
   };
 
   /**
@@ -123,13 +143,13 @@ export function PieceDetailScreen({
    * Como o backup JSON não inclui o conteúdo, o download é o caminho para o
    * aluno guardar a partitura fora do navegador. Funciona para PDF e imagem.
    */
-  const handleDownloadAttachment = async () => {
-    if (!piece.attachment) return;
+  const handleDownloadAttachment = async (attachment) => {
+    if (!attachment) return;
 
     setAttachmentError("");
     setOpeningAttachment(true);
 
-    const result = await loadAttachment(piece.attachment.id);
+    const result = await loadAttachment(attachment.id);
 
     setOpeningAttachment(false);
 
@@ -141,7 +161,7 @@ export function PieceDetailScreen({
     const url = URL.createObjectURL(result.blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = piece.attachment.name || "partitura";
+    link.download = attachment.name || "partitura";
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -154,12 +174,12 @@ export function PieceDetailScreen({
    * manda para uma tela quebrada.
    */
   const handlePlayMidi = async () => {
-    if (!piece.attachment || !onOpenPatternDraft) return;
+    if (!midiAttachment || !onOpenPatternDraft) return;
 
     setAttachmentError("");
     setOpeningAttachment(true);
 
-    const result = await loadAttachment(piece.attachment.id);
+    const result = await loadAttachment(midiAttachment.id);
 
     if (!result.ok) {
       setOpeningAttachment(false);
@@ -181,11 +201,15 @@ export function PieceDetailScreen({
     }
   };
 
-  const handleRemoveAttachment = async () => {
-    if (!piece.attachment) return;
+  const handleRemoveReference = () => {
+    // Sem IndexedDB não dá para saber quais arquivos ainda existem; o que
+    // o aluno pediu é apagar as referências dos anexos desta peça.
+    onUpdate(piece.id, { attachments: [], attachment: null });
+  };
 
+  const handleRemoveAttachment = async (attachment) => {
     const confirmed = await requestConfirm({
-      title: "Remover o arquivo anexado?",
+      title: `Remover "${attachment.name}"?`,
       description:
         "O arquivo sai deste aparelho. A peça, o estágio e as anotações continuam salvos.",
       confirmLabel: "Remover arquivo",
@@ -199,7 +223,7 @@ export function PieceDetailScreen({
     setAttachmentBusy(true);
 
     const result = storageAvailable
-      ? await deleteAttachment(piece.attachment.id)
+      ? await deleteAttachment(attachment.id)
       : { ok: true };
 
     setAttachmentBusy(false);
@@ -209,7 +233,11 @@ export function PieceDetailScreen({
       return;
     }
 
-    onUpdate(piece.id, { attachment: null });
+    const remaining = attachments.filter((item) => item.id !== attachment.id);
+    onUpdate(piece.id, {
+      attachments: remaining,
+      attachment: remaining[remaining.length - 1] ?? null,
+    });
   };
 
   const handleDelete = async () => {
@@ -369,16 +397,20 @@ export function PieceDetailScreen({
               <FileText className="h-4 w-4 shrink-0 text-slate-500" />
               Partitura ou foto
             </p>
-            <p className="mt-1 text-xs leading-relaxed text-slate-500">
-              PDF ou imagem de até 10 MB. O arquivo fica só neste aparelho e
-              não entra no backup JSON.
-            </p>
           </div>
 
-          {piece.attachment ? (
-            <Badge tone="green">Anexado</Badge>
+          {hasAttachments ? (
+            <Badge tone="green">
+              {attachments.length}{" "}
+              {attachments.length === 1 ? "arquivo" : "arquivos"}
+            </Badge>
           ) : null}
         </div>
+
+        <p className="mt-1 text-xs leading-relaxed text-slate-500">
+          PDF ou fotos, um ou mais arquivos, de até 10 MB cada. Ficam só
+          neste aparelho e não entram no backup JSON.
+        </p>
 
         {!storageAvailable ? (
           <>
@@ -387,34 +419,61 @@ export function PieceDetailScreen({
               peça, as anotações e o metrônomo normalmente.
             </p>
 
-            {piece.attachment ? (
+            {hasAttachments ? (
               <Button
                 variant="danger"
                 className="mt-3"
-                onClick={handleRemoveAttachment}
+                onClick={handleRemoveReference}
                 disabled={attachmentBusy}
               >
                 <Trash2 className="h-4 w-4" />
-                Remover referência
+                Remover referências
               </Button>
             ) : null}
           </>
-        ) : piece.attachment ? (
+        ) : hasAttachments ? (
           <>
-            <div className="mt-3 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2.5">
-              <p className="truncate text-sm font-semibold text-slate-200">
-                {piece.attachment.name}
-              </p>
-              <p className="mt-0.5 text-xs text-slate-500">
-                {attachmentTypeLabel(piece.attachment)}
-                {formatAttachmentSize(piece.attachment.size)
-                  ? ` · ${formatAttachmentSize(piece.attachment.size)}`
-                  : ""}
-              </p>
-            </div>
+            <ul className="mt-3 space-y-2">
+              {attachments.map((attachment) => (
+                <li
+                  key={attachment.id}
+                  className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2"
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-slate-200">
+                      {attachment.name}
+                    </p>
+                    <p className="mt-0.5 text-xs text-slate-500">
+                      {attachmentTypeLabel(attachment)}
+                      {formatAttachmentSize(attachment.size)
+                        ? ` · ${formatAttachmentSize(attachment.size)}`
+                        : ""}
+                    </p>
+                  </div>
+                  <Button
+                    variant="subtle"
+                    className="min-h-9 px-2"
+                    onClick={() => handleDownloadAttachment(attachment)}
+                    disabled={attachmentBusy || openingAttachment}
+                    aria-label={`Baixar ${attachment.name}`}
+                  >
+                    <Download className="h-4 w-4" />
+                  </Button>
+                  <Button
+                    variant="danger"
+                    className="min-h-9 px-2"
+                    onClick={() => handleRemoveAttachment(attachment)}
+                    disabled={attachmentBusy}
+                    aria-label={`Remover ${attachment.name}`}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </li>
+              ))}
+            </ul>
 
             <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-              {isMidiAttachment ? (
+              {midiAttachment ? (
                 <Button
                   onClick={handlePlayMidi}
                   disabled={attachmentBusy || openingAttachment}
@@ -424,36 +483,23 @@ export function PieceDetailScreen({
                 </Button>
               ) : null}
               <Button
-                variant="secondary"
-                onClick={handleDownloadAttachment}
-                disabled={attachmentBusy || openingAttachment}
-              >
-                <Download className="h-4 w-4" />
-                Baixar arquivo
-              </Button>
-              <Button
-                variant="secondary"
+                variant={midiAttachment ? "secondary" : "primary"}
                 onClick={() => fileInputRef.current?.click()}
                 disabled={attachmentBusy}
               >
                 <Upload className="h-4 w-4" />
-                {attachmentBusy ? "Guardando…" : "Trocar"}
-              </Button>
-              <Button
-                variant="danger"
-                onClick={handleRemoveAttachment}
-                disabled={attachmentBusy}
-              >
-                <Trash2 className="h-4 w-4" />
-                Remover
+                {attachmentBusy ? "Guardando…" : "Adicionar arquivos"}
               </Button>
             </div>
 
-            {isMidiAttachment ? null : (
+            {readableAttachments.length > 0 ? (
               <div className="mt-3">
-                <ScoreViewer attachment={piece.attachment} title={piece.title} />
+                <ScoreViewer
+                  attachments={readableAttachments}
+                  title={piece.title}
+                />
               </div>
-            )}
+            ) : null}
           </>
         ) : (
           <Button
@@ -463,16 +509,17 @@ export function PieceDetailScreen({
             disabled={attachmentBusy}
           >
             <Upload className="h-4 w-4" />
-            {attachmentBusy ? "Guardando…" : "Escolher arquivo"}
+            {attachmentBusy ? "Guardando…" : "Escolher arquivos"}
           </Button>
         )}
 
         <input
           ref={fileInputRef}
           type="file"
-          accept="application/pdf,image/*"
+          multiple
+          accept="application/pdf,image/*,.mid,.midi"
           className="sr-only"
-          aria-label="Escolher partitura ou foto"
+          aria-label="Escolher partitura, foto ou MIDI (vários arquivos)"
           onChange={handleChooseAttachment}
         />
 

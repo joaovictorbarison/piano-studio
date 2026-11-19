@@ -24,7 +24,7 @@ const LIBRARY_ITEMS = [
   {
     id: "catalogo",
     title: "Catálogo de peças",
-    description: "Peças de domínio público e links para fontes legais.",
+    description: "Peças do catálogo e as suas próprias — com o PDF anexado no card.",
     icon: FileText,
     phase: "Fase 2",
   },
@@ -33,13 +33,6 @@ const LIBRARY_ITEMS = [
     title: "Meu repertório",
     description: "Músicas em estudo, estágio e anotações.",
     icon: Music,
-    phase: "Fase 2",
-  },
-  {
-    id: "minhas-partituras",
-    title: "Minhas partituras",
-    description: "Todas as partituras e fotos anexadas às suas peças, num só lugar.",
-    icon: FileText,
     phase: "Fase 2",
   },
   {

@@ -9,6 +9,7 @@ import {
 import {
   APP_VERSION,
   calculateRoutineMinutes,
+  pieceAttachments,
   createAudioTrack,
   createEmptyState,
   createPiece,
@@ -833,4 +834,48 @@ test("isValidState aceita settings sem bpmByExercise (dados antigos)", () => {
   const state = createEmptyState();
   delete state.settings.bpmByExercise;
   assert.equal(isValidState(state), true);
+});
+
+test("createPiece normaliza a lista de anexos e mantém o legado em sincronia", () => {
+  const piece = createPiece({
+    title: "Multi",
+    attachments: [
+      { id: "att_1", name: "a.pdf", type: "application/pdf", size: 100 },
+      { id: "att_2", name: "b.jpg", type: "image/jpeg", size: 200 },
+    ],
+  });
+
+  assert.deepEqual(piece.attachments.map((a) => a.id), ["att_1", "att_2"]);
+  assert.equal(piece.attachment?.id, "att_2");
+});
+
+test("createPiece aceita anexo solto (legado) e converte para lista", () => {
+  const piece = createPiece({
+    title: "Legado",
+    attachment: { id: "att_9", name: "velho.pdf", type: "application/pdf", size: 10 },
+  });
+
+  assert.deepEqual(piece.attachments.map((a) => a.id), ["att_9"]);
+  assert.equal(piece.attachment?.id, "att_9");
+});
+
+test("pieceAttachments prefere a lista; cai no legado quando a lista está vazia", () => {
+  const piece = createPiece({
+    title: "Combina",
+    attachment: { id: "att_old", name: "velho.pdf", type: "application/pdf", size: 10 },
+  });
+  assert.deepEqual(pieceAttachments(piece).map((a) => a.id), ["att_old"]);
+
+  const comLista = { ...piece, attachments: [{ id: "att_new", name: "n.pdf", type: "application/pdf", size: 1 }] };
+  assert.deepEqual(pieceAttachments(comLista).map((a) => a.id), ["att_new"]);
+
+  // Lista vazia explícita: o legado é descartado junto (caso de remover tudo)
+  const vazia = { ...piece, attachments: [], attachment: null };
+  assert.deepEqual(pieceAttachments(vazia), []);
+});
+
+test("pieceAttachments com dados inválidos devolve lista vazia", () => {
+  assert.deepEqual(pieceAttachments(null), []);
+  assert.deepEqual(pieceAttachments(undefined), []);
+  assert.deepEqual(pieceAttachments({}), []);
 });

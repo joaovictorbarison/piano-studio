@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { createPiece } from "../domain.js";
 import {
+  attachmentsByCatalogId,
   filterRepertoire,
   getPieceById,
   getPieceTitle,
@@ -87,4 +88,33 @@ test("piecesWithAttachments devolve só peças com arquivo anexado", () => {
   );
   assert.deepEqual(piecesWithAttachments(null), []);
   assert.deepEqual(piecesWithAttachments(undefined), []);
+});
+
+test("attachmentsByCatalogId mapeia catalogId -> anexo", () => {
+  const pieces = [
+    createPiece({
+      id: "pec_1",
+      catalogId: "lua-branca",
+      title: "Com anexo",
+      attachment: { id: "att_1", name: "a.pdf", type: "application/pdf", size: 100 },
+    }),
+    createPiece({
+      id: "pec_2",
+      catalogId: "ciranda-cirandinha",
+      title: "Sem anexo",
+    }),
+    createPiece({
+      id: "pec_3",
+      catalogId: null,
+      title: "Peça própria",
+      attachment: { id: "att_2", name: "b.pdf", type: "application/pdf", size: 200 },
+    }),
+  ];
+
+  const map = attachmentsByCatalogId(pieces);
+
+  assert.equal(map.size, 1);
+  assert.equal(map.get("lua-branca").id, "att_1");
+  assert.equal(map.has("ciranda-cirandinha"), false);
+  assert.deepEqual([...attachmentsByCatalogId(null)], []);
 });

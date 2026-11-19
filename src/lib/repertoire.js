@@ -59,6 +59,27 @@ export function piecesWithAttachments(pieces) {
 }
 
 /**
+ * Mapa `catalogId` → anexo, para o catálogo marcar as peças que o aluno
+ * já tem no repertório com um arquivo anexado.
+ *
+ * @param {import("../domain.js").Piece[]} pieces
+ * @returns {Map<string, { id: string, name?: string, type?: string, size?: number }>}
+ */
+export function attachmentsByCatalogId(pieces) {
+  const list = Array.isArray(pieces) ? pieces : [];
+  const map = new Map();
+
+  for (const piece of list) {
+    const attachment = piece?.attachment;
+    if (piece?.catalogId && attachment?.id) {
+      map.set(String(piece.catalogId), attachment);
+    }
+  }
+
+  return map;
+}
+
+/**
  * Devolve o título da peça.
  *
  * Quando a peça foi excluída, usa o nome que ficou gravado no item da rotina

@@ -6,7 +6,7 @@
  */
 
 import { useMemo, useState } from "react";
-import { ArrowLeft, Check, Music, Plus, Search } from "lucide-react";
+import { ArrowLeft, Check, Music, Paperclip, Plus, Search, X } from "lucide-react";
 
 import {
   Badge,
@@ -21,6 +21,7 @@ import {
 } from "../data/pieceCatalog.js";
 import { getPattern } from "../data/patterns/index.js";
 import { LEVELS, PIECE_SOURCES } from "../domain.js";
+import { attachmentsByCatalogId } from "../lib/repertoire.js";
 
 const LEVEL_LABELS = Object.fromEntries(
   LEVELS.map((level) => [level.id, level.label]),
@@ -45,24 +46,37 @@ export function PieceCatalogScreen({ pieces, onAddPiece, onBack, onOpenPattern }
   const [genre, setGenre] = useState("");
   const [level, setLevel] = useState("");
   const [key, setKey] = useState("");
+  const [onlyAttached, setOnlyAttached] = useState(false);
 
   const catalogIds = useMemo(
     () => new Set(pieces.map((piece) => piece.catalogId).filter(Boolean)),
     [pieces],
   );
 
+  // Peças do catálogo que o aluno já tem no repertório com anexo (PDF ou foto).
+  const attachmentByCatalogId = useMemo(
+    () => attachmentsByCatalogId(pieces),
+    [pieces],
+  );
+
   const visiblePieces = useMemo(() => {
     const filtered = filterPieces({ query, genre, level, key });
 
-    // A trilha Brasil de Raiz usa trailOrder para se apresentar na ordem
-    // pedagógica (1..3, depois 91..94). Sem trailOrder vai para o fim.
-    if (genre !== "Brasil") return filtered;
+    const ordered = (() => {
+      // A trilha Brasil de Raiz usa trailOrder para se apresentar na ordem
+      // pedagógica (1..3, depois 91..94). Sem trailOrder vai para o fim.
+      if (genre !== "Brasil") return filtered;
 
-    const trailOrder = (piece) =>
-      Number.isFinite(piece.trailOrder) ? piece.trailOrder : Infinity;
+      const trailOrder = (piece) =>
+        Number.isFinite(piece.trailOrder) ? piece.trailOrder : Infinity;
 
-    return [...filtered].sort((a, b) => trailOrder(a) - trailOrder(b));
-  }, [query, genre, level, key]);
+      return [...filtered].sort((a, b) => trailOrder(a) - trailOrder(b));
+    })();
+
+    return onlyAttached
+      ? ordered.filter((piece) => attachmentByCatalogId.has(piece.id))
+      : ordered;
+  }, [query, genre, level, key, onlyAttached, attachmentByCatalogId]);
 
   return (
     <div>
@@ -118,10 +132,30 @@ export function PieceCatalogScreen({ pieces, onAddPiece, onBack, onOpenPattern }
           />
         </div>
 
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setOnlyAttached((previous) => !previous)}
+            aria-pressed={onlyAttached}
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-[11px] font-bold uppercase tracking-wide transition ${
+              onlyAttached
+                ? "border-amber-500/50 bg-amber-500/15 text-amber-200"
+                : "border-slate-700 bg-slate-800/70 text-slate-400 hover:text-slate-200"
+            }`}
+          >
+            <Paperclip className="h-3.5 w-3.5" aria-hidden="true" />
+            Só com partitura anexada
+            {onlyAttached ? (
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            ) : null}
+          </button>
+        </div>
+
         <p className="mt-3 text-xs text-slate-500">
           {visiblePieces.length === 1
             ? "1 peça encontrada"
             : `${visiblePieces.length} peças encontradas`}
+          {onlyAttached ? " (com partitura anexada)" : ""}
         </p>
       </Card>
 
@@ -138,6 +172,7 @@ export function PieceCatalogScreen({ pieces, onAddPiece, onBack, onOpenPattern }
               setGenre("");
               setLevel("");
               setKey("");
+              setOnlyAttached(false);
             }}
           >
             Limpar filtros
@@ -172,6 +207,12 @@ export function PieceCatalogScreen({ pieces, onAddPiece, onBack, onOpenPattern }
                       ) : (
                         <Badge tone="slate">Sem partitura tocável</Badge>
                       )}
+                      {attachmentByCatalogId.has(piece.id) ? (
+                        <Badge tone="amber">
+                          <Paperclip className="h-3 w-3" aria-hidden="true" />
+                          Partitura anexada
+                        </Badge>
+                      ) : null}
                     </div>
                     <p className="mt-2 text-xs leading-relaxed text-slate-400">
                       {piece.description}

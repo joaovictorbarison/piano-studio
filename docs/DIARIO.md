@@ -1055,3 +1055,28 @@ desktop + mobile: criar peça → anexar PDF → inline com o conteúdo
 desenhado → tela cheia com Esc → "Minhas partituras" lista → sessão da
 rotina mostra e abre em tela cheia → Escape funciona → navegação
 normal após fechar a tela cheia, sem erros de console.
+
+---
+
+## Sessão — Catálogo: selo e filtro de partitura anexada (19/11/2026)
+
+**O dono pediu:** no catálogo de peças, um selo no card das peças que têm
+partitura anexada e um filtro para listar só essas.
+
+**O que foi entregue:**
+
+- **Selo "Partitura anexada"** (clipe âmbar) nos cards do catálogo cujas
+  peças estão no repertório pessoal com um arquivo anexado — o anexo pode
+  ser PDF ou foto (o app aceita os dois).
+- **Toggle "Só com partitura anexada"** no painel de filtros do catálogo,
+  com contador "N peças encontradas (com partitura anexada)" e estado
+  "Nenhuma peça com esses filtros" + "Limpar filtros" (que também
+  desliga o filtro).
+- Helper `attachmentsByCatalogId` em `lib/repertoire.js` (map
+  catalogId → anexo), com teste unitário.
+
+**Verificação:** 397/397 testes; lint limpo (só avisos pré-existentes);
+build ok; Playwright: adicionar Lua Branca do catálogo → anexar PDF no
+detalhe → voltar ao catálogo → selo no card → filtro ligado lista
+apenas anexadas (contador e estado vazio conferem) → "Limpar filtros"
+restaura a lista.

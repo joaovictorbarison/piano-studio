@@ -1149,3 +1149,27 @@ tocável".
 build ok; Playwright: seções fechadas por padrão, abrir Brasil mostra
 a trilha em ordem pedagógica, card abre mostra selo/anexo/descrição/
 ações, busca "lua" abre a seção sozinha com 1 resultado.
+
+---
+
+## Sessão — Abrir a peça do catálogo direto na tela de detalhe (19/11/2026)
+
+**O dono pediu:** a mesma página que abre ao clicar uma peça a partir do
+Meu repertório deve abrir também ao clicar uma peça a partir do
+catálogo — com todas aquelas informações.
+
+**O que foi entregue:**
+
+- O card do catálogo ganhou o botão **"Abrir"** (como nas peças
+  próprias): se a peça já está no repertório, abre o detalhe; se ainda
+  não está, ela é adicionada na hora e o detalhe abre direto — o
+  mesmo objeto, com o mesmo histórico daí em diante.
+- O botão **"Adicionar"** continua existindo (adiciona sem navegar) e
+  vira "No repertório" quando já está — nada mudou para quem usava só
+  isso.
+
+**Verificação:** 402/402 testes; lint limpo; build ok; Playwright:
+abrir "Lua Branca" (não estava no repertório) → cria na hora e abre
+detalhe com todas as informações (estágio, anotações, partitura,
+anexo, licença) → voltar ao catálogo mostra "No repertório" e o botão
+"Abrir" continua levando ao detalhe.

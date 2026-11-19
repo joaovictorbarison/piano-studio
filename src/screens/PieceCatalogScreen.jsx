@@ -55,6 +55,7 @@ export function PieceCatalogScreen({
   onAttachToPiece,
   onAttachToCatalogPiece,
   onOpenPiece,
+  onOpenCatalogPiece,
   onBack,
   onOpenPattern,
 }) {
@@ -397,6 +398,13 @@ export function PieceCatalogScreen({
                                         Ver partitura
                                       </Button>
                                     ) : null}
+                                    <Button
+                                      variant="secondary"
+                                      className="min-h-9 px-3 text-xs"
+                                      onClick={() => onOpenCatalogPiece?.(item)}
+                                    >
+                                      Abrir
+                                    </Button>
                                     <Button
                                       variant={alreadyAdded ? "ghost" : "secondary"}
                                       className="min-h-9 px-3 text-xs"

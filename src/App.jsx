@@ -643,6 +643,37 @@ export default function App() {
   };
 
   /**
+   * Abre a peça do catálogo na mesma tela de detalhe do repertório
+   * (estágio, anotações, partitura, anexos). Se a peça ainda não está
+   * no repertório, ela é adicionada na hora — daí em diante é o mesmo
+   * objeto, com o mesmo histórico.
+   */
+  const openCatalogPieceFromCatalog = (catalogPiece) => {
+    const existing = state.pieces.find(
+      (piece) => piece.catalogId === catalogPiece.id,
+    );
+
+    if (existing) {
+      openPiece(existing);
+      return;
+    }
+
+    const piece = createPieceFromCatalog(catalogPiece);
+
+    setState((previous) => ({
+      ...previous,
+      pieces: [...previous.pieces, piece],
+    }));
+    setViewingPiece(piece);
+    pushTo("peca");
+    setToast({
+      type: "success",
+      title: "Peça adicionada",
+      message: `"${piece.title}" entrou no seu repertório.`,
+    });
+  };
+
+  /**
    * Cria uma peça própria (sem catálogo), para partituras do aluno.
    *
    * O `source` fica "user-file": a obra não é do catálogo nem tem link legal
@@ -1364,6 +1395,7 @@ export default function App() {
             onAttachToPiece={attachFilesToPiece}
             onAttachToCatalogPiece={attachToCatalogPiece}
             onOpenPiece={openPiece}
+            onOpenCatalogPiece={openCatalogPieceFromCatalog}
             onBack={back}
             onOpenPattern={openPattern}
             onOpenPatternDraft={openPatternDraft}

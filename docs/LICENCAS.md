@@ -21,9 +21,14 @@ apenas no aparelho dele.
 | Conteúdo | Tipo | Fonte | Licença | Data |
 |---|---|---|---|---|
 | Arquivos `.mid`/`.midi` que o aluno abre no app | Arquivo pessoal anexado à peça do repertório | Aparelho do aluno | Arquivo pessoal (fica só no aparelho; não entra no backup JSON) | 16/11/2026 |
+| PDFs/fotos de partituras que o aluno anexa às peças | Arquivo pessoal anexado à peça do repertório | Aparelho do aluno | Arquivo pessoal (fica só no aparelho; não entra no backup JSON) | 19/11/2026 |
 
-O parser e o conversor são próprios (`src/lib/midiFile.js`,
+O parser e o conversor de MIDI são próprios (`src/lib/midiFile.js`,
 `src/lib/midiToPattern.js`); nenhuma biblioteca de MIDI é embutida.
+Os PDFs anexados são exibidos no próprio aparelho com a biblioteca
+pdf.js (licença Apache-2.0) — nenhuma partitura é copiada ou
+redistribuída pelo app; nenhuma letra ou arranjo de terceiros entra
+na partitura embutida.
 
 ## Amostras de bateria da Fase 3
 

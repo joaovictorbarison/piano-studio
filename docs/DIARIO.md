@@ -1010,3 +1010,48 @@ decisão do dono); Brejeiro/Odeon só com o pipeline MusicXML→Pattern;
 Hino sem revisão de ritmo nesta fase; Lua Branca e Ó Abre Alas são
 4/4 e 2/4 respectivamente — os ajustes na doc de verificação foram
 commitados junto.
+
+---
+
+## Sessão — Minhas partituras: PDF próprio dentro do app (19/11/2026)
+
+**O dono pediu:** poder subir as próprias partituras (de terceiros,
+baixadas no computador) para o app, organizadas para a prática; depois,
+ver a partitura **com opção de tela cheia direto na tela de execução da
+rotina**.
+
+**O que já existia:** a peça pessoal ("Criar peça" em Meu repertório) com
+anexo de PDF/foto (aba F2-04, IndexedDB, 10 MB, fica só no aparelho) —
+mas o viewer era um iframe sem tela cheia e não aparecia na execução.
+
+**O que foi entregue:**
+
+- **pdf.js embutido** (licença Apache-2.0, carregado sob demanda com
+  import dinâmico — o bundle principal não engorda). O PDF desenha em
+  canvas nítido em telas retina, em qualquer navegador — sem depender
+  do plugin de PDF do navegador (o headless do Chrome simplesmente não
+  renderizava o iframe).
+- **Componente único** `ScoreViewer` (`src/components/ScoreViewer.jsx`):
+  abre PDF/foto inline e em **tela cheia** (overlay cobre a tela
+  inteira; fecha com o botão Fechar ou com Escape). Usado na tela da
+  peça, na sessão e em Minhas partituras.
+- **Tela de execução:** o item da rotina vinculado a uma peça com
+  anexo mostra a partitura inline (seção "Partitura da peça", mesmo
+  esquema de altura adaptada) com tela cheia — a prática não sai da
+  sessão.
+- **Biblioteca nova:** "Minhas partituras" na Biblioteca — lista todas
+  as peças do repertório com anexo (PDF, foto ou MIDI), com busca e
+  contador; abrir leva ao detalhe da peça.
+- **Detalhe da peça:** abre a partitura automaticamente (sem botão
+  "Ver arquivo"), com tela cheia e "Nova aba".
+- **Armadilha que o review pegou:** a limpeza do pdf.js era feita no
+  documento resolvido (`doc.destroy()` não existe no proxy da v6);
+  o correto é destruir o *loading task* — o app desmontava em branco
+  ao navegar com a partitura aberta. Corrigido e verificado.
+
+**Verificação:** 396/396 testes; lint limpo (só avisos pré-existentes);
+build ok (pdf.js em chunk separado, ~134 kB gzip); Playwright
+desktop + mobile: criar peça → anexar PDF → inline com o conteúdo
+desenhado → tela cheia com Esc → "Minhas partituras" lista → sessão da
+rotina mostra e abre em tela cheia → Escape funciona → navegação
+normal após fechar a tela cheia, sem erros de console.

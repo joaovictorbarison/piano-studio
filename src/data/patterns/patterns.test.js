@@ -64,10 +64,10 @@ test("o piloto tem uma levada e uma escala", () => {
   assert.ok(PATTERN_CATALOG.some((p) => p.id.startsWith("lev-")));
 });
 
-// Fase 2 do Módulo A (Lua Branca) em diante a asserção sobe para 4.
-test("a família brasil existe e tem ao menos 4 padrões", () => {
+// O Módulo A fechou no Fase 2 (Lua Branca + Ó Abre Alas) — 5 peças.
+test("a família brasil existe e tem ao menos 5 padrões", () => {
   const brasil = PATTERN_CATALOG.filter((p) => p.tags.includes("brasil"));
-  assert.ok(brasil.length >= 4, `família brasil com só ${brasil.length} peças`);
+  assert.ok(brasil.length >= 5, `família brasil com só ${brasil.length} peças`);
 });
 
 test("o piloto de exercícios tem as seis partituras tocáveis", () => {

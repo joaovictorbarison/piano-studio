@@ -1,22 +1,23 @@
 /**
  * Lead sheets do Módulo A da trilha Brasil de Raiz.
  *
- * Uma das cinco peças do Módulo A já está embutida: **Lua Branca**
- * (medida nota a nota contra a edição do Acervo Digital Chiquinha Gonzaga,
- * com conferência cruzada na edição Musica Brasilis CC BY-SA 4.0 —
- * referência somente, nada da harmonização de J. Octaviano entra no app).
- * **Ó Abre Alas** entra no mesmo lote da Fase 2, no lugar do Atraente
- * (sem PDF utilizável — o dono escolheu a marcha de 1899). **Ciranda**,
- * **Atirei** e **Hino** estão embutidos desde a Fase 1.
+ * As cinco peças do Módulo A estão embutidas: **Lua Branca** (medida nota a
+ * nota contra a edição do Acervo Digital Chiquinha Gonzaga, com
+ * conferência cruzada na edição Musica Brasilis CC BY-SA 4.0) e
+ * **Ó Abre Alas** (medida nota a nota contra a mesma edição do acervo).
+ * Nada da harmonização de J. Octaviano entra no app. **Ciranda**,
+ * **Atirei** e **Hino** estão embutidos desde a Fase 1. O **Atraente**
+ * ficou fora (sem PDF utilizável) — o dono escolheu o Ó Abre Alas como
+ * substituta.
  *
  * Regras respeitadas aqui:
  * - nenhuma letra embutida em nenhuma peça (spec da trilha);
  * - nenhuma harmonização de terceiro (Octaviano em Lua Branca nunca);
  * - cifras são próprias (arranjo nosso), símbolos curtos por passo;
  * - melodias conferidas contra a fonte (Hino: cifra melódica confrontada;
- *   Ciranda/Atirei: variantes correntes anotadas; Lua Branca: notas
- *   medidas nota a nota e semografia conferida por hastes e vigas nas
- *   duas edições).
+ *   Ciranda/Atirei: variantes correntes anotadas; Lua Branca e Ó Abre
+ *   Alas: notas medidas nota a nota e semografia conferida por hastes e
+ *   vigas nas duas edições).
  *
  * Fontes (acesso 18/11/2026):
  * - Lua Branca — Gonzaga (1847–1935), Forrobodó (1912). Referência:
@@ -26,6 +27,14 @@
  *   partitura do app); final Ré4 semibreve, o que confirma o Ré menor.
  *   Compasso 2/4 (o registro anterior dizia 3/4 por erro de leitura do
  *   compasso da fonte — corrigido na Fase 2).
+ * - Ó Abre Alas — Gonzaga (1847–1935), Marcha Carnavalesca (1899).
+ *   Referência: Acervo Digital Chiquinha Gonzaga — `o-abre-alas_canto-e-piano_cifra.pdf`
+ *   (2011), acesso 18/11/2026 (arquivo pessoal). Medida nota a nota
+ *   (vozes medidas em todas as pautas vocais; casas 1 e 2 e a repetição
+ *   ficam fora da partitura do app; o Fine fica na casa 2 = compasso
+ *   11 do passe único). Compasso 4/4 "C" comum — o registro anterior
+ *   dizia 2/2 "alla breve" por erro de leitura da fórmula de compasso —
+ *   corrigido na Fase 2.
  * - Ciranda Cirandinha — cantiga de roda tradicional, DP; arranjo próprio em
  *   Dó maior. A linha segue a forma intervalar 1-5-5-7-7-1′ adaptada a
  *   Dó maior (variante corrente da cantiga). A página do Wikisource só traz
@@ -419,9 +428,111 @@ const LUA_BRANCA = normalizePattern({
     "Modinha da burleta Forrobodó (1912), de Chiquinha Gonzaga (letra não embutida). Melodia medida nota a nota e conferida nas duas edições; cifra própria (i–iv–V7 em Ré menor); ritmo como impresso (anacruse sobre pausa). Forma de passe único — D.S. al Coda e voltas ficam fora da partitura.",
 });
 
+// ---------------------------------------------------------------------------
+// 5. Ó Abre Alas — Gonzaga †1935, Fá menor, 4/4, 108 bpm
+// ---------------------------------------------------------------------------
+
+// Marcha carnavalesca (1899). Melodia medida nota a nota contra a edição do
+// Acervo Digital Chiquinha Gonzaga (`o-abre-alas_canto-e-piano_cifra.pdf`,
+// 2011). Letra não embutida; cifra própria (progressão Fm–C7–B♭m/D♭ do
+// impresso, cifras não são protegidas e aqui seguem a marcha).
+// 4/4 ("C" comum) — o registro anterior dizia 2/2 "alla breve" por erro de
+// leitura da fórmula de compasso da fonte; corrigida em 18/11/2026.
+// Forma de passe único: as casas 1 e 2 do fim e a repetição ficam fora da
+// partitura do app (o Fine da impressão fica na barra 11, com a casa 2).
+// Melodia: Si bemol da armadura (4 bemóis) como impresso; Si bemol no
+// compasso 10; Mi natural (sensível de Fá) nos compassos 4, 6, 8 e 10 —
+// todos como impressos, incluindo os acidentes de precaução.
+// A anacruse "O abre" abre a peça, como na impressão (a voz entra sobre a
+// pausa no fim do compasso de entrada; o motor grafa as pausas sozinho).
+// Numeração dos comentários = a da impressão (compassos 3-11, depois da
+// introdução de 2 compassos do Allegro); a grade do padrão começa no 1.
+const OAA_EVENTOS = [
+  // Compasso 3 — pausa de semínima, pausa de colcheia, "O a-bre" em colcheias
+  { step: 10, dur: 2, midi: 69 },
+  { step: 12, dur: 2, midi: 69 },
+  { step: 14, dur: 2, midi: 67 },
+  // Compasso 4 — "a-las Eu que-ro pas-sar" (semicolcheia, colcheias e pausas)
+  { step: 16, dur: 1, midi: 67 },
+  { step: 17, dur: 2, midi: 65 },
+  { step: 22, dur: 2, midi: 69 },
+  { step: 24, dur: 2, midi: 69 },
+  { step: 26, dur: 2, midi: 67 },
+  { step: 28, dur: 2, midi: 65 },
+  { step: 30, dur: 2, midi: 64 },
+  // Compasso 5 — "sar O a-bre" (mínima, pausa de colcheia, 3 colcheias)
+  { step: 32, dur: 8, midi: 65 },
+  { step: 42, dur: 2, midi: 69 },
+  { step: 44, dur: 2, midi: 69 },
+  { step: 46, dur: 2, midi: 67 },
+  // Compasso 6 — "a-las Eu Que-ro pas-" (como o compasso 4)
+  { step: 48, dur: 1, midi: 67 },
+  { step: 49, dur: 2, midi: 65 },
+  { step: 54, dur: 2, midi: 69 },
+  { step: 56, dur: 2, midi: 69 },
+  { step: 58, dur: 2, midi: 67 },
+  { step: 60, dur: 2, midi: 65 },
+  { step: 62, dur: 2, midi: 64 },
+  // Compasso 7 — "sar Ro-sa de" (mínima, pausa de colcheia, 3 colcheias)
+  { step: 64, dur: 8, midi: 65 },
+  { step: 74, dur: 2, midi: 65 },
+  { step: 76, dur: 2, midi: 65 },
+  { step: 78, dur: 2, midi: 64 },
+  // Compasso 8 — "Ou-ro Não po-de ne-" (colcheias, pausa de semínima)
+  { step: 80, dur: 2, midi: 64 },
+  { step: 82, dur: 2, midi: 62 },
+  { step: 88, dur: 2, midi: 65 },
+  { step: 90, dur: 2, midi: 65 },
+  { step: 92, dur: 2, midi: 64 },
+  { step: 94, dur: 2, midi: 62 },
+  // Compasso 9 — "gar Ro-sa de" (mínima, pausa de colcheia, 3 colcheias)
+  { step: 96, dur: 8, midi: 60 },
+  { step: 106, dur: 2, midi: 60 },
+  { step: 108, dur: 2, midi: 65 },
+  { step: 110, dur: 2, midi: 69 },
+  // Compasso 10 — "Ou-ro Não po-de ne-gar" (semínima, colcheia, pausa, 4 colcheias)
+  { step: 112, dur: 4, midi: 72 },
+  { step: 116, dur: 2, midi: 72 },
+  { step: 120, dur: 2, midi: 70 },
+  { step: 122, dur: 2, midi: 70 },
+  { step: 124, dur: 2, midi: 67 },
+  { step: 126, dur: 2, midi: 64 },
+  // Compasso final — "gar." (o Fine da impressão é mínima + pausa; aqui a
+  // nota fecha a grade como semibreve — a pausa do fim fica implícita)
+  { step: 128, dur: 16, midi: 65 },
+];
+
+const O_ABRE_ALAS = normalizePattern({
+  id: "pat-brasil-o-abre-alas",
+  title: "Ó Abre Alas",
+  level: "iniciante",
+  tonic: "F",
+  mode: "minor",
+  timeSignature: "4/4",
+  bpm: 108,
+  stepsPerBeat: 4,
+  bars: 9,
+  swing: 0,
+  voices: [{ hand: "right", notes: OAA_EVENTOS }],
+  chords: [
+    { step: 0, dur: 16, symbol: "Fm" },
+    { step: 16, dur: 16, symbol: "C7" },
+    { step: 32, dur: 16, symbol: "Fm" },
+    { step: 48, dur: 16, symbol: "C7" },
+    { step: 64, dur: 16, symbol: "Fm" },
+    { step: 80, dur: 16, symbol: "Bbm/Db" },
+    { step: 96, dur: 16, symbol: "Fm" },
+    { step: 112, dur: 16, symbol: "C7" },
+    { step: 128, dur: 16, symbol: "Fm" },
+  ],
+  tags: ["brasil", "trilha-brasil-de-raiz", "marchinha", "carnaval", "chiquinha-gonzaga"],
+  description:
+    "Marcha carnavalesca (1899), de Chiquinha Gonzaga (letra não embutida). Melodia medida nota a nota; cifra própria (Fm–C7–B♭m/D♭, progressão do impresso); ritmo como impresso (anacruse sobre pausa). Forma de passe único — as casas 1 e 2 e a repetição ficam fora da partitura; o Fine fica no compasso final (impresso como compasso 11).",
+});
+
 /**
  * As peças embutidas do Módulo A da trilha Brasil de Raiz.
  *
  * @type {Pattern[]}
  */
-export const BRASIL_PATTERNS = [CIRANDA, ATIREI, HINO, LUA_BRANCA];
+export const BRASIL_PATTERNS = [CIRANDA, ATIREI, HINO, LUA_BRANCA, O_ABRE_ALAS];

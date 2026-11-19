@@ -308,6 +308,27 @@ export const PIECE_CATALOG = [
     patternId: "pat-brasil-lua-branca",
   },
   {
+    id: "o-abre-alas",
+    title: "Ó Abre Alas",
+    composer: "Chiquinha Gonzaga",
+    genre: "Brasil",
+    level: "iniciante",
+    key: "Fá menor",
+    bpm: 108,
+    timeSignature: "4/4",
+    source: "public-domain",
+    externalUrl: "https://musicabrasilis.org.br/pt-br/partituras/chiquinha-gonzaga-o-abre-alas/",
+    externalLabel: "Musica Brasilis — Ó Abre Alas (edição CC BY-SA 4.0)",
+    license:
+      "Domínio público — Brasil (vida+70) — Gonzaga †1935 — melodia medida nota a nota; letra não embutida",
+    notation: "",
+    description:
+      "Marcha carnavalesca (1899), de Chiquinha Gonzaga; a letra não entra no app. Melodia medida nota a nota; cifra própria (Fm–C7–B♭m/D♭); passe único — casas 1 e 2 e a repetição ficam fora da partitura.",
+    collection: "brasil-de-raiz",
+    trailOrder: 5,
+    patternId: "pat-brasil-o-abre-alas",
+  },
+  {
     id: "carinhoso",
     title: "Carinhoso",
     composer: "Pixinguinha / João de Barro",

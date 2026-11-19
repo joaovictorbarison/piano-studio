@@ -962,3 +962,51 @@ andamento ajustado.
 **Verificação:** Playwright vermelho antes do fix (reproduziu o snap-back),
 verde depois (Hanon 60 ao abrir → ajuste para 80 fica; toggle conserva).
 395/395 testes; lint sem novidades; build ok.
+
+---
+
+## Sessão — Brasil de Raiz, Fase 2: Módulo A completo (18/11/2026)
+
+**O dono pediu:** fechar o Módulo A da trilha Brasil de Raiz — o
+**Lua Branca** de Chiquinha Gonzaga e o **Ó Abre Alas** no lugar do
+Atraente ("não encontrei um bom PDF"; a escolha do substituto foi do
+dono, 18/11/2026). Brejeiro e Odeon ficam para a Fase 2 das "âncoras
+a duas mãos" (pipeline MuseScore→MusicXML→Pattern, separado).
+
+**O que foi entregue:**
+
+- **Lua Branca** (`pat-brasil-lua-branca`, `trailOrder` 4, Ré menor,
+  2/4, 76 bpm). Melodia medida nota a nota e conferida nas duas edições
+  (Acervo Digital Chiquinha Gonzaga; Musica Brasilis, só referência).
+  A doc anterior dizia **3/4** — erro de leitura do compasso da fonte;
+  corrigido para **2/4** após checar a fórmula de compasso com zoom
+  máximo. **D.S. al Coda e as voltas ficam fora** da partitura do app
+  (passe único, como no Hino); final Ré4 semibreve (o que confirma o
+  Ré menor). Cifra própria (i–iv–V7, o loop de toda modinha); nada da
+  harmonização de Octaviano (protegida até 2033); letra nunca.
+- **Ó Abre Alas** (`pat-brasil-o-abre-alas`, `trailOrder` 5, Fá menor,
+  4/4, 108 bpm). Melodia medida nota a nota (todas as três páginas
+  com pauta vocal, nota a nota contra a edição do acervo). A doc
+  anterior dizia **2/2 "alla breve"** — erro de leitura: o "C" da
+  impressão é comum (4/4); corrigido após zoom 50× na fórmula. Casas
+  1 e 2 e a repetição fora; o Fine da casa 2 fica no compasso final do
+  passe único. Cifra própria (Fm–C7–B♭m/D♭, progressão do impresso).
+- **Nenhum acento em "ouvir e copiar":** as melodias foram transcritas
+  **medindo** cada glyph (posição, haste, viga, ponto, acidente) com
+  coordenadas do próprio PDF — não de ouvido, não de MIDI. O único
+  arquivo MIDI que apareceu (orquestra inteira, em Lá menor, 70 bpm)
+  foi descartado por decisão do dono porque não bate com a fonte.
+- **As duas peças tocam no app** (catálogo → Brasil de Raiz → "Ver
+  partitura"): pentagrama, notas caindo, grade e Ouvir, com a cifra
+  própria acima do compasso.
+
+**Verificação:** 395/395 testes; lint limpo (só avisos pré-existentes);
+build ok; Playwright desktop e mobile: a peça abre, sem erros de
+console, e o pentagrama renderiza com pausas gravadas pelo próprio
+motor (ancruse sobre pausa).
+
+**Decisões registradas:** Atraente sai do escopo (sem PDF utilizável,
+decisão do dono); Brejeiro/Odeon só com o pipeline MusicXML→Pattern;
+Hino sem revisão de ritmo nesta fase; Lua Branca e Ó Abre Alas são
+4/4 e 2/4 respectivamente — os ajustes na doc de verificação foram
+commitados junto.

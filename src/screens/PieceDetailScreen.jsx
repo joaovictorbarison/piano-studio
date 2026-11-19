@@ -9,12 +9,11 @@
  * o conteúdo do anexo.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   ArrowLeft,
   Download,
   ExternalLink,
-  Eye,
   FileText,
   Music,
   Play,
@@ -30,11 +29,15 @@ import {
   PIECE_STAGES,
 } from "../domain.js";
 import {
+  attachmentTypeLabel,
   deleteAttachment,
+  formatAttachmentSize,
   isAttachmentStorageAvailable,
+  isMidiAttachmentName,
   loadAttachment,
   saveAttachment,
 } from "../lib/attachments.js";
+import { ScoreViewer } from "../components/ScoreViewer.jsx";
 import { parseSmf } from "../lib/midiFile.js";
 import { midiToPattern } from "../lib/midiToPattern.js";
 import { formatSeconds, getPieceSeconds } from "../lib/stats.js";
@@ -57,33 +60,6 @@ const SOURCE_TONES = {
   "user-file": "amber",
 };
 
-/** Mostra o tamanho do arquivo de um jeito fácil de ler. */
-function formatFileSize(bytes) {
-  const size = Number(bytes);
-
-  if (!Number.isFinite(size) || size <= 0) return "";
-
-  if (size >= 1024 * 1024) {
-    return `${(size / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
-  }
-
-  return `${Math.max(1, Math.round(size / 1024))} KB`;
-}
-
-function attachmentTypeLabel(type, name = "") {
-  const ext = String(name).toLowerCase();
-
-  if (ext.endsWith(".mid") || ext.endsWith(".midi")) return "MIDI";
-
-  return String(type).startsWith("image/") ? "Imagem" : "PDF";
-}
-
-function isMidiName(name = "") {
-  const ext = String(name).toLowerCase();
-
-  return ext.endsWith(".mid") || ext.endsWith(".midi");
-}
-
 export function PieceDetailScreen({
   piece,
   sessions = [],
@@ -100,40 +76,14 @@ export function PieceDetailScreen({
   const practiceSeconds = getPieceSeconds(sessions, piece.id);
 
   const fileInputRef = useRef(null);
-  const attachmentUrlRef = useRef("");
-  const [attachmentUrl, setAttachmentUrl] = useState("");
   const [attachmentBusy, setAttachmentBusy] = useState(false);
   const [openingAttachment, setOpeningAttachment] = useState(false);
   const [attachmentError, setAttachmentError] = useState("");
 
   const storageAvailable = isAttachmentStorageAvailable();
-  const isMidiAttachment = piece.attachment && isMidiName(piece.attachment.name);
+  const isMidiAttachment = piece.attachment && isMidiAttachmentName(piece.attachment.name);
 
   const dirty = stage !== piece.stage || notes !== piece.notes;
-
-  /**
-   * Libera a URL temporária do arquivo.
-   *
-   * `URL.createObjectURL` mantém o arquivo na memória até ser revogado. Sem
-   * isso, abrir vários anexos seguraria todos eles na memória da página.
-   */
-  const clearAttachmentUrl = () => {
-    if (attachmentUrlRef.current) {
-      URL.revokeObjectURL(attachmentUrlRef.current);
-      attachmentUrlRef.current = "";
-    }
-    setAttachmentUrl("");
-  };
-
-  useEffect(() => {
-    // Ao sair da tela, descarta a URL temporária que ainda estiver aberta.
-    return () => {
-      if (attachmentUrlRef.current) {
-        URL.revokeObjectURL(attachmentUrlRef.current);
-        attachmentUrlRef.current = "";
-      }
-    };
-  }, []);
 
   const handleSave = () => {
     onUpdate(piece.id, { stage, notes });
@@ -150,7 +100,6 @@ export function PieceDetailScreen({
 
     setAttachmentError("");
     setAttachmentBusy(true);
-    clearAttachmentUrl();
 
     // Ao trocar o arquivo, reaproveitamos o id: o registro antigo é
     // sobrescrito em vez de deixar um arquivo órfão no IndexedDB.
@@ -166,27 +115,6 @@ export function PieceDetailScreen({
     }
 
     onUpdate(piece.id, { attachment: result.attachment });
-  };
-
-  const handleOpenAttachment = async () => {
-    if (!piece.attachment) return;
-
-    setAttachmentError("");
-    setOpeningAttachment(true);
-    clearAttachmentUrl();
-
-    const result = await loadAttachment(piece.attachment.id);
-
-    setOpeningAttachment(false);
-
-    if (!result.ok) {
-      setAttachmentError(result.error);
-      return;
-    }
-
-    const url = URL.createObjectURL(result.blob);
-    attachmentUrlRef.current = url;
-    setAttachmentUrl(url);
   };
 
   /**
@@ -269,7 +197,6 @@ export function PieceDetailScreen({
 
     setAttachmentError("");
     setAttachmentBusy(true);
-    clearAttachmentUrl();
 
     const result = storageAvailable
       ? await deleteAttachment(piece.attachment.id)
@@ -479,9 +406,9 @@ export function PieceDetailScreen({
                 {piece.attachment.name}
               </p>
               <p className="mt-0.5 text-xs text-slate-500">
-                {attachmentTypeLabel(piece.attachment.type, piece.attachment.name)}
-                {formatFileSize(piece.attachment.size)
-                  ? ` · ${formatFileSize(piece.attachment.size)}`
+                {attachmentTypeLabel(piece.attachment)}
+                {formatAttachmentSize(piece.attachment.size)
+                  ? ` · ${formatAttachmentSize(piece.attachment.size)}`
                   : ""}
               </p>
             </div>
@@ -495,20 +422,7 @@ export function PieceDetailScreen({
                   <Play className="h-4 w-4" />
                   {openingAttachment ? "Abrindo…" : "Tocar esta partitura"}
                 </Button>
-              ) : (
-                <Button
-                  variant="secondary"
-                  onClick={handleOpenAttachment}
-                  disabled={attachmentBusy || openingAttachment}
-                >
-                  <Eye className="h-4 w-4" />
-                  {openingAttachment
-                    ? "Abrindo…"
-                    : attachmentUrl
-                      ? "Recarregar"
-                      : "Ver arquivo"}
-                </Button>
-              )}
+              ) : null}
               <Button
                 variant="secondary"
                 onClick={handleDownloadAttachment}
@@ -535,34 +449,11 @@ export function PieceDetailScreen({
               </Button>
             </div>
 
-            {attachmentUrl && !isMidiAttachment ? (
+            {isMidiAttachment ? null : (
               <div className="mt-3">
-                {String(piece.attachment.type).startsWith("image/") ? (
-                  <img
-                    src={attachmentUrl}
-                    alt={`Partitura anexada: ${piece.attachment.name}`}
-                    className="max-h-[70vh] w-full rounded-xl border border-slate-800 bg-slate-950 object-contain"
-                  />
-                ) : (
-                  <>
-                    <iframe
-                      src={attachmentUrl}
-                      title={`Partitura anexada: ${piece.attachment.name}`}
-                      className="h-[70vh] w-full rounded-xl border border-slate-800 bg-white"
-                    />
-                    <a
-                      href={attachmentUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="mt-2 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-sky-300 hover:text-sky-200"
-                    >
-                      <ExternalLink className="h-4 w-4" />
-                      Abrir em nova aba
-                    </a>
-                  </>
-                )}
+                <ScoreViewer attachment={piece.attachment} title={piece.title} />
               </div>
-            ) : null}
+            )}
           </>
         ) : (
           <Button

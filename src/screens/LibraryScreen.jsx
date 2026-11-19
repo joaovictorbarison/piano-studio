@@ -36,6 +36,13 @@ const LIBRARY_ITEMS = [
     phase: "Fase 2",
   },
   {
+    id: "minhas-partituras",
+    title: "Minhas partituras",
+    description: "Todas as partituras e fotos anexadas às suas peças, num só lugar.",
+    icon: FileText,
+    phase: "Fase 2",
+  },
+  {
     id: "levadas",
     title: "Levadas",
     description: "Padrões rítmicos de pop, blues, bossa e jazz para praticar.",

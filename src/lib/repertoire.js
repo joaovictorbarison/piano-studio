@@ -46,6 +46,19 @@ export function getPieceById(pieces, id) {
 }
 
 /**
+ * As peças do repertório que têm um arquivo anexado (PDF, imagem ou MIDI).
+ *
+ * A ordem segue o repertório — nada de ordenar ou filtrar por conta própria.
+ *
+ * @param {import("../domain.js").Piece[]} pieces
+ * @returns {import("../domain.js").Piece[]}
+ */
+export function piecesWithAttachments(pieces) {
+  const list = Array.isArray(pieces) ? pieces : [];
+  return list.filter((piece) => Boolean(piece?.attachment?.id));
+}
+
+/**
  * Devolve o título da peça.
  *
  * Quando a peça foi excluída, usa o nome que ficou gravado no item da rotina

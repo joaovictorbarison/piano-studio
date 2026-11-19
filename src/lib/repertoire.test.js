@@ -6,6 +6,7 @@ import {
   filterRepertoire,
   getPieceById,
   getPieceTitle,
+  piecesWithAttachments,
 } from "./repertoire.js";
 
 function samplePieces() {
@@ -63,4 +64,27 @@ test("getPieceTitle usa o nome gravado quando a peça foi excluída", () => {
     "Ode à Alegria",
   );
   assert.equal(getPieceTitle(pieces, "pec_x"), "Peça removida");
+});
+
+test("piecesWithAttachments devolve só peças com arquivo anexado", () => {
+  const pieces = [
+    createPiece({
+      id: "pec_1",
+      title: "Com PDF",
+      attachment: { id: "att_1", name: "a.pdf", type: "application/pdf", size: 100 },
+    }),
+    createPiece({ id: "pec_2", title: "Sem anexo" }),
+    createPiece({
+      id: "pec_3",
+      title: "Com imagem",
+      attachment: { id: "att_2", name: "foto.jpg", type: "image/jpeg", size: 200 },
+    }),
+  ];
+
+  assert.deepEqual(
+    piecesWithAttachments(pieces).map((piece) => piece.id),
+    ["pec_1", "pec_3"],
+  );
+  assert.deepEqual(piecesWithAttachments(null), []);
+  assert.deepEqual(piecesWithAttachments(undefined), []);
 });

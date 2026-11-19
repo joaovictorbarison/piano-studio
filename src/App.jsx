@@ -76,6 +76,7 @@ import { HomeScreen } from "./screens/HomeScreen.jsx";
 import { LevadasScreen } from "./screens/LevadasScreen.jsx";
 import { LevadaPracticeScreen } from "./screens/LevadaPracticeScreen.jsx";
 import { LibraryScreen } from "./screens/LibraryScreen.jsx";
+import { ScoresLibraryScreen } from "./screens/ScoresLibraryScreen.jsx";
 import { MoreScreen } from "./screens/MoreScreen.jsx";
 import { OnboardingScreen } from "./screens/OnboardingScreen.jsx";
 import { PartituraScreen } from "./screens/PartituraScreen.jsx";
@@ -113,6 +114,7 @@ const SCREEN_TO_TAB = {
   biblioteca: "biblioteca",
   catalogo: "biblioteca",
   repertorio: "biblioteca",
+  "minhas-partituras": "biblioteca",
   peca: "biblioteca",
   levadas: "biblioteca",
   levada: "biblioteca",
@@ -1280,6 +1282,16 @@ export default function App() {
             onOpenPiece={openPiece}
             onOpenCatalog={openCatalog}
             onCreatePiece={createOwnPiece}
+            onBack={back}
+          />
+        );
+
+      case "minhas-partituras":
+        return (
+          <ScoresLibraryScreen
+            pieces={state.pieces}
+            onOpenPiece={openPiece}
+            onOpenRepertoire={() => pushTo("repertorio")}
             onBack={back}
           />
         );

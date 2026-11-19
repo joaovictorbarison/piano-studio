@@ -27,6 +27,8 @@ import {
 } from "../components/ui.jsx";
 import { Metronome } from "../components/Metronome.jsx";
 import { ExerciseScore } from "../components/ExerciseScore.jsx";
+import { ScoreViewer } from "../components/ScoreViewer.jsx";
+import { isReadableAttachment } from "../lib/attachments.js";
 import { patternIdForItem } from "../lib/patternLookup.js";
 import { exerciseBpmKey } from "../lib/exerciseBpm.js";
 import { clampBpm } from "../lib/metronome.js";
@@ -66,6 +68,15 @@ export function SessionScreen({
   const currentItem = items[itemIndex] ?? null;
   const currentPatternId = currentItem ? patternIdForItem(currentItem, pieces) : null;
   const partituraVisivel = Boolean(currentPatternId);
+  // A peça do repertório vinculada a este item, com o anexo legível (PDF
+  // ou foto), para mostrar a partitura direto aqui — sem sair da sessão.
+  const currentPiece = useMemo(() => {
+    const id = currentItem?.pieceIds?.[0];
+    return id ? (pieces.find((piece) => piece.id === id) ?? null) : null;
+  }, [currentItem, pieces]);
+  const currentPieceAttachment = isReadableAttachment(currentPiece?.attachment)
+    ? currentPiece.attachment
+    : null;
 
   const currentExBpmKey = currentItem ? exerciseBpmKey(currentItem) : null;
   const rememberedBpm = currentExBpmKey
@@ -356,6 +367,19 @@ export function SessionScreen({
                 Partitura do exercício
               </h2>
               <ExerciseScore patternId={currentPatternId} fluid />
+            </div>
+          ) : null}
+
+          {currentPieceAttachment ? (
+            <div className="mt-4">
+              <h2 className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                Partitura da peça
+              </h2>
+              <ScoreViewer
+                attachment={currentPieceAttachment}
+                title={currentPiece?.title}
+                heightClassName="h-[52vh]"
+              />
             </div>
           ) : null}
         </div>

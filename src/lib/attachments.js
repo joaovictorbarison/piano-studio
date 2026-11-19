@@ -23,6 +23,64 @@ export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
 export { isMediaStorageAvailable as isAttachmentStorageAvailable } from "./mediaDb.js";
 
 /**
+ * Um nome de arquivo de MIDI? (mesma régua do validador)
+ *
+ * @param {string} [name]
+ * @returns {boolean}
+ */
+export function isMidiAttachmentName(name = "") {
+  const ext = String(name).toLowerCase();
+  return ext.endsWith(".mid") || ext.endsWith(".midi");
+}
+
+/**
+ * Um anexo de partitura (PDF ou imagem)? MIDI fica de fora — é arquivo de
+ * "tocar", não de leitura.
+ *
+ * @param {{ name?: string, type?: string }|null|undefined} attachment
+ * @returns {boolean}
+ */
+export function isReadableAttachment(attachment) {
+  if (!attachment) return false;
+  if (isMidiAttachmentName(attachment.name)) return false;
+
+  const type = String(attachment.type ?? "").toLowerCase();
+  return type === "application/pdf" || type.startsWith("image/");
+}
+
+/**
+ * Tamanho de arquivo de um jeito fácil de ler ("2,3 MB", "512 KB").
+ *
+ * @param {number} bytes
+ * @returns {string}
+ */
+export function formatAttachmentSize(bytes) {
+  const size = Number(bytes);
+
+  if (!Number.isFinite(size) || size <= 0) return "";
+
+  if (size >= 1024 * 1024) {
+    return `${(size / (1024 * 1024)).toFixed(1).replace(".", ",")} MB`;
+  }
+
+  return `${Math.max(1, Math.round(size / 1024))} KB`;
+}
+
+/**
+ * Rótulo curto do tipo de anexo ("MIDI", "Imagem", "PDF").
+ *
+ * @param {{ name?: string, type?: string }|null|undefined} attachment
+ * @returns {string}
+ */
+export function attachmentTypeLabel(attachment) {
+  const name = String(attachment?.name ?? "").toLowerCase();
+
+  if (isMidiAttachmentName(name)) return "MIDI";
+
+  return String(attachment?.type ?? "").startsWith("image/") ? "Imagem" : "PDF";
+}
+
+/**
  * Confere o tipo e o tamanho antes de guardar.
  *
  * @param {{ name?: string, type?: string, size?: number }|null|undefined} file

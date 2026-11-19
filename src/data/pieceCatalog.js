@@ -287,6 +287,27 @@ export const PIECE_CATALOG = [
     patternId: "pat-brasil-hino-nacional",
   },
   {
+    id: "lua-branca",
+    title: "Lua Branca",
+    composer: "Chiquinha Gonzaga",
+    genre: "Brasil",
+    level: "iniciante",
+    key: "Ré menor",
+    bpm: 76,
+    timeSignature: "2/4",
+    source: "public-domain",
+    externalUrl: "https://musicabrasilis.org.br/pt-br/partituras/chiquinha-gonzaga-lua-branca/",
+    externalLabel: "Musica Brasilis — Lua Branca (edição CC BY-SA 4.0)",
+    license:
+      "Domínio público — Brasil (vida+70) — Gonzaga †1935 — melodia medida nota a nota; letra não embutida; harmonização de J. Octaviano não utilizada",
+    notation: "",
+    description:
+      "Modinha da burleta Forrobodó (1912), de Chiquinha Gonzaga; a letra não entra no app. Melodia medida nota a nota e conferida nas duas edições; cifra própria; forma de passe único.",
+    collection: "brasil-de-raiz",
+    trailOrder: 4,
+    patternId: "pat-brasil-lua-branca",
+  },
+  {
     id: "carinhoso",
     title: "Carinhoso",
     composer: "Pixinguinha / João de Barro",

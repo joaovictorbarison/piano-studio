@@ -1,23 +1,31 @@
 /**
  * Lead sheets do Módulo A da trilha Brasil de Raiz.
  *
- * Três das cinco peças listadas na Fase 0 (`docs/trilha-brasil-de-raiz-verificacao.md`):
- * **Lua Branca** e **Atraente** ficaram bloqueadas na captura — a edição-fonte
- * de Lua Branca (Vitale 1940, scan Casa do Choro) é uma imagem sem texto
- * extraível e o scan de Atraente (Viúva Canongia 1877) não pôde ser baixado
- * (IMSLP devolveu captcha; a Biblioteca Nacional não respondeu). Nenhuma das
- * duas foi transcrita "de ouvido": partitura errada é pior que partitura
- * ausente. Ver `task-3-report.md` para o detalhe.
+ * Uma das cinco peças do Módulo A já está embutida: **Lua Branca**
+ * (medida nota a nota contra a edição do Acervo Digital Chiquinha Gonzaga,
+ * com conferência cruzada na edição Musica Brasilis CC BY-SA 4.0 —
+ * referência somente, nada da harmonização de J. Octaviano entra no app).
+ * **Ó Abre Alas** entra no mesmo lote da Fase 2, no lugar do Atraente
+ * (sem PDF utilizável — o dono escolheu a marcha de 1899). **Ciranda**,
+ * **Atirei** e **Hino** estão embutidos desde a Fase 1.
  *
  * Regras respeitadas aqui:
  * - nenhuma letra embutida em nenhuma peça (spec da trilha);
  * - nenhuma harmonização de terceiro (Octaviano em Lua Branca nunca);
  * - cifras são próprias (arranjo nosso), símbolos curtos por passo;
- * - melodias conferidas contra a fonte quando ela existia (Hino: cifra
- *   melódica confrontada; Ciranda/Atirei: variantes correntes anotadas
- *   por nós; MIDIs mapeados por ferramenta, nunca de mão),
+ * - melodias conferidas contra a fonte (Hino: cifra melódica confrontada;
+ *   Ciranda/Atirei: variantes correntes anotadas; Lua Branca: notas
+ *   medidas nota a nota e semografia conferida por hastes e vigas nas
+ *   duas edições).
  *
- * Fontes (acesso 15/11/2026):
+ * Fontes (acesso 18/11/2026):
+ * - Lua Branca — Gonzaga (1847–1935), Forrobodó (1912). Referência:
+ *   Acervo Digital Chiquinha Gonzaga — `lua-branca_canto-e-piano.pdf` e
+ *   `lua-branca_mb.pdf` (Musica Brasilis, typeset). Medida nota a nota;
+ *   forma de passe único (o D.S. al Coda e as voltas ficam fora da
+ *   partitura do app); final Ré4 semibreve, o que confirma o Ré menor.
+ *   Compasso 2/4 (o registro anterior dizia 3/4 por erro de leitura do
+ *   compasso da fonte — corrigido na Fase 2).
  * - Ciranda Cirandinha — cantiga de roda tradicional, DP; arranjo próprio em
  *   Dó maior. A linha segue a forma intervalar 1-5-5-7-7-1′ adaptada a
  *   Dó maior (variante corrente da cantiga). A página do Wikisource só traz
@@ -232,12 +240,188 @@ const HINO = normalizePattern({
     "Fanfarra e primeira estrofe até a frase final, sem a letra (F. M. da Silva, †1865). Arranjo próprio em Fá maior, com cifra própria; ritmo simplificado para semínimas; sem gravações de terceiros no app.",
 });
 
+// ---------------------------------------------------------------------------
+// 4. Lua Branca — Gonzaga †1935, Ré menor, 2/4, 76 bpm
+// ---------------------------------------------------------------------------
+
+// Modinha da burleta Forrobodó (1912). Melodia medida nota a nota contra a
+// edição do Acervo Digital Chiquinha Gonzaga (`lua-branca_canto-e-piano.pdf`)
+// e conferida na edição typeset MB/Musica Brasilis (`lua-branca_mb.pdf`).
+// Letra não embutida; harmonização de J. Octaviano nunca embutida (protegida
+// no Brasil até 2033); cifra própria, loop de tônica/subdominante/dominante
+// em Ré menor (i–iv–V7, característico da modinha).
+// Forma de passe único: o D.S. al Coda, as voltas e o Fine ficam fora da
+// partitura do app. Lento ~76 bpm. Compasso 2/4 — o registro anterior dizia
+// 3/4 por erro de leitura do compasso da fonte; corrigido na Fase 2.
+// A melodia começa na anacruse (semínimas e semicolcheias sobre pausa no
+// vocal); os espaços vazios viram pausas gravadas pelo próprio motor.
+// Registro geral: Dó4–Mi5, exatamente como impresso (Mi bemol no compasso
+// 15 = retorno da dominante de maior cor; Fá sustenido no mesmo compasso =
+// a sensível da dominante).
+const LUA_BRANCA_EVENTOS = [
+  // Anacruse (compasso impresso nº 4): pausa de semínima e pausa de
+  // semicolcheia; as três semicolcheias da entrada em Lá4.
+  { step: 5, dur: 1, midi: 69 },
+  { step: 6, dur: 1, midi: 69 },
+  { step: 7, dur: 1, midi: 69 },
+  // Compasso 5 — 8 semicolcheias
+  { step: 8, dur: 1, midi: 69 },
+  { step: 9, dur: 1, midi: 64 },
+  { step: 10, dur: 1, midi: 65 },
+  { step: 11, dur: 1, midi: 67 },
+  { step: 12, dur: 1, midi: 69 },
+  { step: 13, dur: 1, midi: 64 },
+  { step: 14, dur: 1, midi: 65 },
+  { step: 15, dur: 1, midi: 67 },
+  // Compasso 6 — colcheia, colcheia, pausa de semicolcheia, 3 semicolcheias
+  { step: 16, dur: 2, midi: 71 },
+  { step: 18, dur: 2, midi: 69 },
+  { step: 21, dur: 1, midi: 69 },
+  { step: 22, dur: 1, midi: 69 },
+  { step: 23, dur: 1, midi: 69 },
+  // Compasso 7 — 8 semicolcheias
+  { step: 24, dur: 1, midi: 74 },
+  { step: 25, dur: 1, midi: 69 },
+  { step: 26, dur: 1, midi: 71 },
+  { step: 27, dur: 1, midi: 72 },
+  { step: 28, dur: 1, midi: 74 },
+  { step: 29, dur: 1, midi: 69 },
+  { step: 30, dur: 1, midi: 71 },
+  { step: 31, dur: 1, midi: 72 },
+  // Compasso 8 — colcheia, colcheia, pausa de colcheia, 2 semicolcheias
+  { step: 32, dur: 2, midi: 74 },
+  { step: 34, dur: 2, midi: 74 },
+  { step: 38, dur: 1, midi: 74 },
+  { step: 39, dur: 1, midi: 74 },
+  // Compasso 9 — 4 semicolcheias e 2 colcheias (Dó# como impresso)
+  { step: 40, dur: 1, midi: 76 },
+  { step: 41, dur: 1, midi: 74 },
+  { step: 42, dur: 1, midi: 73 },
+  { step: 43, dur: 1, midi: 74 },
+  { step: 44, dur: 2, midi: 76 },
+  { step: 46, dur: 2, midi: 74 },
+  // Compasso 10 — colcheia, colcheia, 4 semicolcheias
+  { step: 48, dur: 2, midi: 69 },
+  { step: 50, dur: 2, midi: 69 },
+  { step: 52, dur: 1, midi: 69 },
+  { step: 53, dur: 1, midi: 69 },
+  { step: 54, dur: 1, midi: 76 },
+  { step: 55, dur: 1, midi: 74 },
+  // Compasso 11 — 8 semicolcheias (Dó# como impresso)
+  { step: 56, dur: 1, midi: 73 },
+  { step: 57, dur: 1, midi: 69 },
+  { step: 58, dur: 1, midi: 69 },
+  { step: 59, dur: 1, midi: 71 },
+  { step: 60, dur: 1, midi: 69 },
+  { step: 61, dur: 1, midi: 67 },
+  { step: 62, dur: 1, midi: 65 },
+  { step: 63, dur: 1, midi: 64 },
+  // Compasso 12 — colcheia, colcheia, pausa de semicolcheia, 3 semicolcheias
+  { step: 64, dur: 2, midi: 62 },
+  { step: 66, dur: 2, midi: 62 },
+  { step: 69, dur: 1, midi: 72 },
+  { step: 70, dur: 1, midi: 72 },
+  { step: 71, dur: 1, midi: 72 },
+  // Compasso 13 — 8 semicolcheias (Si natural e Si bemol como impressos)
+  { step: 72, dur: 1, midi: 74 },
+  { step: 73, dur: 1, midi: 72 },
+  { step: 74, dur: 1, midi: 72 },
+  { step: 75, dur: 1, midi: 72 },
+  { step: 76, dur: 1, midi: 74 },
+  { step: 77, dur: 1, midi: 72 },
+  { step: 78, dur: 1, midi: 71 },
+  { step: 79, dur: 1, midi: 70 },
+  // Compasso 14 — colcheia, colcheia, pausa de semicolcheia, 3 semicolcheias
+  { step: 80, dur: 2, midi: 71 },
+  { step: 82, dur: 2, midi: 69 },
+  { step: 85, dur: 1, midi: 74 },
+  { step: 86, dur: 1, midi: 74 },
+  { step: 87, dur: 1, midi: 74 },
+  // Compasso 15 — 8 semicolcheias (Mi bemol e Fá sustenido como impressos)
+  { step: 88, dur: 1, midi: 75 },
+  { step: 89, dur: 1, midi: 74 },
+  { step: 90, dur: 1, midi: 72 },
+  { step: 91, dur: 1, midi: 69 },
+  { step: 92, dur: 1, midi: 66 },
+  { step: 93, dur: 1, midi: 72 },
+  { step: 94, dur: 1, midi: 71 },
+  { step: 95, dur: 1, midi: 69 },
+  // Compasso 16 — colcheia, colcheia, pausa de semicolcheia, 3 semicolcheias
+  { step: 96, dur: 2, midi: 62 },
+  { step: 98, dur: 2, midi: 67 },
+  { step: 101, dur: 1, midi: 74 },
+  { step: 102, dur: 1, midi: 74 },
+  { step: 103, dur: 1, midi: 74 },
+  // Compasso 17 — 4 semicolcheias e 2 colcheias (Dó# como impresso)
+  { step: 104, dur: 1, midi: 76 },
+  { step: 105, dur: 1, midi: 74 },
+  { step: 106, dur: 1, midi: 73 },
+  { step: 107, dur: 1, midi: 74 },
+  { step: 108, dur: 2, midi: 76 },
+  { step: 110, dur: 2, midi: 74 },
+  // Compasso 18 — semínima e 3 semicolcheias
+  { step: 112, dur: 4, midi: 69 },
+  { step: 117, dur: 1, midi: 69 },
+  { step: 118, dur: 1, midi: 76 },
+  { step: 119, dur: 1, midi: 74 },
+  // Compasso 19 — 8 semicolcheias (Dó# como impresso)
+  { step: 120, dur: 1, midi: 73 },
+  { step: 121, dur: 1, midi: 69 },
+  { step: 122, dur: 1, midi: 69 },
+  { step: 123, dur: 1, midi: 71 },
+  { step: 124, dur: 1, midi: 69 },
+  { step: 125, dur: 1, midi: 67 },
+  { step: 126, dur: 1, midi: 65 },
+  { step: 127, dur: 1, midi: 64 },
+  // Compasso 20 — semínima, pausa de semicolcheia, 3 semicolcheias
+  { step: 128, dur: 4, midi: 62 },
+  { step: 133, dur: 1, midi: 69 },
+  { step: 134, dur: 1, midi: 69 },
+  { step: 135, dur: 1, midi: 69 },
+  // Compasso 21 — Ré4 por todo o compasso (Fine da impressão)
+  { step: 136, dur: 8, midi: 62 },
+];
+
+const LUA_BRANCA = normalizePattern({
+  id: "pat-brasil-lua-branca",
+  title: "Lua Branca",
+  level: "iniciante",
+  tonic: "D",
+  mode: "minor",
+  timeSignature: "2/4",
+  bpm: 76,
+  stepsPerBeat: 4,
+  bars: 18,
+  swing: 0,
+  voices: [{ hand: "right", notes: LUA_BRANCA_EVENTOS }],
+  chords: [
+    { step: 0, dur: 8, symbol: "Dm" },
+    { step: 8, dur: 8, symbol: "Dm" },
+    { step: 16, dur: 8, symbol: "A7" },
+    { step: 24, dur: 8, symbol: "Dm" },
+    { step: 32, dur: 8, symbol: "Dm" },
+    { step: 40, dur: 8, symbol: "A7" },
+    { step: 48, dur: 8, symbol: "Dm" },
+    { step: 56, dur: 8, symbol: "A7" },
+    { step: 64, dur: 8, symbol: "Dm" },
+    { step: 72, dur: 8, symbol: "Gm" },
+    { step: 80, dur: 8, symbol: "A7" },
+    { step: 88, dur: 8, symbol: "Dm" },
+    { step: 96, dur: 8, symbol: "Gm" },
+    { step: 104, dur: 8, symbol: "A7" },
+    { step: 112, dur: 8, symbol: "Dm" },
+    { step: 120, dur: 8, symbol: "A7" },
+    { step: 128, dur: 8, symbol: "Dm" },
+    { step: 136, dur: 8, symbol: "Dm" },
+  ],
+  tags: ["brasil", "trilha-brasil-de-raiz", "modinha", "chiquinha-gonzaga"],
+  description:
+    "Modinha da burleta Forrobodó (1912), de Chiquinha Gonzaga (letra não embutida). Melodia medida nota a nota e conferida nas duas edições; cifra própria (i–iv–V7 em Ré menor); ritmo como impresso (anacruse sobre pausa). Forma de passe único — D.S. al Coda e voltas ficam fora da partitura.",
+});
+
 /**
  * As peças embutidas do Módulo A da trilha Brasil de Raiz.
  *
- * Lua Branca e Atraente ficaram fora por bloqueio de captura (binário sem
- * leitura nesta sessão); ver `task-3-report.md`.
- *
  * @type {Pattern[]}
  */
-export const BRASIL_PATTERNS = [CIRANDA, ATIREI, HINO];
+export const BRASIL_PATTERNS = [CIRANDA, ATIREI, HINO, LUA_BRANCA];

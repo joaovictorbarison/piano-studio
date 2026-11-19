@@ -64,14 +64,10 @@ test("o piloto tem uma levada e uma escala", () => {
   assert.ok(PATTERN_CATALOG.some((p) => p.id.startsWith("lev-")));
 });
 
-// Só 3 das 5 peças do Módulo A entraram: Lua Branca e Atraente ficaram
-// bloqueadas na captura (edição-fonte em imagem/pdf não legível nesta
-// sessão e downloads falharam); ver a decisão registrada no
-// docs/trilha-brasil-de-raiz-verificacao.md (Estado final da Fase 1).
-// Quando entrarem, subir a asserção para >= 5.
-test("a família brasil existe e tem ao menos 3 padrões", () => {
+// Fase 2 do Módulo A (Lua Branca) em diante a asserção sobe para 4.
+test("a família brasil existe e tem ao menos 4 padrões", () => {
   const brasil = PATTERN_CATALOG.filter((p) => p.tags.includes("brasil"));
-  assert.ok(brasil.length >= 3, `família brasil com só ${brasil.length} peças`);
+  assert.ok(brasil.length >= 4, `família brasil com só ${brasil.length} peças`);
 });
 
 test("o piloto de exercícios tem as seis partituras tocáveis", () => {

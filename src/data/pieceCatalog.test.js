@@ -62,9 +62,9 @@ function withTrailFixtures(run) {
   }
 }
 
-test("catálogo inicial tem 16 peças com ids únicos", () => {
-  assert.equal(PIECE_CATALOG.length, 16);
-  assert.equal(new Set(PIECE_CATALOG.map((p) => p.id)).size, 16);
+test("catálogo inicial tem 17 peças com ids únicos", () => {
+  assert.equal(PIECE_CATALOG.length, 17);
+  assert.equal(new Set(PIECE_CATALOG.map((p) => p.id)).size, 17);
 });
 
 test("todos os gêneros do catálogo estão na lista de filtros", () => {
@@ -115,6 +115,7 @@ test("filterPieces com collection devolve só a trilha em ordem crescente de tra
         "trilha-fixture-02",
         "hino-nacional",
         "trilha-fixture-03",
+        "lua-branca",
         "garota-de-ipanema",
         "carinhoso",
         "choros-no-1",
@@ -161,7 +162,7 @@ test("peças public-domain da coleção brasil-de-raiz resolvem patternId, licen
     (p) => p.collection === "brasil-de-raiz" && p.source === "public-domain",
   );
 
-  assert.equal(embutidas.length, 3);
+  assert.equal(embutidas.length, 4);
   for (const piece of embutidas) {
     assert.ok(
       piece.patternId,
@@ -179,12 +180,12 @@ test("peças public-domain da coleção brasil-de-raiz resolvem patternId, licen
   }
 });
 
-test("filterPieces com collection brasil-de-raiz devolve a trilha em [1..3, 91..94]", () => {
+test("filterPieces com collection brasil-de-raiz devolve a trilha em [1..4, 91..94]", () => {
   const result = filterPieces({ collection: "brasil-de-raiz" });
 
   assert.deepEqual(
     result.map((piece) => piece.trailOrder),
-    [1, 2, 3, 91, 92, 93, 94],
+    [1, 2, 3, 4, 91, 92, 93, 94],
   );
   assert.deepEqual(
     result.map((piece) => piece.id),
@@ -192,6 +193,7 @@ test("filterPieces com collection brasil-de-raiz devolve a trilha em [1..3, 91..
       "ciranda-cirandinha",
       "atirei-o-pau-no-gato",
       "hino-nacional",
+      "lua-branca",
       "garota-de-ipanema",
       "carinhoso",
       "choros-no-1",

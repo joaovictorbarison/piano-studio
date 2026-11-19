@@ -7,8 +7,8 @@ dist-ssr/
 .DS_Store
 *.log
 
-# mockups do visual companion
-.superpowers/brainstorm/
+# scratch de análise e brainstorm (scans de referência, scripts de inspeção)
+.superpowers/
 
 # worktrees de feature
 .worktrees/

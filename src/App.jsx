@@ -46,6 +46,7 @@ import {
   updatePiece as updatePieceModel,
   pieceAttachments,
   updateRoutine,
+  createId,
 } from "./domain.js";
 import { createPieceFromCatalog } from "./data/pieceCatalog.js";
 import {
@@ -470,8 +471,21 @@ export default function App() {
     pushTo("sessao");
   };
 
-  const startFreePractice = () => {
-    setSessionRoutine({ id: null, title: "Prática livre", items: [] });
+  /**
+   * Prática livre: um cronômetro sem rotina. Se o aluno escolher uma peça
+   * do repertório na tela, ela entra como item da sessão — a partitura
+   * (e o PDF anexado) aparece direto na execução.
+   */
+  const startFreePractice = (piece = null) => {
+    const items = piece
+      ? [
+          // O item carrega pieceIds para a sessão mostrar a partitura
+          // (e a imagem do PDF, quando houver) sem nenhuma navegação.
+          { id: createId("item"), name: piece.title, minutes: 5, pieceIds: [piece.id] },
+        ]
+      : [];
+
+    setSessionRoutine({ id: null, title: "Prática livre", items });
     setSessionMetronome(getLastSessionMetronome(state.sessions, null));
     setViewingRoutine(null);
     setViewingSession(null);
@@ -1302,6 +1316,7 @@ export default function App() {
         return (
           <PracticeScreen
             routines={state.routines}
+            pieces={state.pieces}
             onOpenRoutine={openRoutineDetail}
             onStartRoutine={startRoutine}
             onCreateRoutine={openNewRoutine}

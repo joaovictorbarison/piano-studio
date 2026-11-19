@@ -1205,3 +1205,30 @@ funcionando; zero erros de console; tela cheia confere.
 em branco → páginas completas renderizadas, incluindo o modo tela
 cheia. Os avisos de console viraram erro legível via
 `console.error` (falha de desenho antes sumia em silêncio).
+
+---
+
+## Sessão — Prática livre com peça do repertório (19/11/2026)
+
+**O dono pediu:** dentro da "Prática livre" (PracticeScreen), a opção de
+selecionar uma peça do repertório; selecionada, a execução abre o PDF
+da peça.
+
+**O que foi entregue:**
+
+- **Seletor de peça** no cartão "Prática livre" (dropdown com as
+  peças, ordenadas por título; "Nenhuma — prática livre" é o padrão).
+- **Com peça selecionada**, a sessão começa como prática livre com a
+  peça como item (carrega `pieceIds`) — a execução mostra
+  "Partitura da peça" com o PDF (ou ID/Midi tocável se houver) e o
+  botão de tela cheia, sem nenhuma navegação. O título da sessão
+  continua "Prática livre" para o histórico; o item aparece como
+  "livre" na lista (em vez de um número de minutos).
+- Sem peça selecionada, o comportamento é o de antes (cronômetro
+  livre puro).
+
+**Verificação:** 402/402 testes; lint limpo; build ok; Playwright:
+selecionar "The Entertainer" no dropdown → "Praticar \"The
+Entertainer\"" → sessão abre com o PDF da peça renderizado (e tela
+cheia); sem selecionar, abre prática livre comum sem partitura; no
+mobile, o seletor cabe na tela.

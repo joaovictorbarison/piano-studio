@@ -6,7 +6,7 @@
  * separada, para não sumirem sem explicação.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
   ArchiveRestore,
@@ -33,6 +33,7 @@ import { calculateRoutineMinutes } from "../domain.js";
 
 export function PracticeScreen({
   routines,
+  pieces = [],
   onOpenRoutine,
   onStartRoutine,
   onCreateRoutine,
@@ -43,6 +44,15 @@ export function PracticeScreen({
   onStartFreePractice,
   onCreateStarterRoutine,
 }) {
+  const [freePieceId, setFreePieceId] = useState("");
+  const sortedPieces = useMemo(
+    () => [...pieces].sort((a, b) => a.title.localeCompare(b.title, "pt-BR")),
+    [pieces],
+  );
+  const freePiece = freePieceId
+    ? (pieces.find((piece) => piece.id === freePieceId) ?? null)
+    : null;
+
   const [showArchived, setShowArchived] = useState(false);
 
   const activeRoutines = routines.filter((routine) => !routine.archived);
@@ -174,7 +184,7 @@ export function PracticeScreen({
       )}
 
       <Card className="mt-4 border-sky-500/20 bg-sky-500/5">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-4">
           <div className="flex items-start gap-3">
             <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-sky-500/20 bg-sky-500/10 text-sky-300">
               <Timer className="h-5 w-5" />
@@ -184,14 +194,36 @@ export function PracticeScreen({
                 Prática livre
               </h2>
               <p className="mt-0.5 text-xs leading-relaxed text-slate-400">
-                Um cronômetro sem rotina, para estudar o que você quiser.
+                Um cronômetro sem rotina, para estudar o que você quiser — ou
+                escolha uma peça do repertório para abrir a partitura dela.
               </p>
             </div>
           </div>
 
-          <Button variant="secondary" onClick={onStartFreePractice}>
-            Abrir cronômetro
-          </Button>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <select
+              value={freePieceId}
+              onChange={(event) => setFreePieceId(event.target.value)}
+              aria-label="Peça do repertório (opcional)"
+              className="min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950/60 px-3 text-sm text-slate-100 outline-none focus:border-sky-500 focus:ring-4 focus:ring-sky-500/10"
+            >
+              <option value="">Nenhuma — prática livre</option>
+              {sortedPieces.map((piece) => (
+                <option key={piece.id} value={piece.id}>
+                  {piece.title}
+                  {piece.composer ? ` — ${piece.composer}` : ""}
+                </option>
+              ))}
+            </select>
+            <Button
+              variant="secondary"
+              className="shrink-0"
+              onClick={() => onStartFreePractice(freePiece)}
+            >
+              <Play className="h-4 w-4" />
+              {freePiece ? `Praticar "${freePiece.title}"` : "Abrir cronômetro"}
+            </Button>
+          </div>
         </div>
       </Card>
     </div>

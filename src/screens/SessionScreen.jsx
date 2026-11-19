@@ -417,7 +417,7 @@ export function SessionScreen({
                     )}
                     <span className="min-w-0 flex-1 truncate">{item.name}</span>
                     <span className="shrink-0 text-[10px] text-slate-500">
-                      {item.minutes} min
+                      {routine?.id == null ? "livre" : `${item.minutes} min`}
                     </span>
                   </div>
                 );

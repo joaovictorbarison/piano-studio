@@ -245,7 +245,8 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
   mudaram e lista das erradas;
 - **cartão no Hoje** com nível, XP, estrelas, sequência e estado do desafio,
   com botão **Jogar** que abre a Teoria na aba Quiz;
-- escalas/acordes no teclado e treino de ouvido ficam para F3-07 e F3-09.
+- escalas/acordes no teclado entregues em F3-07 (aba Teclado na Teoria);
+  treino de ouvido descartado (F3-09) — não interessou ao dono.
 
 ### 5.3 Aulas
 - lista de vídeos (YouTube/Drive);

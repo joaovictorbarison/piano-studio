@@ -29,7 +29,7 @@ function themeLabel(themeId) {
   return QUIZ_THEMES.find((entry) => entry.id === themeId)?.label ?? "Misto";
 }
 
-export function TheoryQuiz({ quiz, onQuizChange, todayKey = toDateKey() }) {
+export function TheoryQuiz({ quiz, onQuizChange, onPracticeSuggested, todayKey = toDateKey() }) {
   const [run, setRun] = useState(null);
   const [result, setResult] = useState(null);
   const finishingRef = useRef(false);
@@ -215,6 +215,7 @@ export function TheoryQuiz({ quiz, onQuizChange, todayKey = toDateKey() }) {
         onReview={
           result.quiz.review.length > 0 ? startReview : undefined
         }
+        onPracticeSuggested={onPracticeSuggested}
       />
     );
   }

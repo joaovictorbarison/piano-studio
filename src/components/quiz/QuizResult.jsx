@@ -6,10 +6,12 @@
  * rodada ser anunciado sem o usuário procurar onde está.
  */
 
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { Music } from "lucide-react";
 
 import { Button, Card } from "../ui.jsx";
 import { QUIZ_THEMES } from "../../lib/quiz.js";
+import { practiceSuggestionsForWrongQuestions } from "../../lib/quizPractice.js";
 import { QuizStars } from "./QuizStars.jsx";
 import { XpBar } from "./XpBar.jsx";
 
@@ -23,12 +25,18 @@ export function QuizResult({
   onReplay,
   onBack,
   onReview,
+  onPracticeSuggested,
 }) {
   const titleRef = useRef(null);
 
   useEffect(() => {
     titleRef.current?.focus();
   }, []);
+
+  const suggestions = useMemo(
+    () => practiceSuggestionsForWrongQuestions(summary.wrong),
+    [summary.wrong],
+  );
 
   return (
     <Card>
@@ -124,6 +132,47 @@ export function QuizResult({
               </li>
             ))}
           </ul>
+        </div>
+      )}
+
+      {suggestions.length > 0 && (
+        <div className="mt-4">
+          <h3 className="text-sm font-bold text-slate-200">Para praticar</h3>
+          <p className="mt-0.5 text-[11px] text-slate-500">
+            Sugestões determinísticas a partir dos erros — você monta a rotina
+            como quiser.
+          </p>
+          <ul className="mt-2 space-y-2">
+            {suggestions.map((suggestion) => (
+              <li
+                key={suggestion.theme}
+                className="rounded-xl border border-sky-500/20 bg-sky-500/5 p-3"
+              >
+                <p className="text-xs font-semibold text-slate-100">
+                  {suggestion.name}
+                  <span className="ml-2 text-[10px] font-bold uppercase tracking-wide text-sky-300/90">
+                    {suggestion.minutes} min
+                  </span>
+                </p>
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
+                  {suggestion.reason}
+                </p>
+                <p className="mt-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500">
+                  Por causa de: {suggestion.themeLabel}
+                </p>
+              </li>
+            ))}
+          </ul>
+          {onPracticeSuggested && (
+            <Button
+              variant="secondary"
+              className="mt-2 w-full"
+              onClick={() => onPracticeSuggested(suggestions)}
+            >
+              <Music className="h-4 w-4" />
+              Montar rotina com isso
+            </Button>
+          )}
         </div>
       )}
 

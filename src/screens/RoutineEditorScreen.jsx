@@ -48,6 +48,7 @@ const MAX_MINUTES = 180;
 
 export function RoutineEditorScreen({
   routine,
+  initialItems = [],
   pieces = [],
   requestConfirm,
   onSave,
@@ -55,10 +56,13 @@ export function RoutineEditorScreen({
 }) {
   const isEditing = Boolean(routine);
 
+  // Rotina `null` com itens iniciais = rascunho pré-preenchido (ex.: sugestões do quiz).
+  const effectiveInitialItems = routine?.items ?? initialItems;
+
   const [title, setTitle] = useState(routine?.title ?? "");
   const [description, setDescription] = useState(routine?.description ?? "");
   const [items, setItems] = useState(() =>
-    (routine?.items ?? []).map((item) => ({ ...item })),
+    effectiveInitialItems.map((item) => ({ ...item })),
   );
   const [errors, setErrors] = useState([]);
   const [query, setQuery] = useState("");
@@ -76,7 +80,7 @@ export function RoutineEditorScreen({
     JSON.stringify({
       title: routine?.title ?? "",
       description: routine?.description ?? "",
-      items: routine?.items ?? [],
+      items: effectiveInitialItems,
     }),
   );
 

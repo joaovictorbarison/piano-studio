@@ -180,6 +180,8 @@ export default function App() {
   const [sessionRoutine, setSessionRoutine] = useState(null);
   const [sessionMetronome, setSessionMetronome] = useState(null);
   const [editingRoutine, setEditingRoutine] = useState(null);
+  // Itens iniciais pré-preenchidos por sugestões vindas do quiz de teoria.
+  const [editorInitialItems, setEditorInitialItems] = useState([]);
   const [viewingRoutine, setViewingRoutine] = useState(null);
   const [viewingSession, setViewingSession] = useState(null);
   const [viewingLevada, setViewingLevada] = useState(null);
@@ -256,7 +258,10 @@ export default function App() {
   const navigate = (nextScreen) => {
     if (nextScreen === "sessao") return;
     pushTo(nextScreen);
-    if (nextScreen !== "editor") setEditingRoutine(null);
+    if (nextScreen !== "editor") {
+      setEditingRoutine(null);
+      setEditorInitialItems([]);
+    }
     if (nextScreen !== "rotina") setViewingRoutine(null);
     if (nextScreen !== "sessao-detalhe") setViewingSession(null);
     if (nextScreen !== "levada") setViewingLevada(null);
@@ -331,6 +336,26 @@ export default function App() {
 
   const openNewRoutine = () => {
     setEditingRoutine(null);
+    setEditorInitialItems([]);
+    pushTo("editor");
+  };
+
+  /**
+   * O quiz aponta erros e sugere o que praticar. Montamos o rascunho da
+   * rotina com esses itens — o aluno revisa e salva (nunca cria sozinha).
+   */
+  const handlePracticeSuggested = (suggestions) => {
+    setEditorInitialItems(
+      suggestions.map((suggestion) =>
+        createRoutineItem({
+          name: suggestion.name,
+          minutes: suggestion.minutes,
+          exerciseId: suggestion.exerciseId,
+          patternId: suggestion.patternId,
+        }),
+      ),
+    );
+    setEditingRoutine(null);
     pushTo("editor");
   };
 
@@ -341,6 +366,7 @@ export default function App() {
 
   const cancelEditor = () => {
     setEditingRoutine(null);
+    setEditorInitialItems([]);
     back();
   };
 
@@ -391,6 +417,7 @@ export default function App() {
     }
 
     setEditingRoutine(null);
+    setEditorInitialItems([]);
     window.scrollTo(0, 0);
   };
 
@@ -1349,6 +1376,7 @@ export default function App() {
           <RoutineEditorScreen
             key={editingRoutine?.id ?? "nova"}
             routine={editingRoutine}
+            initialItems={editorInitialItems}
             pieces={state.pieces}
             requestConfirm={requestConfirm}
             onSave={saveRoutine}
@@ -1386,6 +1414,7 @@ export default function App() {
           <TheoryScreen
             quiz={state.quiz}
             onQuizChange={updateQuiz}
+            onPracticeSuggested={handlePracticeSuggested}
             initialTab={theoryTab}
             onBack={back}
           />

@@ -291,8 +291,11 @@ Routine
 > Entrega: F3-03, F3-04, F3-05, F3-06 e F3-08 concluídas. A F3-01 fechada
 > em 18/11/2026 (subdivisões, sons e tela cheia; sem tap tempo — rejeitado
 > pelo dono) e a F3-02 fechada em 18/11/2026 (memória de BPM por exercício,
-> automática, `settings.bpmByExercise`). Seguem na fila: F3-07, F3-10;
-> F3-09 descartado por não interessar.
+> automática, `settings.bpmByExercise`). A F3-07 entregue em 19/11/2026
+> (aba "Teclado" na Teoria: escala/acorde acendendo o teclado, com som)
+> e a F3-10 entregue em 19/11/2026 (sugestões de prática a partir dos
+> erros do quiz — a rotina é montada pré-preenchida e o aluno revisa).
+> F3-09 descartado por não interessar. Fase 3 concluída.
 
 **Objetivo:** melhorar as ferramentas de prática e criar a base de teoria,
 quiz e treino de ouvido.
@@ -314,10 +317,10 @@ quiz e treino de ouvido.
 |---|---|---|
 | **F3-05** | Ciclo das quintas completo (12 tonalidades) | Concluída |
 | **F3-06** | Campos harmônicos maior e menor | Concluída |
-| **F3-07** | Escalas e acordes no teclado visual | Segue na próxima entrega |
+| **F3-07** | Escalas e acordes no teclado visual | Concluída — 19/11/2026 |
 | **F3-08** | Quiz de teoria com temas, níveis, explicação e desafio diário | Base concluída; evolução do jogo entregue em 09/11/2026 |
 | **F3-09** | Treino de ouvido: nota, intervalo, acorde, progressão e ritmo | Descartada — não interessa ao dono |
-| **F3-10** | Ligação entre erro no quiz/ouvido e exercício sugerido | Segue na próxima entrega |
+| **F3-10** | Ligação entre erro no quiz/ouvido e exercício sugerido | Concluída — 19/11/2026 |
 
 ### Critérios de aceite
 
@@ -325,7 +328,8 @@ quiz e treino de ouvido.
 - Consigo ouvir uma faixa e tocar junto com o metrônomo.
 - Consigo estudar as 12 tonalidades e ver o campo harmônico.
 - Consigo responder 10 perguntas de quiz e receber explicação do erro.
-- Consigo treinar intervalos em pelo menos 3 níveis.
+- Consigo ver escalas e acordes acendendo o teclado e tocar ouvindo.
+- Consigo montar uma rotina pré-preenchida a partir dos erros do quiz.
 
 ### O que não entra
 

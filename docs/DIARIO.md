@@ -1232,3 +1232,34 @@ selecionar "The Entertainer" no dropdown → "Praticar \"The
 Entertainer\"" → sessão abre com o PDF da peça renderizado (e tela
 cheia); sem selecionar, abre prática livre comum sem partitura; no
 mobile, o seletor cabe na tela.
+
+---
+
+## Sessão — Fase 3 fechada: Teclado visual e sugestões do quiz (19/11/2026)
+
+**O dono pediu:** terminar a Fase 3.
+
+**O que foi entregue:**
+
+- **F3-07 — Teclado visual** (aba "Teclado" na Teoria): escala maior
+  ou menor natural acesa no teclado em 2 oitavas, acordes do campo
+  harmônico grau a grau (tríades maior/menor/diminuta), som real ao
+  tocar (sintetizador do `pianoPlayer`), grafia enarmônica F#/Gb,
+  botão "Ouvir" (toca escala ou acorde). Helpers puros em
+  `src/lib/scaleChords.js` com testes.
+- **F3-10 — Erro → exercício sugerido** (resultado do quiz): nova
+  seção "Para praticar" no resultado do jogo, com sugestões
+  determinísticas por tema (Armações → escala maior; Relativas →
+  escala menor; Quintas → escala cromática; Campos → arpejo;
+  Qualidades → arpejo de sétima), cada uma com a razão e minutos
+  sugeridos. O botão "Montar rotina com isso" abre o editor de rotina
+  pré-preenchido — o aluno revisa e salva (nada é criado sozinha).
+- **A Fase 3 está fechada:** F3-01 (metrônomo), F3-02 (memória de
+  BPM), F3-03/04 (backing), F3-05/06 (ciclo e campos), F3-07 (teclado
+  visual), F3-08 (quiz), F3-10 (sugestão). F3-09 descartada.
+
+**Verificação:** 416/416 testes; lint limpo; build ok; Playwright
+(desktop): abas Ciclo/Campos/Teclado/Quiz, escala acesa (C maior →
+14 teclas), acorde grau v em Lá menor (Em → E G B acesas), quiz →
+"Para praticar" com as sugestões dos temas errados → "Montar rotina
+com isso" → editor pré-preenchido → "Criar rotina" → rotina aberta.

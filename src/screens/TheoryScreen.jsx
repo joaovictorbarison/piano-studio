@@ -17,6 +17,7 @@ import { ArrowLeft } from "lucide-react";
 
 import { CircleOfFifths } from "../components/CircleOfFifths.jsx";
 import { HarmonicField } from "../components/HarmonicField.jsx";
+import { TheoryKeyboard } from "../components/TheoryKeyboard.jsx";
 import { TheoryQuiz } from "../components/TheoryQuiz.jsx";
 import { Button, Card, PageHeader } from "../components/ui.jsx";
 import {
@@ -29,6 +30,7 @@ import {
 const TABS = [
   { id: "ciclo", label: "Ciclo" },
   { id: "campos", label: "Campos" },
+  { id: "teclado", label: "Teclado" },
   { id: "quiz", label: "Quiz" },
 ];
 
@@ -48,6 +50,7 @@ function accidentalTypeFor(position, spelling) {
 export function TheoryScreen({
   quiz,
   onQuizChange,
+  onPracticeSuggested,
   initialTab = "ciclo",
   onBack,
 }) {
@@ -115,13 +118,13 @@ export function TheoryScreen({
       <PageHeader
         eyebrow="Biblioteca"
         title="Teoria"
-        subtitle="Entenda o ciclo das quintas e os acordes que nascem de cada escala."
+        subtitle="O ciclo, os acordes de cada campo, o teclado acendido e o quiz."
       />
 
       <div
         role="tablist"
         aria-label="Seções de teoria"
-        className="grid grid-cols-3 gap-1 rounded-xl border border-slate-800 bg-slate-900/60 p-1"
+        className="grid grid-cols-4 gap-1 rounded-xl border border-slate-800 bg-slate-900/60 p-1"
       >
         {TABS.map((entry, index) => {
           const active = tab === entry.id;
@@ -233,12 +236,26 @@ export function TheoryScreen({
 
       <div
         role="tabpanel"
+        id="teoria-panel-teclado"
+        aria-labelledby="teoria-tab-teclado"
+        className="mt-4"
+        hidden={tab !== "teclado"}
+      >
+        <TheoryKeyboard />
+      </div>
+
+      <div
+        role="tabpanel"
         id="teoria-panel-quiz"
         aria-labelledby="teoria-tab-quiz"
         className="mt-4"
         hidden={tab !== "quiz"}
       >
-        <TheoryQuiz quiz={quiz} onQuizChange={onQuizChange} />
+        <TheoryQuiz
+          quiz={quiz}
+          onQuizChange={onQuizChange}
+          onPracticeSuggested={onPracticeSuggested}
+        />
       </div>
     </div>
   );

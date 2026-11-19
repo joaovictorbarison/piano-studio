@@ -19,8 +19,11 @@ import {
  * - Ciranda Cirandinha: Dó4 (forma intervalar 1-5-5-7-7-1′, variante corrente);
  * - Atirei o pau no gato: Sol4 (fonte em Dó maior, registro Sol4–Dó5);
  * - Hino Nacional Brasileiro: Dó4 (fanfarra inicial, Fá maior).
- * Lua Branca e Atraente NÃO estão aqui: bloqueadas na captura (ver
- * task-3-report.md).
+ * Lua Branca e Ó Abre Alas NÃO estão aqui: as duas abrem com anacruse
+ * sobre pausa (a voz entra depois da pausa), então não têm "abertura
+ * em step 0" para conferir — as notas iniciais foram medidas nota a nota
+ * contra a fonte (Fase 2, 18/11/2026). Atraente não entrou (sem PDF
+ * utilizável — o dono escolheu o Ó Abre Alas como substituta).
  */
 const EXPECTED_OPENERS = {
   "pat-brasil-ciranda": 60,

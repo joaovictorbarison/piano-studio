@@ -1325,3 +1325,32 @@ do `FallingNotes` expõe o contêiner.
 duas vezes antes do commit — o updater funcional `m + (target - atual)`
 compensava o delta de novo quando `atual` ainda não refletia o estado
 atualizado.
+
+---
+
+## Sessão — Nota cainda alinhada horizontalmente com a tecla do piano (20/11/2026)
+
+**O dono relatou:** "a nota cainda está apontando na direção da nota Mi,
+mas a tecla que acende é Fá" — ou seja: blocos de notas caindas estavam
+desalinhados horizontalmente das teclas do piano: as colunas das notas
+(`posicaoBranca`) são porcentagem da LARGURA do container — os dois
+containers eram diferentes (FallingNotes: 918px na x=309; piano: 814px
+na x=361), então a mesma lane caía fora do centro das teclas (ex.:
+falling C4 na x=493 vs piano C4 na x=524).
+
+**Diagnóstico:** comparativo de rects durante reprodução do "Escala
+cromática (2 oitavas)": `fallingC4 [493, 519]` vs `pianoC4 [524, 548]`.
+
+**A correção:** `PartituraScreen` mede via efeito o retângulo do grupo do
+teclado (`[aria-label="Teclado virtual"]`, referência das teclas visíveis)
+e desloca o FallingNotes (`marginLeft`) até a mesma origem — e a largura
+do FallingNotes até a mesma largura do piano. A medição é idempotente
+(subtraindo a margem já aplicada), então o efeito pode rodar antes do
+commit sem desalinhar de novo.
+
+**Verificado (Playwright):**
+- `fallingC4 [524, 547]` == `pianoC4 [524, 548]` — horizontalmente alinhados.
+- Vertical: no ataque, nota [578, 606] vs tecla acesa C4 [579, 675] — topos iguais (alinhados).
+- Parado: piano no fundo do FallingNotes (607).
+- 416 passam / 0 falham; lint sem novas advertências; print:
+  `.superpowers/shot-alinhamento-atual.png`.

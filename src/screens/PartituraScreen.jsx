@@ -138,6 +138,14 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   const caindoRef = useRef(null);
   /** Margem-top aplicada ao piano: o desloca para cima até a linha de ataque. */
   const [margemPiano, setMargemPiano] = useState(0);
+  /**
+   * Alinha o contêiner de notas caindo com o piano: `left` e `width` do
+   * FallingNotes são iguais aos do teclado — assim as colunas das notas
+   * (`posicaoBranca`) caem sobre as teclas acessas exatamente.
+   */
+  const [estiloCaindo, setEstiloCaindo] = useState(null);
+  /** Último deslocamento aplicado: para medição idempotente. */
+  const estiloCaindoRef = useRef({ width: 0, marginLeft: 0 });
 
   const patternEfetivo = useMemo(() => {
     if (mao === "ambas") return pattern;
@@ -363,6 +371,39 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     // atualizado e o DOM ainda não).
     setMargemPiano(margemPiano + (target - atual));
   }, [tab, tocando, margemPiano]);
+
+  /**
+   * Espelha o contêiner do piano no contêiner de notas caindo: as colunas
+   * das notas usam as mesmas posições (em %) do teclado, mas nas larguras
+   * dos contêineres — se ambos têm largura e origem iguais, as notas caem
+   * sobre as teclas exatamente.
+   */
+  useLayoutEffect(() => {
+    const pianoContainer = tecladoContainerRef.current;
+    // O grupo do teclado (o visível, com as teclas) é referência — o
+    // contêiner é inserido pelos botões ‹/› ao redor dele.
+    const pianoEl =
+      pianoContainer?.querySelector('[aria-label="Teclado virtual"]') ??
+      pianoContainer;
+    const caindoEl = caindoRef.current;
+    if (!pianoEl || !caindoEl) return;
+
+    const pr = pianoEl.getBoundingClientRect();
+    // O FallingNotes pode já estar deslocado por uma margem aplicada de
+    // outro ciclo — remove-a antes de medir a origem original.
+    const crOriginal = caindoEl.getBoundingClientRect();
+    const crLeftOriginal =
+      crOriginal.left - estiloCaindoRef.current.marginLeft;
+    const width = Math.round(pr.width);
+    const marginLeft = Math.round(pr.left - crLeftOriginal);
+    estiloCaindoRef.current = { width, marginLeft };
+
+    setEstiloCaindo((atual) =>
+      atual && atual.width === width && atual.marginLeft === marginLeft
+        ? atual
+        : { width, marginLeft },
+    );
+  }, [tab, larguraTeclado]);
 
   /**
    * O aluno pediu para começar ou para parar.
@@ -696,6 +737,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
             startMidi={startTeclado}
             octaves={octavesTeclado}
             windowSeconds={windowSeconds}
+            style={estiloCaindo ?? undefined}
           />
         )}
         {tab === "grade" && (

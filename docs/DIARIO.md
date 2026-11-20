@@ -1354,3 +1354,36 @@ commit sem desalinhar de novo.
 - Parado: piano no fundo do FallingNotes (607).
 - 416 passam / 0 falham; lint sem novas advertências; print:
   `.superpowers/shot-alinhamento-atual.png`.
+
+---
+
+## Sessão — Piano encostado na linha de ataque (sinopse das duas correções, 20/11/2026)
+
+**O dono reclamou que em peças como o Hino Nacional Brasileiro, ao
+abrir a partitura tocável com o piano e clicar em "Começar", o piano
+deslocava-se verticalmente para cima — a linha laranja do FallingNotes
+(o rodapé, aonde as notas caem) acabava ficando "no meio do teclado
+virtual" — estranho.**
+
+**O que acontecia:** meu efeito original moveu o piano para o topo das
+notas atacando quando `tocando` (o piano "colava" na nota) — mas isso
+fazia o piano pular quando começava a reprodução: a linha de ataque
+ficava no meio do piano.
+
+**A correção:** alinhar o piano sempre na linha de ataque —
+`pianoEl.top == caindoEl.bottom` — em qualquer estado (parado ou
+tocando). As teclas acesas ficam na linha; as notas atacando chegam no
+piano — alinhado verticalmente, sem jump.
+
+**Caminho do arquivo:** corrigido em 2 correções diferentes:
+- 4bc2253 — tecla acesa alinhada ao pico da nota cainda no ataque (piano
+  no topo da nota atacando quando tocando).
+- 5ab7bba — notas caindas alinhadas horizontalmente às teclas do piano
+  (contêineres do FallingNotes espelhados no do piano).
+- Ação atual — piano sempre na linha de ataque (fundo do FallingNotes).
+
+**Verificado (Playwright):**
+- PARADO: piano y=607 == fundo do FallingNotes (607).
+- PLAY: piano y=607 — idêntico a parado — sem pico.
+- Horizontal: `fallingC4 [524, 547]` == `pianoC4 [524, 548]`.
+- Notas atacando descendo até a accessed key no piano — alinhado.

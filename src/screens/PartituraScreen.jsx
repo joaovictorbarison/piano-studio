@@ -334,11 +334,10 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     estado?.status === "running" || estado?.status === "paused";
 
   /**
-   * Alinha o piano com a nota que soa: quando tocando, o topo das notas
-   * atacando (o pico da nota) é o alvo — o piano fica colado na nota;
-   * parado, o piano fica na linha de ataque (logo acima do teclado, como
-   * a régua âmbar diz). Sem o deslocamento, as teclas acesas do ataque
-   * ficam flutuando acima do piano, mesmo no instante de tocar.
+   * Espelha o FallingNotes no piano: o piano fica sempre encostado na
+   * linha de ataque (o rodapé do FallingNotes, logo acima do teclado —
+   * como a régua âmbar diz). Quando o transporte toca, as teclas acesas
+   * ficam na linha — alinhadas com o pico da nota cainda que soa.
    */
   useLayoutEffect(() => {
     const pianoEl = tecladoContainerRef.current;
@@ -346,31 +345,15 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     if (!pianoEl || !caindoEl) return;
 
     const alvo = caindoEl.getBoundingClientRect().bottom;
-    let target = alvo;
-    if (tocando) {
-      const notasAtacando = Array.from(
-        caindoEl.querySelectorAll('button[aria-label^="Tocar"]'),
-      )
-        .map((n) => {
-          const r = n.getBoundingClientRect();
-          return { top: r.top, d: r.bottom - alvo };
-        })
-        .filter((n) => Math.abs(n.d) <= 5);
-
-      if (notasAtacando.length) {
-        target = Math.min(...notasAtacando.map((n) => n.top));
-      }
-    }
-
     const atual = pianoEl.getBoundingClientRect().top;
-    if (atual === target) return;
+    if (atual === alvo) return;
 
     // Sem o updater funcional: `margemPiano + delta` torna a escrita
     // idempotente se o efeito rodar duas vezes antes do commit (o updater
     // funcional compensaria o delta de novo quando o estado já foi
     // atualizado e o DOM ainda não).
-    setMargemPiano(margemPiano + (target - atual));
-  }, [tab, tocando, margemPiano]);
+    setMargemPiano(margemPiano + (alvo - atual));
+  }, [tab, margemPiano]);
 
   /**
    * Espelha o contêiner do piano no contêiner de notas caindo: as colunas

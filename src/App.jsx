@@ -19,6 +19,7 @@ import {
   MoreHorizontal,
   Music,
   Play,
+  Sparkles,
   Settings as SettingsIcon,
 } from "lucide-react";
 
@@ -94,6 +95,8 @@ import { SettingsScreen } from "./screens/SettingsScreen.jsx";
 import { SoonScreen } from "./screens/SoonScreen.jsx";
 import { SOON_SCREENS } from "./screens/soonData.js";
 import { TheoryScreen } from "./screens/TheoryScreen.jsx";
+import { SpikeVexflow } from "./spike/SpikeVexflow.jsx";
+import { SpikeAbcjs } from "./spike/SpikeAbcjs.jsx";
 
 const MAIN_NAV = [
   { id: "hoje", label: "Hoje", icon: Home },
@@ -101,6 +104,10 @@ const MAIN_NAV = [
   { id: "progresso", label: "Progresso", icon: BarChart3 },
   { id: "biblioteca", label: "Biblioteca", icon: Library },
   { id: "mais", label: "Mais", icon: MoreHorizontal },
+  // Tela de teste do spike do VexFlow (Fase 5, poda comparativa).
+  { id: "spike-vexflow", label: "Spike", icon: Sparkles },
+  // Tela de teste do spike do ABCjs.
+  { id: "spike-abcjs", label: "Spike ABC", icon: Sparkles },
 ];
 
 /** Diz qual item da barra principal deve ficar aceso em cada sub-tela. */
@@ -1490,6 +1497,12 @@ export default function App() {
             onFinish={handlePatternFinish}
           />
         ) : null;
+
+      case "spike-vexflow":
+        return <SpikeVexflow />;
+
+      case "spike-abcjs":
+        return <SpikeAbcjs />;
 
       case "levadas":
         return (

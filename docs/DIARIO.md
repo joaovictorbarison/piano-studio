@@ -1414,3 +1414,40 @@ pretas e repetições do Hino.
 1. `4bc2253` — tecla acessa alinhada ao pico da nota cainda no ataque (piano no topo das notas atacando).
 2. `5ab7bba` — notas caindas alinhadas horizontalmente às teclas do piano (FallingNotes deslocado/alongado até o grupo do teclado).
 3. `02ee052` — piano encostado sempre na linha de ataque (sem pico ao tocar — o "eixo" do Hino: linha no meio do piano).
+# Spike — VexFlow vs ABCjs — Fase 5 (Visualização Musical)
+
+**Objetivo:** comparar tecnologias de notação musical antes de integrar a Fase 5
+(visualização de partitura estática + notas caindas sincronizadas).
+
+**Ambas spikes funcionaram:**
+- **Spike do VexFlow** (`SpikeVexflow.jsx`) — staff + notas renderizados — formato formal.
+- **Spike do ABCjs** (`SpikeAbcjs.jsx`) — staff + notas renderizados — título "Escala de Dó".
+
+## Veredito (medido via Playwright no DOM)
+
+| Aspecto | VexFlow | ABCjs |
+|---|---|---|
+| Título da peça renderizado | Não (só o staff) | Sim ("Escala de Dó") |
+| Staff size | 5 linhas em y 40–100, largura 700px | 5 linhas em y 77–108, largura 770px |
+| Formato das notas | Barras de notas (StaveNote) | Círculos (noteheads — formato ABC) |
+| Notas renderizadas | 5 notas (barra em staff) | 8 notas |
+| Estilo | Formal | Mais simples, título incluído |
+| Vantagem | Notação de verdade — fácil de integrar no app | Renderiza título + notas textuais, leve |
+
+## Recomendação
+
+**VexFlow.** Staff formal + fácil integração no app. O ABCjs é interessante
+mas o staff tem mais espaço e o renderização de notas é menos "de verdade"
+para o nosso app.
+
+## Próximos passos (Fase 5)
+
+1. Spike VexFlow ficou OK — **decisão: VexFlow**.
+2. F5-02 — partitura estática de VexFlow para exercícios do app (Escala de
+   Dó, arpejos, acordes, levadas).
+3. F5-03 — notas caindas sincronizadas com o metrônomo (motor já existe).
+
+## Prints
+
+- `.superpowers/shot-spike-vexflow.png` — VexFlow (sem título, staff 5 linhas).
+- `.superpowers/shot-spike-abcjs.png` — ABCjs (com título, staff 5 linhas).

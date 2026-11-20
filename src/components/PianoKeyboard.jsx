@@ -170,14 +170,16 @@ export function PianoKeyboard({
               className={classNames(
                 "flex min-h-24 flex-1 flex-col items-center justify-end border-r border-slate-400 pb-1 text-[9px] font-bold leading-none transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400",
                 ligada
-                  ? "bg-amber-400 text-slate-950"
-                  : "bg-slate-100 text-slate-500 hover:bg-slate-200",
-                pendente && "ring-2 ring-inset ring-amber-300",
+                  ? "bg-amber-500 text-slate-950"
+                  : pendente
+                    ? "bg-amber-300 text-slate-950 ring-2 ring-inset ring-amber-400"
+                    : "bg-slate-100 text-slate-500 hover:bg-slate-200",
+                ligada && "ring-2 ring-amber-300",
               )}
             >
               {midi === 60 ? (
                 <span className="rounded-sm bg-amber-500/90 px-1 text-[10px] font-black leading-tight text-slate-950">
-                  Dó central
+                  C4
                 </span>
               ) : null}
             </button>
@@ -204,8 +206,11 @@ export function PianoKeyboard({
               }}
               className={classNames(
                 "absolute top-0 z-10 rounded-b-md border border-slate-800 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400",
-                ligada ? "bg-amber-400" : "bg-slate-900 hover:bg-slate-800",
-                pendente && "ring-2 ring-inset ring-amber-300",
+                ligada
+                  ? "bg-amber-500 text-slate-950"
+                  : pendente
+                    ? "bg-amber-400 ring-2 ring-amber-500"
+                    : "bg-slate-900 hover:bg-slate-800",
               )}
             />
           );

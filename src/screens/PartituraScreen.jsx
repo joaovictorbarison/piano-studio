@@ -210,8 +210,9 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   const octavesTeclado = useMemo(() => {
     if (larguraTeclado === 0) return 4;
 
-    // ~155 px por oitava (7 teclas brancas ≈ 22 px de largura de tecla).
-    return Math.max(3, Math.min(7, Math.floor(larguraTeclado / 155)));
+    // ~160 px por oitava, teto de 5 oitavas: teclas em torno de 25 px —
+    // visíveis sem ocupar o piano inteiro em telas grandes.
+    return Math.max(3, Math.min(5, Math.floor(larguraTeclado / 160)));
   }, [larguraTeclado]);
 
   const [inicioTecladoTarget, setInicioTecladoTarget] = useState(() => inicioPeca);

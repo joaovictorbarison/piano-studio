@@ -1263,3 +1263,33 @@ mobile, o seletor cabe na tela.
 14 teclas), acorde grau v em Lá menor (Em → E G B acesas), quiz →
 "Para praticar" com as sugestões dos temas errados → "Montar rotina
 com isso" → editor pré-preenchido → "Criar rotina" → rotina aberta.
+
+---
+
+## Sessão — Teclado mais enxuto e acessos legíveis (19/11/2026)
+
+**O dono pediu:** (1) trocar o rótulo "Dó central" do teclado por "C4";
+(2) reduzir a largura das teclas do piano para um tamanho mais razoável;
+(3) quando as teclas estão "acedas", o diferencial deve ser obvio (não era
+enxergável — era só uma borda amarela leve).
+
+**O que foi entregue:**
+
+- **Rótulo:** na tecla de Dó4 do piano, o texto "Dó central" virou "C4"
+  (consistência com a identificação por tecla; o `aria-label` era já C4).
+- **Acessos do piano (PartituraScreen e Teclado da Teoria):** as teclas
+  acesas mudaram de "anel amarelo leve" para fundo âmbar claro — teclas
+  brancas acesas: âmbar-500 com texto escuro; teclas negras acesas: âmbar-500
+  com texto branco; teclas acesas-mas-não-pressionadas: fundos âmbar-300/400
+  por além das teclas tocadas. Botões pressionados por teclado acessam o
+  mesmo marco âmbar. É pela primeira vez que os destaques de teclas acesas
+  ficam facilmente visíveis.
+- **Largura:** o piano na PartituraScreen agora mostra até 5 oitavas
+  (divisor de 160px por oitava em vez de 155 com teto 7), reduzindo as
+  teclas brancas de ~29px para ~23px — mais razoáveis que o piano inteiro
+  em telas grandes.
+- **PartituraScreen:** o piano agora mostra por padrão **até 5 oitavas**
+  (divisor de 160px por oitava em vez de 155 com teto 7), reduzindo as
+  teclas brancas de ~29px para ~23px — mais razoáveis que o piano inteiro
+  em telas grandes. As teclas pressionadas (soando/acessas do transporte)
+  mantêm a mudança visual.

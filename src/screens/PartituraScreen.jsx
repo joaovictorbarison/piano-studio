@@ -134,6 +134,10 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   const [elapsedMs, setElapsedMs] = useState(0);
   /** Qual mão está ativa (filtro de vozes no padrão inteiro). */
   const [mao, setMao] = useState("ambas"); // "ambas" | "direita" | "esquerda"
+  /** Raiz do FallingNotes (alvo das notas caindo, quando a aba está ativa). */
+  const caindoRef = useRef(null);
+  /** Margem-top aplicada ao piano: o desloca para cima até a linha de ataque. */
+  const [margemPiano, setMargemPiano] = useState(0);
 
   const patternEfetivo = useMemo(() => {
     if (mao === "ambas") return pattern;
@@ -320,6 +324,45 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
 
   const tocando =
     estado?.status === "running" || estado?.status === "paused";
+
+  /**
+   * Alinha o piano com a nota que soa: quando tocando, o topo das notas
+   * atacando (o pico da nota) é o alvo — o piano fica colado na nota;
+   * parado, o piano fica na linha de ataque (logo acima do teclado, como
+   * a régua âmbar diz). Sem o deslocamento, as teclas acesas do ataque
+   * ficam flutuando acima do piano, mesmo no instante de tocar.
+   */
+  useLayoutEffect(() => {
+    const pianoEl = tecladoContainerRef.current;
+    const caindoEl = caindoRef.current;
+    if (!pianoEl || !caindoEl) return;
+
+    const alvo = caindoEl.getBoundingClientRect().bottom;
+    let target = alvo;
+    if (tocando) {
+      const notasAtacando = Array.from(
+        caindoEl.querySelectorAll('button[aria-label^="Tocar"]'),
+      )
+        .map((n) => {
+          const r = n.getBoundingClientRect();
+          return { top: r.top, d: r.bottom - alvo };
+        })
+        .filter((n) => Math.abs(n.d) <= 5);
+
+      if (notasAtacando.length) {
+        target = Math.min(...notasAtacando.map((n) => n.top));
+      }
+    }
+
+    const atual = pianoEl.getBoundingClientRect().top;
+    if (atual === target) return;
+
+    // Sem o updater funcional: `margemPiano + delta` torna a escrita
+    // idempotente se o efeito rodar duas vezes antes do commit (o updater
+    // funcional compensaria o delta de novo quando o estado já foi
+    // atualizado e o DOM ainda não).
+    setMargemPiano(margemPiano + (target - atual));
+  }, [tab, tocando, margemPiano]);
 
   /**
    * O aluno pediu para começar ou para parar.
@@ -641,6 +684,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
         )}
         {tab === "caindo" && (
           <FallingNotes
+            ref={caindoRef}
             pattern={patternEfetivo}
             bpm={bpm}
             notes={notasCaindo}
@@ -680,7 +724,11 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
-          <div ref={tecladoContainerRef} className="min-w-0 flex-1">
+          <div
+            ref={tecladoContainerRef}
+            className="min-w-0 flex-1"
+            style={{ marginTop: margemPiano || undefined }}
+          >
             <PianoKeyboard
               startMidi={startTeclado}
               octaves={octavesTeclado}

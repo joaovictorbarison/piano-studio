@@ -82,6 +82,7 @@ export function FallingNotes({
   octaves = 2,
   windowSeconds = 4,
   highlightStep = null,
+  ref,
 }) {
   const janelaMs =
     (Number(windowSeconds) > 0 ? Number(windowSeconds) : 4) * 1000;
@@ -138,6 +139,7 @@ export function FallingNotes({
 
   return (
     <div
+      ref={ref}
       className="relative overflow-hidden rounded-xl border border-slate-800 bg-slate-950"
       style={{ height }}
     >

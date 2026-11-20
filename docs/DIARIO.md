@@ -1293,3 +1293,35 @@ enxergável — era só uma borda amarela leve).
   teclas brancas de ~29px para ~23px — mais razoáveis que o piano inteiro
   em telas grandes. As teclas pressionadas (soando/acessas do transporte)
   mantêm a mudança visual.
+
+---
+
+## Sessão — Tecla acesa alinhada com a nota cainda no ataque (20/11/2026)
+
+**O dono pediu:** a nota sendo tocada (tecla acesa no piano, modo play)
+deve estar alinhada verticalmente com a nota cainda "para ser tocada" no
+instante do ataque — ou seja, o topo da tecla acesa coincide com o pico
+da nota que está caindo para ser tocada.
+
+**Diagnóstico:** no momento do ataque, a tecla acesa do piano estava
+flutuando ~16–30px acima da nota cainda (a linha de ataque fica no fundo
+do FallingNotes, que ficava ~15px acima do piano).
+
+**A correção:** `PartituraScreen` mede, via efeito, o alvo — quando
+tocando, o topo das notas atacando (d≈0) — e desloca o piano (`marginTop`)
+até esse alvo. Parado, o piano volta para a linha de ataque (fundo do
+FallingNotes, "encostada" no teclado, como a régua diz). O ref da raiz
+do `FallingNotes` expõe o contêiner.
+
+**Verificado (Playwright):**
+- PARADO: piano top = 607 = fundo do FallingNotes (linha de ataque).
+- PLAY (C4 ataca): nota cainda [578, 606]; tecla C4 acesa [579, 675] —
+  o topo da tecla acesa (579) = topo da nota (578/579). Alinhados.
+- 416 passam / 0 falham; lint sem novas advertências; print:
+  `.superpowers/shot-alinhamento-atual.png`.
+
+**Detalhe da implementação:** `setMargemPiano(margemPiano + delta)`
+(sem o updater funcional) torna a escrita idempotente se o efeito rodar
+duas vezes antes do commit — o updater funcional `m + (target - atual)`
+compensava o delta de novo quando `atual` ainda não refletia o estado
+atualizado.

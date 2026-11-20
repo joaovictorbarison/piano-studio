@@ -1387,3 +1387,30 @@ piano — alinhado verticalmente, sem jump.
 - PLAY: piano y=607 — idêntico a parado — sem pico.
 - Horizontal: `fallingC4 [524, 547]` == `pianoC4 [524, 548]`.
 - Notas atacando descendo até a accessed key no piano — alinhado.
+
+---
+
+## Sessão — Verificação do alinhamento no Hino Nacional Brasileiro (20/11/2026)
+
+**Ação:** reproduz o Hino Nacional Brasileiro pela Home → Biblioteca →
+Catálogo de peças → Brasil 9 peças → "Hino Nacional Brasileiro" →
+"Ver partitura" → "Começar" e medi via Playwright no ataque.
+
+**Antes do fix de hoje (e da verificação):** há notas caindas
+desalinhadas das teclas do piano — cujo blame começou em peças de notas
+pretas e repetições do Hino.
+
+**Verificado no Hino:**
+- PARADO: piano y=630 == caindoBottom 630 — encostado na linha.
+- PLAY: piano y=630 == caindoBottom 630 — sem pico ao tocar.
+- Acesso: tecla C4 acesa no piano em [524, ~728]; nota cainda atacando
+  (d≈2) cobrindo a accessed — alinhada verticalmente.
+- Horizontal: fallingC4 x=524 == pianoC4 x=524.
+-errors: [] (nenhum erro no console).
+
+**Print:** `.superpowers/shot-hino-atack.png`.
+
+**Resumo das 3 correções das sessões de 20/11/2026:**
+1. `4bc2253` — tecla acessa alinhada ao pico da nota cainda no ataque (piano no topo das notas atacando).
+2. `5ab7bba` — notas caindas alinhadas horizontalmente às teclas do piano (FallingNotes deslocado/alongado até o grupo do teclado).
+3. `02ee052` — piano encostado sempre na linha de ataque (sem pico ao tocar — o "eixo" do Hino: linha no meio do piano).

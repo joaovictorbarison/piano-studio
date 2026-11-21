@@ -95,8 +95,6 @@ import { SettingsScreen } from "./screens/SettingsScreen.jsx";
 import { SoonScreen } from "./screens/SoonScreen.jsx";
 import { SOON_SCREENS } from "./screens/soonData.js";
 import { TheoryScreen } from "./screens/TheoryScreen.jsx";
-import { SpikeVexflow } from "./spike/SpikeVexflow.jsx";
-import { SpikeAbcjs } from "./spike/SpikeAbcjs.jsx";
 import { SpikeF5Staff } from "./spike/SpikeF5Staff.jsx";
 
 const MAIN_NAV = [
@@ -105,10 +103,6 @@ const MAIN_NAV = [
   { id: "progresso", label: "Progresso", icon: BarChart3 },
   { id: "biblioteca", label: "Biblioteca", icon: Library },
   { id: "mais", label: "Mais", icon: MoreHorizontal },
-  // Tela de teste do spike do VexFlow (Fase 5, poda comparativa).
-  { id: "spike-vexflow", label: "Spike", icon: Sparkles },
-  // Tela de teste do spike do ABCjs.
-  { id: "spike-abcjs", label: "Spike ABC", icon: Sparkles },
   // Spike da Fase 5 — partitura estática do padrão do catálogo.
   { id: "spike-f5-staff", label: "Spike F5", icon: Sparkles },
 ];
@@ -1500,12 +1494,6 @@ export default function App() {
             onFinish={handlePatternFinish}
           />
         ) : null;
-
-      case "spike-vexflow":
-        return <SpikeVexflow />;
-
-      case "spike-abcjs":
-        return <SpikeAbcjs />;
 
       case "spike-f5-staff":
         return <SpikeF5Staff />;

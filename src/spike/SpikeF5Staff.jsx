@@ -60,8 +60,9 @@ function numBeatsPara(notes) {
 }
 
 /** Largura do stave e tamanho do SVG (precisa ser maior que o stave). */
-const STAFF_WIDTH = 740;
+const STAFF_WIDTH = 920;
 const STAFF_HEIGHT = 140;
+const SVG_WIDTH = 960;
 
 export function SpikeF5Staff() {
   const rootRef = useRef(null);
@@ -80,17 +81,20 @@ export function SpikeF5Staff() {
     // O SVG do VexFlow não recebe width/height do framework — vem o
     // default do SVG (300×150). Sem isso o staff de 740px fica cortado.
     const svg = context.svg;
-    svg.setAttribute("width", String(STAFF_WIDTH + 40));
+    svg.setAttribute("width", String(SVG_WIDTH));
     svg.setAttribute("height", String(STAFF_HEIGHT));
 
     // Um staff por voz (pode ser 1–2): deixa verificar — o Escala de Dó
     // toca só mão direita; o piano tem 2 linhas quando a leitura
     // cruza staff, mas o basicamento do spike é 1 staff.
+    // NOTE: os modifiers (clava, armadura, compasso) devem ser adicionados
+    // ANTES do draw() — o draw() desenha apenas o que foi adicionado antes.
     const stave = new Stave(0, 10, STAFF_WIDTH);
-    stave.setContext(context).draw();
+    stave.setContext(context);
     stave.addClef("treble");
     stave.addKeySignature(staff.key.tonic ?? "C");
     stave.addTimeSignature(staff.timeSignature);
+    stave.draw();
 
     const notas = staff.staves[1].notes.map(
       (n) =>

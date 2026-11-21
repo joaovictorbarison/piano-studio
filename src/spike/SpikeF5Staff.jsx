@@ -106,7 +106,10 @@ export function SpikeF5Staff() {
       <h2 className="text-xl font-bold text-slate-100">
         {pattern.title} (spike da Fase 5)
       </h2>
-      <div ref={rootRef} />
+      <div
+        ref={rootRef}
+        className="min-h-[130px] rounded-lg border border-slate-300/30 bg-white"
+      />
     </div>
   );
 }

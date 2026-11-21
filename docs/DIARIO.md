@@ -1451,3 +1451,27 @@ para o nosso app.
 
 - `.superpowers/shot-spike-vexflow.png` — VexFlow (sem título, staff 5 linhas).
 - `.superpowers/shot-spike-abcjs.png` — ABCjs (com título, staff 5 linhas).
+
+# F5-02 — partitura estática com VexFlow (Fase 5)
+
+**O que fiz:** o spike `SpikeF5Staff.jsx` — staff treble + 4/4 + assinatura de
+tom (C major, do primeiro padrão do catálogo) renderizados com o VexFlow.
+
+**Mapeamento que descobri (VexFlow 5):**
+- `patternToStaff` devolve `midi` (altura MIDI) e `dur` (em passos) — o spike
+  mapeia `midi` → pitch do staff (`c/4` = C4 = 60, octava = `Math.floor(midi/12)-1`)
+  e `dur` → código de duração. Códigos válidos: `w`, `h`, `q`, `16`… — em V5
+  não existe `e` (não é um alias válido).
+- `Voice` em modo STRICT: `totalTicks = numBeats × beatValue × 1024` e
+  `isComplete()` exige `ticksUsed == totalTicks`. O Escala de Dó tem 15 notas
+  `h` (8192 tiques cada = 122880) → `numBeats = 30`, `beatValue = 4`. Verifiquei
+  empírico em node (`isComplete: true`).
+- Staff precedente: `new Stave(0, 10, 740)` com `addClef("treble")`,
+  `addKeySignature(tom)`, `addTimeSignature("4/4")`.
+
+**Verificação (Playwright no DOM, tela "Spike F5" do app):** abre sem
+errors no console; staff SVG renderizado com 25 paths e 15 noteheads
+(`\ue0a3`) = 15 notas do Escala de Dó. Print:
+`.superpowers/shot-spike-f5-staff.png`.
+
+**Decisão ficada:** F5-02 de VexFlow ✓ — a escolha do spike da Fase 5 se sustenta.

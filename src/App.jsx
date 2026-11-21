@@ -97,6 +97,7 @@ import { SOON_SCREENS } from "./screens/soonData.js";
 import { TheoryScreen } from "./screens/TheoryScreen.jsx";
 import { SpikeVexflow } from "./spike/SpikeVexflow.jsx";
 import { SpikeAbcjs } from "./spike/SpikeAbcjs.jsx";
+import { SpikeF5Staff } from "./spike/SpikeF5Staff.jsx";
 
 const MAIN_NAV = [
   { id: "hoje", label: "Hoje", icon: Home },
@@ -108,6 +109,8 @@ const MAIN_NAV = [
   { id: "spike-vexflow", label: "Spike", icon: Sparkles },
   // Tela de teste do spike do ABCjs.
   { id: "spike-abcjs", label: "Spike ABC", icon: Sparkles },
+  // Spike da Fase 5 — partitura estática do padrão do catálogo.
+  { id: "spike-f5-staff", label: "Spike F5", icon: Sparkles },
 ];
 
 /** Diz qual item da barra principal deve ficar aceso em cada sub-tela. */
@@ -1503,6 +1506,9 @@ export default function App() {
 
       case "spike-abcjs":
         return <SpikeAbcjs />;
+
+      case "spike-f5-staff":
+        return <SpikeF5Staff />;
 
       case "levadas":
         return (

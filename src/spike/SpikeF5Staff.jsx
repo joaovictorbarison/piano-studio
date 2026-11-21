@@ -59,6 +59,10 @@ function numBeatsPara(notes) {
   return Math.ceil(total / (4 * 1024));
 }
 
+/** Largura do stave e tamanho do SVG (precisa ser maior que o stave). */
+const STAFF_WIDTH = 740;
+const STAFF_HEIGHT = 140;
+
 export function SpikeF5Staff() {
   const rootRef = useRef(null);
 
@@ -73,10 +77,16 @@ export function SpikeF5Staff() {
     const renderer = new Renderer(root, Backends.SVG);
     const context = renderer.getContext();
 
+    // O SVG do VexFlow não recebe width/height do framework — vem o
+    // default do SVG (300×150). Sem isso o staff de 740px fica cortado.
+    const svg = context.svg;
+    svg.setAttribute("width", String(STAFF_WIDTH + 40));
+    svg.setAttribute("height", String(STAFF_HEIGHT));
+
     // Um staff por voz (pode ser 1–2): deixa verificar — o Escala de Dó
     // toca só mão direita; o piano tem 2 linhas quando a leitura
     // cruza staff, mas o basicamento do spike é 1 staff.
-    const stave = new Stave(0, 10, 740);
+    const stave = new Stave(0, 10, STAFF_WIDTH);
     stave.setContext(context).draw();
     stave.addClef("treble");
     stave.addKeySignature(staff.key.tonic ?? "C");
@@ -95,8 +105,15 @@ export function SpikeF5Staff() {
     });
     voice.setStave(stave);
     voice.addTickables(notas);
-    new Formatter().joinVoices([voice]).format([voice], 740);
+    new Formatter().joinVoices([voice]).format([voice], STAFF_WIDTH);
     voice.draw(context);
+
+    // A barra final padrão do V5 é invisível (fill: none, stroke: none)
+    // — seta o preencho para ficar um sinal de encerramento visível.
+    for (const rect of root.querySelectorAll("rect")) {
+      const x = Number(rect.getAttribute("x") ?? 0);
+      if (x >= STAFF_WIDTH - 10) rect.setAttribute("fill", "#444");
+    }
 
     return undefined;
   }, [staff]);

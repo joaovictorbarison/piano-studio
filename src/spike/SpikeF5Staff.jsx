@@ -109,7 +109,7 @@ export function SpikeF5Staff() {
     });
     voice.setStave(stave);
     voice.addTickables(notas);
-    new Formatter().joinVoices([voice]).format([voice], STAFF_WIDTH);
+    new Formatter().joinVoices([voice]).format([voice], STAFF_WIDTH - 30);
     voice.draw(context);
 
     // A barra final padrão do V5 é invisível (fill: none, stroke: none)

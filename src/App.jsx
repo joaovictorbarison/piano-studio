@@ -19,7 +19,6 @@ import {
   MoreHorizontal,
   Music,
   Play,
-  Sparkles,
   Settings as SettingsIcon,
 } from "lucide-react";
 
@@ -95,7 +94,6 @@ import { SettingsScreen } from "./screens/SettingsScreen.jsx";
 import { SoonScreen } from "./screens/SoonScreen.jsx";
 import { SOON_SCREENS } from "./screens/soonData.js";
 import { TheoryScreen } from "./screens/TheoryScreen.jsx";
-import { SpikeF5Staff } from "./spike/SpikeF5Staff.jsx";
 
 const MAIN_NAV = [
   { id: "hoje", label: "Hoje", icon: Home },
@@ -103,8 +101,6 @@ const MAIN_NAV = [
   { id: "progresso", label: "Progresso", icon: BarChart3 },
   { id: "biblioteca", label: "Biblioteca", icon: Library },
   { id: "mais", label: "Mais", icon: MoreHorizontal },
-  // Spike da Fase 5 — partitura estática do padrão do catálogo.
-  { id: "spike-f5-staff", label: "Spike F5", icon: Sparkles },
 ];
 
 /** Diz qual item da barra principal deve ficar aceso em cada sub-tela. */
@@ -1494,9 +1490,6 @@ export default function App() {
             onFinish={handlePatternFinish}
           />
         ) : null;
-
-      case "spike-f5-staff":
-        return <SpikeF5Staff />;
 
       case "levadas":
         return (

@@ -1446,6 +1446,113 @@ para o nosso app.
 2. F5-02 — partitura estática de VexFlow para exercícios do app (Escala de
    Dó, arpejos, acordes, levadas).
 3. F5-03 — notas caindas sincronizadas com o metrônomo (motor já existe).
+4. F5-04/F5-05 — links de vídeo por padrão/peça/levada (completa — sugestões
+   verificadas por HTTP 200 + título/crédito oficiais) + PartituraScreen
+   unificada (pentagrama + notas caindo + grade + vídeo).
+
+## F6-03 — Loop de trecho e Pausar/Continuar (Fase 6, encerrada)
+
+**O que fiz:** loop de trecho no motor do transporte (`patternPlayer.js`):
+`setLoop(início, fim)` + `tick()` reâncora no início do trecho quando passa do
+fim (sem terminar). A API pública ganhou `setLoop`, `pausar` e `retomar`. Na
+tela (`PartituraScreen`): botões de "Início/Fim do loop", "Sem loop",
+"Pausar/Continuar" (aparecem na forma prática; em espera já existia o
+checkpoint pausado).
+
+**Testes:** 5 novos em `patternPlayer.test.js` (loops normalizam, sem loop
+termina, com loop não termina depois do fim). 420/420 passam.
+
+**Verificado via Playwright:** status "Tocando" com loop marcado após 5s;
+"Pausar" → "Esperando a sua nota"; "Continuar" → "Tocando"; "Sem loop"
+recomeça o padrão normalmente.
+
+## F6-06 — Teclado MIDI USB via Web MIDI (Fase 6)
+
+**O que fiz:** `src/lib/midiInput.js` — wrapper do Web MIDI
+(`supportsWebMidi`, `listMidiInputs`, `connectMidi`); botão "Conectar
+teclado MIDI" na `PartituraScreen` — notas do teclado disparam
+`transport.pressMidi`. **Aviso:** quando o navegador não suporta Web MIDI, o
+botão desativa e mostra "Este navegador não suporta Web MIDI — use um
+navegador com suporte a teclado MIDI."
+
+**Verificado:** headless Chromium não suporta Web MIDI → botão desativado +
+aviso visível; os utilitários no Node não lançam. Lint 0 erros; 422/422
+testes.
+
+## F7A — Nuvem e contas (Fase 7, Fase 7A)
+
+**O que fiz (tudo montado para F7A):**
+- `npm install @supabase/supabase-js`; `src/lib/supabase.js` (client memoizado).
+- `src/lib/cloudSync.js`: `cloudLogin/cloudSignup/cloudLogout/cloudUserEmail/cloudUserId`,
+  `ensureCloudProfile`, `cloudPullAndMerge`, `cloudPush`, e o merge
+  `mergeBackups/mergeEntityLists/mergeObjectByUpdatedAt/escolherMaisRecente`
+  (mais recente vence por entidade; empate → remoto).
+- `supabase/schema.sql` — tabelas `profiles` (aluno/professor, RLS: todos lêem
+  o tipo, dono edita/cria próprio) e `backup` (RLS: só o dono, BackupData/AppState).
+- `.env.local` (ignorado) + template com `VITE_SUPABASE_URL`/`VITE_SUPABASE_PUBLISHABLE_KEY`.
+- `src/screens/SettingsScreen.jsx` — card "Nuvem": status, login (email+senha,
+  "Entrar"/"Criar conta"), seleção de tipo (aluno/professor), "Sair",
+  "Sincronizar agora", alertas de erro.
+- `src/App.jsx` — estado `cloud` + `nuvemEntrar/nuvemCriarConta/nuvemSair/nuvemSincronizar`
+  (login: pull+merge → `setState`; sincronizar: `cloudPush` + toast).
+
+**Tratamento de conflito:** merge por entidade — `updatedAt/createdAt/completedAt`,
+mais recente ganha. Sem credenciais: `hasSupabaseConfig()` desliga o
+`cloudUserEmail` mount (status "sem_conta") e o card mostra o formulário.
+
+**Verificado via Playwright (`localhost:5173`):** Cartão "Nuvem" na
+SettingsScreen: emailInput + botões Entrar/Criar conta presentes. Lint 0
+erros; 427/427 testes.
+
+**Depois de conseguir a URL + chave (`https://…supabase.co` + chave
+publishable em `.env.local`):** testes reais com credenciais do projeto:
+- Signup via `Criar conta`: fix do bug inicial (`signUpWithPassword` →
+  `signUp` do @supabase/supabase-js 2.119.2). Captura do corpo do request:
+  `POST /auth/v1/signup` com `{"email":…,"password":…,"data":{}}`.
+- 429 `over_email_send_rate_limit` do Supabase (limite de signups do
+  projeto) — o app exibe o erro do servidor corretamente.
+- Happy path verificado com Playwright **com interceptação (mock)** da Web
+  API do Supabase: `Criar conta` → `Conectado como ze@12notas.dev` +
+  botões `Sair`/`Sincronizar agora`; `Sair` → voltou ao estado
+  "sem_conta"; `Entrar` → `Conectado como ze@12notas.dev`.
+
+**Nota F7A:** o app não fala de "sessão inválida" — o erro do servidor
+Supabase aparece verbatim no card (fácil de corrigir no painel).
+
+**Aguardando:** projeto Supabase criado — `VITE_SUPABASE_URL` +
+`VITE_SUPABASE_PUBLISHABLE_KEY` em `.env.local` (aplicar
+`supabase/schema.sql` no SQL Editor). Com as credenciais: Entrar/SignUp →
+Puxa+merge → "Sincronizar agora".
+
+Próximo: **F7B — Professor** (turma por convite, visão de progresso/sessões,
+atribuir rotinas com prazo, feedback por sessão, aulas e materiais).
+
+### NOTA F8 (superpowers)
+
+Planejo a Fase 8 (Polimento e futuro) quando F7 estiver estável:
+UI passado pelo fluxo (cadastro w/ toast, validação de e-mail/senha),
+Docs F7B/F7C (PLANO + DIARIO), refinamento do schema F7B/F7C.
+
+## F7B fatia 1 — Turma por convite + painel do professor (Fase 7)
+
+**O que fiz:**
+- **Schema:** `classrooms`, `classroom_members`, `invites` (com RLS — aluno vê apenas os próprios dados; professor vê apenas os alunos da própria turma; + política "professor lê backup dos alunos da turma" na tabela `backup`).
+- **cloudSync:** `gerarCodigoConvite`, `criarTurma`, `listarTurmasDoProfessor`, `listarTurmasDoAluno`, `criarConvite`, `entrarNaTurma`, `listarAlunosDaTurma`, `buscarProgressoAluno`.
+- **UI:** `ProfessorScreen` (criar turma, gerar convite, ver alunos + progresso), `EntrarTurmaScreen` (código de convite → entrar), MoreScreen sem "soon" para Professor + card "Entrar em turma".
+- **App.jsx:** rotas "professor" e "entrar-turma", passando `cloud` e `userName`.
+
+**Verificado via Playwright (`localhost:5173`):** ambas as telas renderizam sem erros — "Criar nova turma" e "Código de convite" presentes. Lint 0 erros; 428/428 testes; build ✓.
+
+**Pendente (fatia 2):** atribuir rotinas com prazo, feedback por sessão, aulas e materiais.
+
+**Importante:** o usuário precisa re-rodar `supabase/schema.sql` no SQL Editor (novas tabelas + RLS + grants) para F7B fatia 1 funcionar.
+
+## F6-05 — Partitura sincronizada (P3)
+
+Verificado por código: a `ScoreView` rola pelo `progress` (0..1) passado do
+`PartituraScreen` — `progressoPentagrama = passoAtual/total`, com
+`passoAtual = stepAtTime(pattern, bpm, elapsedMs)` — ou seja, o pentagrama
+acompanda o play já na forma prática.
 
 ## Prints
 
@@ -1475,3 +1582,125 @@ errors no console; staff SVG renderizado com 25 paths e 15 noteheads
 `.superpowers/shot-spike-f5-staff.png`.
 
 **Decisão ficada:** F5-02 de VexFlow ✓ — a escolha do spike da Fase 5 se sustenta.
+
+---
+
+## Sprint — F7B fatia 1: Turma por convite + painel do professor
+
+**O que construí:** schema no Supabase (`classrooms`, `classroom_members`, `invites`) com RLS; funções em `cloudSync.js` (`criarTurma`, `listarTurmasDoProfessor`, `listarTurmasDoAluno`, `criarConvite`, `entrarNaTurma`, `listarAlunosDaTurma`, `buscarProgressoAluno`, `removerAlunoDaTurma`, `sairDaTurma`); telas `ProfessorScreen` e `EntrarTurmaScreen`; entrada na turma por código de convite de 6 caracteres; painel do professor com lista de alunos e progresso (rotinas, sessões, XP); botões de remover aluno e sair da turma.
+
+**Conceitos que aprendi:**
+- **RLS e roles:** políticas `TO anon` não se aplicam a usuários autenticados (role `authenticated`). Para o app funcionar com login, as políticas precisam valer para todos os roles (ou `authenticated`). Subqueries cruzadas entre tabelas com RLS geram "infinite recursion" — resolvido com funções `SECURITY DEFINER`.
+- **SECURITY DEFINER:** função que executa como o dono da tabela, bypassando o RLS. Útil para operações que precisam ler/escrever tabelas protegidas (ex.: incrementar contador de usos de convite, entrar na turma, remover aluno).
+- **Supabase session:** `auth.getSession()` precisa ser awaited; o JWT precisa estar setado no cliente para `auth.uid()` funcionar nas políticas. `signInWithPassword` seta a sessão automaticamente.
+- **Convite por código:** o código é o segredo; o aluno lê o convite por código (`USING (true)`) e entra via função SECURITY DEFINER.
+
+**O que ainda me deixou dúvida:** como lidar com a expiração de sessão no cliente e com a confirmação de e-mail no Supabase (rate limit em testes). A migração de usuários criados direto no dashboard exige criação manual de perfil.
+
+**O que faria diferente:** começar as políticas de RLS já aplicáveis a `authenticated` (ou sem role) desde o início; usar funções SECURITY DEFINER para todas as operações de escrita cruzada; testar o fluxo completo com duas contas cedo.
+
+---
+
+## Sprint — Redesign: professor direto (sem turma)
+
+**O que construí:** remoção do intermédio de turma; aluno liga-se diretamente ao professor via código de convite. Tabelas `professor_students` e `professor_invites`; RLS e RPCs atualizadas para usar `professor_id`/`student_id`. Telas `ProfessorScreen` e `EntrarTurmaScreen` reescritas para o modelo direto. Atribuições aparecem em "Minhas rotinas" do aluno com botões "Aceitar" (copia para rotinas pessoais, editável) e "Concluir" (manual). Materiais suportam envio para aluno específico ou todos.
+
+**Conceitos que aprendi:**
+- **Redesign de modelo:** trocar "turma" por "vínculo direto professor-aluno" simplifica RLS (sem subqueries cruzadas) e a UX.
+- **Snapshot imutável + cópia editável:** a rotina atribuída é um snapshot (não muda se o professor editar a original); o aluno pode "aceitá-la" como cópia pessoal e editar livremente.
+- **Status manual:** conclusão é marcada pelo aluno (não automática), preservando o significado pedagógico.
+
+**O que ainda me deixou dúvida:** materiais com anexo de arquivo (upload no material) ainda não integrado ao UI de envio — por enquanto só link/texto. Notificações push e resposta do aluno ao feedback ficam para F7C.
+
+**O que faria diferente:** planejar o modelo de vínculo direto desde a fatia 1, evitando a refatoração de turmas.
+
+---
+
+## Sprint — F7C: Comunidade fechada, notificações e privacidade (Fase 7)
+
+**O que construí:** feed fechado por professor com posts, comentários e
+curtidas; moderação pelo professor (e remoção do próprio conteúdo pelo autor);
+notificações in-app com badge na tela Mais, na sidebar e na navegação inferior
+(polling de 30 s); política de privacidade em linguagem simples e botão de
+exclusão da conta. No Supabase: tabelas `posts`, `post_comments`, `post_likes`,
+`notifications`, `push_subscriptions`, RLS por vínculo direto professor↔aluno e
+RPC `apagar_minha_conta()` (SECURITY DEFINER).
+
+**Conceitos que aprendi:**
+- **Comunidade fechada por vínculo:** a RLS decidiu quem vê o post usando o
+  `professor_id` do post — ou o próprio professor, ou um aluno presente em
+  `professor_students` com aquele professor. Aluno de outro professor não vê.
+- **Snapshot + agregação:** contagens de curtidas/comentários são derivadas das
+  tabelas relacionadas (`contagensDoFeed`), não guardadas no post; a UI recebe
+  uma lista pronta e não precisa de uma consulta por post.
+- **Notificação sem push real:** sem HTTPS, VAPID keys ou edge function, o
+  caminho confiável no uso atual é in-app: contador de não lidas consultado ao
+  entrar e periodicamente, com falha silenciosa quando offline.
+- **Exclusão em cascata:** apagar o usuário em `auth.users` remove perfil,
+  backup, vínculos, posts e notificações por `ON DELETE CASCADE`; a RPC roda
+  como `SECURITY DEFINER` e só aceita `auth.uid()`, então ninguém apaga a conta
+  de outro usuário.
+- **Reaplicação de schema:** `CREATE POLICY` falha se a política já existe
+  (erro 42710). `DROP POLICY IF EXISTS` antes de **cada uma** das políticas —
+  inclusive as das seções antigas de turma e as do vínculo direto — deixa o
+  `schema.sql` reexecutável; um teste estrutural (`supabase/schema.test.mjs`)
+  confere o pareamento DROP→CREATE para não esquecer nenhuma.
+
+**O que ainda me deixou dúvida:** a aplicação real do SQL no Supabase e o smoke
+com duas contas (professor e aluno) não foram feitos aqui — sem sessão real não
+dá para confirmar notificações nem permissões de moderação ponta a ponta. Web
+push e consentimento de responsável por menores ficaram adiados; anexo de
+arquivo em materiais também segue pendente.
+
+**O que faria diferente:** escrever os testes SSR/aggregation antes do código da
+tela e das funções — o que já estava escrito precisou ser verificado depois,
+com menos poder de descoberta. Também teria validado as RPCs com duas contas
+antes de montar a UI de moderação.
+
+**Verificação:** 434/434 testes; lint 0 erros; build ✓. Smoke no navegador em
+`localhost:5173`: Mais → Comunidade mostra o aviso de comunidade fechada e a
+orientação para entrar na nuvem, sem erros no console; Privacidade visível.
+
+---
+
+## Sprint — F7D: vídeos na comunidade por link (Fase 7)
+
+**O que construí:** o aluno publica o vídeo no próprio YouTube ou Instagram e
+cola o link no composer da comunidade. Um normalizador único (`videoLinks.js`)
+aceita `watch`, `youtu.be`, `shorts`, `/p/`, `/reel/` e `/reels/` e guarda só a
+URL canônica em `posts.video_url`; a RPC `criar_post` ganhou o 4º argumento e o
+`CHECK` do banco barra qualquer formato fora do canônico. No feed, o YouTube
+embute com link "Abrir no YouTube" abaixo; o Instagram tenta oEmbed e cai para
+"Abrir no Instagram" quando o post não é embutível.
+
+**Decisão — links externos, não upload:** o vídeo fica na plataforma do aluno
+por cota e privacidade. O Supabase Free tem 1 GB de storage e 5 GB de egress —
+vídeo não cabe sem migrar para o Pro. O canal da escola via YouTube Data API
+exigiria cota própria de inserções e escolher entre público/unlisted (qualquer
+pessoa com o link vê) ou privado (só a conta da escola vê); publicar no perfil
+do aluno deixa a visibilidade com ele e custa zero de storage ao app.
+
+**Privacidade:** a tela "Seus dados" agora diz que o app guarda apenas o link,
+que o arquivo continua no YouTube ou Instagram do aluno, que essas plataformas
+recebem a visita e podem usar cookies próprios, e que o app não recebe nem
+guarda o que o Instagram devolve. O HTML/metadados do oEmbed vivem só no estado
+do componente — nada no Supabase, nada no `localStorage`. Nenhuma dependência
+nova: os testes de renderização seguem no padrão SSR com esbuild.
+
+**O que aprendi:** normalizar na entrada e validar de novo no banco evita que
+um INSERT direto (a política de escrita do autor continua permitindo) grave um
+link que o player não entende. Um único normalizador para composer e card
+garante que o que foi aceito na publicação é o que será exibido depois.
+
+**O que ainda me deixou dúvida:** posts de contas privadas, Stories e embeds
+desativados não têm player dentro do app — viram link externo por decisão, não
+por erro. O limite de 1.000 requisições/hora do oEmbed pode exigir busca só
+para cards visíveis se a comunidade crescer; hoje isso não se aplica.
+
+**O que faria diferente:** nada de fundamental — a fatia confirmou que a
+restrição de cota do Free é uma boa âncora de discussão com o professor antes
+de prometer vídeo dentro do app.
+
+**Verificação:** 453/453 testes; lint 0 erros (só avisos pré-existentes);
+build ✓. O teste SSR da Privacidade falhou primeiro nos dois novos asserts
+(`guarda apenas o link` e `YouTube ou Instagram`) e passou depois do texto.

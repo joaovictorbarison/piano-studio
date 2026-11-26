@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
   ArchiveRestore,
+  Check,
   ChevronDown,
   ChevronRight,
   Copy,
@@ -33,6 +34,9 @@ import { calculateRoutineMinutes } from "../domain.js";
 
 export function PracticeScreen({
   routines,
+  assignedRoutines = [],
+  onMarkAssignedComplete,
+  onAcceptAssignedRoutine,
   pieces = [],
   onOpenRoutine,
   onStartRoutine,
@@ -71,6 +75,57 @@ export function PracticeScreen({
           </Button>
         }
       />
+
+      {assignedRoutines.length > 0 && (
+        <div className="mb-4 space-y-3">
+          <h2 className="text-sm font-bold text-slate-100">Tarefas do professor</h2>
+          {assignedRoutines.map((routine) => (
+            <Card key={routine.id} className="border-amber-500/20 bg-amber-500/5">
+              <div className="flex items-start justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (routine.accepted && routine.acceptedRoutineId) {
+                      const copy = routines.find((r) => r.id === routine.acceptedRoutineId);
+                      if (copy) onOpenRoutine(copy);
+                    } else if (onAcceptAssignedRoutine) {
+                      onAcceptAssignedRoutine(routine);
+                    }
+                  }}
+                  className="min-w-0 flex-1 rounded-lg text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60"
+                >
+                  <span className="flex items-center gap-1.5">
+                    <h3 className="truncate text-base font-bold text-slate-50">{routine.title}</h3>
+                    <Badge tone="amber">do professor</Badge>
+                    {routine.accepted && <Badge tone="slate">aceita</Badge>}
+                  </span>
+                  <p className="mt-1 text-[11px] text-slate-500">
+                    {routine.items.length} exercício{routine.items.length === 1 ? "" : "s"} ·{" "}
+                    {routine.completed ? "Concluída" : "Pendente"}
+                  </p>
+                </button>
+                <div className="flex shrink-0 gap-2">
+                  <Button onClick={() => onStartRoutine(routine)}>
+                    <Play className="h-4 w-4 fill-current" />
+                    Iniciar
+                  </Button>
+                  {!routine.accepted && onAcceptAssignedRoutine && (
+                    <Button variant="secondary" onClick={() => onAcceptAssignedRoutine(routine)}>
+                      Aceitar
+                    </Button>
+                  )}
+                  {!routine.completed && onMarkAssignedComplete && (
+                    <Button variant="secondary" onClick={() => onMarkAssignedComplete(routine.assignmentId)}>
+                      <Check className="h-4 w-4" />
+                      Concluir
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
 
       {routines.length === 0 ? (
         <EmptyState

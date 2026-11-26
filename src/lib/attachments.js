@@ -16,6 +16,7 @@ import {
   openMediaDatabase,
   runStoreTransaction,
 } from "./mediaDb.js";
+import { supabaseClient } from "./supabase.js";
 
 /** Limite por arquivo: 10 MB. */
 export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
@@ -131,6 +132,57 @@ export function validateAttachmentFile(file) {
  *   | { ok: false, error: string }
  * >}
  */
+async function cloudUserId() {
+  try {
+    const { data } = await supabaseClient().auth.getSession();
+    return data?.session?.user?.id ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function uploadAttachmentToCloud(id, blob) {
+  const userId = await cloudUserId();
+  if (!userId) return { ok: false, error: "Sem sessão ativa." };
+  try {
+    const path = `${userId}/${id}`;
+    const { error } = await supabaseClient()
+      .storage.from("attachments")
+      .upload(path, blob, { upsert: true });
+    if (error) return { ok: false, error: error.message };
+    return { ok: true, path };
+  } catch (error) {
+    return { ok: false, error: error?.message ?? "Falha no upload." };
+  }
+}
+
+export async function downloadAttachmentFromCloud(id) {
+  const userId = await cloudUserId();
+  if (!userId) return { ok: false, error: "Sem sessão ativa." };
+  try {
+    const path = `${userId}/${id}`;
+    const { data, error } = await supabaseClient()
+      .storage.from("attachments")
+      .download(path);
+    if (error || !data) return { ok: false, error: error?.message ?? "Não encontrado." };
+    return { ok: true, blob: data };
+  } catch (error) {
+    return { ok: false, error: error?.message ?? "Falha no download." };
+  }
+}
+
+export async function deleteAttachmentFromCloud(id) {
+  const userId = await cloudUserId();
+  if (!userId) return { ok: true };
+  try {
+    const path = `${userId}/${id}`;
+    await supabaseClient().storage.from("attachments").remove([path]);
+    return { ok: true };
+  } catch {
+    return { ok: true };
+  }
+}
+
 export async function saveAttachment(file, options = {}) {
   const validation = validateAttachmentFile(file);
   if (!validation.ok) return validation;
@@ -154,6 +206,9 @@ export async function saveAttachment(file, options = {}) {
 
     db.close();
 
+    // Tenta enviar para a nuvem (se estiver conectado). Não bloqueia o fluxo.
+    uploadAttachmentToCloud(id, file).catch(() => {});
+
     return {
       ok: true,
       attachment: { id, name, type: file.type, size: file.size },
@@ -173,6 +228,7 @@ export async function saveAttachment(file, options = {}) {
  * @returns {Promise<{ ok: true, blob: Blob } | { ok: false, error: string }>}
  */
 export async function loadAttachment(id) {
+  // 1. Tenta no IndexedDB local.
   try {
     const db = await openMediaDatabase();
 
@@ -185,20 +241,39 @@ export async function loadAttachment(id) {
 
     db.close();
 
-    if (!record) {
-      return {
-        ok: false,
-        error: "O arquivo não foi encontrado neste aparelho.",
-      };
+    if (record?.blob) {
+      return { ok: true, blob: record.blob };
     }
-
-    return { ok: true, blob: record.blob };
   } catch {
-    return {
-      ok: false,
-      error: "Não foi possível abrir o arquivo neste navegador.",
-    };
+    // segue para o fallback na nuvem
   }
+
+  // 2. Fallback: tenta baixar da nuvem (outro aparelho) e cacheia localmente.
+  const downloaded = await downloadAttachmentFromCloud(id);
+  if (downloaded.ok && downloaded.blob) {
+    try {
+      const db = await openMediaDatabase();
+      await runStoreTransaction(db, ATTACHMENTS_STORE, "readwrite", (store) =>
+        store.put({
+          id,
+          name: "Arquivo",
+          type: downloaded.blob.type,
+          size: downloaded.blob.size,
+          blob: downloaded.blob,
+          updatedAt: new Date().toISOString(),
+        }),
+      );
+      db.close();
+    } catch {
+      // cache falhou; ainda retorna o blob
+    }
+    return { ok: true, blob: downloaded.blob };
+  }
+
+  return {
+    ok: false,
+    error: "O arquivo não foi encontrado neste aparelho.",
+  };
 }
 
 /**
@@ -240,9 +315,11 @@ export async function deleteAttachment(id) {
     );
 
     db.close();
-
-    return { ok: true };
   } catch {
-    return { ok: false };
+    // segue
   }
+
+  deleteAttachmentFromCloud(id).catch(() => {});
+
+  return { ok: true };
 }

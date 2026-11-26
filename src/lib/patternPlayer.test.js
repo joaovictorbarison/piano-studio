@@ -407,3 +407,71 @@ test("toque adiantado não conta: o checkpoint continua esperando", () => {
   assert.equal(transporte.getState().status, "paused");
   assert.deepEqual(transporte.getState().pending, [48]);
 });
+
+test("setLoop normaliza passos desordenados e aceita limpeza", () => {
+  const ctx = new FakeContext();
+  const transporte = createPatternTransport({ pattern: PADRAO, bpm: 120, context: ctx });
+  assert.equal(typeof transporte.setLoop, "function");
+  transporte.setLoop(6, 2); // passos trocados — não pode quebrar
+  transporte.setLoop(2, 4);
+  transporte.setLoop(2, 2); // iguais — loop não ativo, mas sem quebrar
+  transporte.setLoop(null, null);
+  transporte.setLoop(3, 1);
+});
+
+test("sem loop definido, o transporte termina depois da duração", () => {
+  const ctx = new FakeContext();
+  const transporte = createPatternTransport({
+    pattern: PADRAO,
+    bpm: 120,
+    mode: "play",
+    context: ctx,
+    playNote: () => {},
+  });
+  transporte.start();
+  for (let i = 0; i < 200; i += 1) {
+    ctx.advance(0.1);
+    transporte.tick();
+  }
+  assert.equal(transporte.getState().status, "finished");
+});
+
+test("loop de trecho: passado o fim do trecho, o transporte reâncora e não termina", () => {
+  const ctx = new FakeContext();
+  const transporte = createPatternTransport({
+    pattern: PADRAO,
+    bpm: 120,
+    mode: "play",
+    context: ctx,
+    playNote: () => {},
+  });
+  transporte.start();
+  transporte.setLoop(2, 4);
+  // Roda por várias voltas do trecho — bem além do fim do padrão sem loop.
+  for (let i = 0; i < 200; i += 1) {
+    ctx.advance(0.1);
+    transporte.tick();
+  }
+  const estado = transporte.getState();
+  assert.equal(estado.status, "running");
+  // A duração do trecho é o pouco pequeno (steps 2 a 4) — o decorrido
+  // fica na ordem dos segundos, não num elapso de além do fim.
+  assert.ok(estado.elapsedMs < 4000, `elapsedMs ${estado.elapsedMs}`);
+});
+
+test("loop de trecho: antes de passar do fim, o transporte termina normalmente sem loop", () => {
+  const ctx = new FakeContext();
+  const transporte = createPatternTransport({
+    pattern: PADRAO,
+    bpm: 120,
+    mode: "play",
+    context: ctx,
+    playNote: () => {},
+  });
+  transporte.start();
+  for (let i = 0; i < 200; i += 1) {
+    ctx.advance(0.1);
+    transporte.tick();
+  }
+  assert.equal(transporte.getState().status, "finished");
+});

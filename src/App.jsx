@@ -9,11 +9,9 @@
  * entram só na Fase 5, quando houver uma razão real para eles.
  */
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ArrowLeft,
   BarChart3,
-  ChevronRight,
   Home,
   Library,
   MoreHorizontal,
@@ -23,17 +21,12 @@ import {
 } from "lucide-react";
 
 import {
-  Badge,
-  Button,
-  Card,
   ConfirmDialog,
-  PageHeader,
   SaveErrorBanner,
   Toast,
 } from "./components/ui.jsx";
 import { classNames } from "./lib/classNames.js";
 import {
-  LEVELS,
   createAudioTrack,
   createEmptyState,
   createPiece,
@@ -48,12 +41,12 @@ import {
   updateRoutine,
   createId,
 } from "./domain.js";
-import { createPieceFromCatalog } from "./data/pieceCatalog.js";
 import {
-  PATTERN_CATALOG,
-  PATTERN_FAMILIES,
-  getPattern,
-} from "./data/patterns/index.js";
+  createPieceFromCatalog,
+  PIECE_CATALOG,
+} from "./data/pieceCatalog.js";
+import { LEVADA_CATALOG } from "./data/levadaCatalog.js";
+import { PATTERN_CATALOG, getPattern } from "./data/patterns/index.js";
 import {
   clearAttachments,
   deleteAttachment,
@@ -68,24 +61,42 @@ import {
   validateAudioMetadata,
 } from "./lib/audioTracks.js";
 import { suggestGrooveForLevada } from "./lib/groove.js";
-import { formatKey } from "./lib/keys.js";
 import { clearState, loadState, saveState } from "./lib/storage.js";
 import { normalizeBpmMemory } from "./lib/exerciseBpm.js";
 import { downloadBackup, parseBackupFile } from "./lib/backup.js";
+import { hasSupabaseConfig, supabaseClient } from "./lib/supabase.js";
+import {
+  apagarMinhaConta,
+  cloudLogin,
+  cloudLogout,
+  cloudPullAndMerge,
+  cloudPush,
+  cloudSignup,
+  cloudUserEmail,
+  cloudUserId,
+  cloudUserType,
+  contarNotificacoesNaoLidas,
+  ensureCloudProfile,
+  listarAtribuicoesAluno,
+  marcarAtribuicaoConcluida,
+} from "./lib/cloudSync.js";
 import { AboutScreen } from "./screens/AboutScreen.jsx";
+import { ComunidadeScreen } from "./screens/ComunidadeScreen.jsx";
 import { BackingTracksScreen } from "./screens/BackingTracksScreen.jsx";
 import { HomeScreen } from "./screens/HomeScreen.jsx";
-import { LevadasScreen } from "./screens/LevadasScreen.jsx";
 import { LevadaPracticeScreen } from "./screens/LevadaPracticeScreen.jsx";
 import { LibraryScreen } from "./screens/LibraryScreen.jsx";
+import { EntrarTurmaScreen } from "./screens/EntrarTurmaScreen.jsx";
 import { MoreScreen } from "./screens/MoreScreen.jsx";
+import { ProfessorScreen } from "./screens/ProfessorScreen.jsx";
 import { OnboardingScreen } from "./screens/OnboardingScreen.jsx";
 import { PartituraScreen } from "./screens/PartituraScreen.jsx";
+import { ExerciseScreen } from "./screens/ExerciseScreen.jsx";
 import { PieceCatalogScreen } from "./screens/PieceCatalogScreen.jsx";
 import { PieceDetailScreen } from "./screens/PieceDetailScreen.jsx";
+import { PrivacidadeScreen } from "./screens/PrivacidadeScreen.jsx";
 import { PracticeScreen } from "./screens/PracticeScreen.jsx";
 import { ProgressScreen } from "./screens/ProgressScreen.jsx";
-import { RepertoireScreen } from "./screens/RepertoireScreen.jsx";
 import { RoutineDetailScreen } from "./screens/RoutineDetailScreen.jsx";
 import { RoutineEditorScreen } from "./screens/RoutineEditorScreen.jsx";
 import { SessionDetailScreen } from "./screens/SessionDetailScreen.jsx";
@@ -114,11 +125,9 @@ const SCREEN_TO_TAB = {
   "sessao-detalhe": "progresso",
   biblioteca: "biblioteca",
   catalogo: "biblioteca",
-  repertorio: "biblioteca",
+  exercicios: "biblioteca",
   peca: "biblioteca",
-  levadas: "biblioteca",
   levada: "biblioteca",
-  partituras: "biblioteca",
   partitura: "biblioteca",
   backing: "biblioteca",
   teoria: "biblioteca",
@@ -127,14 +136,11 @@ const SCREEN_TO_TAB = {
   midi: "mais",
   comunidade: "mais",
   professor: "mais",
+  "entrar-turma": "mais",
+  privacidade: "mais",
   config: "mais",
   sobre: "mais",
 };
-
-/** Rótulo de cada nível de padrão, em português. */
-const PATTERN_LEVEL_LABELS = Object.fromEntries(
-  LEVELS.map((level) => [level.id, level.label]),
-);
 
 /**
  * Rotina criada no primeiro uso.
@@ -173,13 +179,49 @@ function createStarterRoutine() {
   });
 }
 
+/**
+ * Padrões que são peças do catálogo — a lista de exercícios tem que ser
+ * só exercícios: musicais (Ciranga Cirandinha, Atirei o Pau No Gato, Hino
+ * Nacional...) ficam no "Catálogo de peças".
+ */
+const CATALOG_PIECE_PATTERN_IDS = new Set(
+  PIECE_CATALOG.map((piece) => piece.patternId).filter(Boolean),
+);
+
 export default function App() {
   const [state, setState] = useState(() => loadState());
   const [screen, setScreen] = useState("hoje");
+  const [notificationCount, setNotificationCount] = useState(0);
   const [theoryTab, setTheoryTab] = useState("ciclo");
   const [sessionRoutine, setSessionRoutine] = useState(null);
   const [sessionMetronome, setSessionMetronome] = useState(null);
   const [editingRoutine, setEditingRoutine] = useState(null);
+  const [assignedRoutines, setAssignedRoutines] = useState([]);
+
+  /** F7A — estado da nuvem na SettingsScreen: status/e-mail/busy/error. */
+  const [cloud, setCloud] = useState(() => ({
+    status: "sem_conta",
+    email: "",
+    type: null,
+    busy: false,
+    error: "",
+  }));
+
+  /** No mount: ao abrir com sessão ativa, mostra "Conectado". */
+  useEffect(() => {
+    if (!hasSupabaseConfig()) return undefined;
+    let ativo = true;
+    cloudUserEmail().then((email) => {
+      if (ativo && email) {
+        cloudUserType().then((type) => {
+          if (ativo) setCloud((prev) => ({ ...prev, status: "conectado", email, type }));
+        });
+      }
+    });
+    return () => {
+      ativo = false;
+    };
+  }, []);
   // Itens iniciais pré-preenchidos por sugestões vindas do quiz de teoria.
   const [editorInitialItems, setEditorInitialItems] = useState([]);
   const [viewingRoutine, setViewingRoutine] = useState(null);
@@ -572,10 +614,6 @@ export default function App() {
     pushTo("sessao");
   };
 
-  const openCatalog = () => {
-    pushTo("catalogo");
-  };
-
   const openPiece = (piece) => {
     setViewingPiece(piece);
     pushTo("peca");
@@ -760,20 +798,6 @@ export default function App() {
           err instanceof Error ? err.message : "Não consegui abrir o arquivo.",
       };
     }
-  };
-
-  const createOwnPiece = (draft) => {
-    const piece = createPiece({ ...draft, source: "user-file" });
-
-    setState((previous) => ({
-      ...previous,
-      pieces: [...previous.pieces, piece],
-    }));
-    setToast({
-      type: "success",
-      title: "Peça criada",
-      message: `"${piece.title}" entrou no seu repertório.`,
-    });
   };
 
   /**
@@ -1171,6 +1195,302 @@ export default function App() {
     return result;
   };
 
+  /**
+   * F7A — Entra na nuvem: entra, puxa o backup remoto e mergea com o local
+   * (mais novo ganha por entidade). O resultado mergeado se torna o estado.
+   */
+  const nuvemEntrar = useCallback(async (email, password) => {
+    setCloud((prev) => ({ ...prev, busy: true, error: "" }));
+
+    const login = await cloudLogin(email, password);
+    if (!login.ok) {
+      setCloud((prev) => ({ ...prev, busy: false, error: login.error }));
+      return { ok: false, error: login.error };
+    }
+
+    const userId = login.userId ?? (await cloudUserId());
+    const existingType = await cloudUserType();
+
+    // Só cria o perfil se ele não existir — preserva o tipo (aluno/professor)
+    // definido no cadastro. Quem criou a conta via dashboard do Supabase
+    // precisa de um perfil; default "aluno".
+    if (!existingType && userId) {
+      await ensureCloudProfile(userId, "aluno", login.session);
+    }
+
+    const merge = await cloudPullAndMerge(state);
+    if (merge.ok && merge.data && merge.data.updatedAt) {
+      setState(merge.data);
+      // Evita push automático imediato após o pull/merge.
+      suppressAutoSyncUntilRef.current = Date.now() + 8000;
+      lastPushedUpdatedAtRef.current = merge.data.updatedAt;
+    }
+
+    const type = existingType ?? "aluno";
+
+    const ok = merge.ok;
+    setCloud((prev) => ({
+      ...prev,
+      busy: false,
+      status: "conectado",
+      email: login.email,
+      type,
+      error: ok ? "" : merge.error,
+    }));
+    return { ok, error: ok ? "" : (merge.error ?? "") };
+  }, [state]);
+
+  /**
+   * F7A — Cria a conta (aluno por padrão; professor via o tipo selecionado).
+   */
+  const nuvemCriarConta = useCallback(async (email, password, type = "aluno") => {
+    setCloud((prev) => ({ ...prev, busy: true, error: "" }));
+
+    const signup = await cloudSignup(email, password, type);
+    if (!signup.ok) {
+      setCloud((prev) => ({ ...prev, busy: false, error: signup.error }));
+      return { ok: false, error: signup.error };
+    }
+
+    const userId = signup.userId ?? (await cloudUserId());
+    const existingType = await cloudUserType();
+
+    // Só cria o perfil se ele não existir — preserva o tipo (aluno/professor)
+    // definido no cadastro. Quem criou a conta via dashboard do Supabase
+    // precisa de um perfil; default "aluno".
+    if (!existingType && userId) {
+      await ensureCloudProfile(userId, type, signup.session);
+    }
+
+    const merge = await cloudPullAndMerge(state);
+    if (merge.ok && merge.data && merge.data.updatedAt) {
+      setState(merge.data);
+      suppressAutoSyncUntilRef.current = Date.now() + 8000;
+      lastPushedUpdatedAtRef.current = merge.data.updatedAt;
+    }
+
+    const ok = merge.ok;
+    setCloud((prev) => ({
+      ...prev,
+      busy: false,
+      status: "conectado",
+      email: signup.email,
+      type,
+      error: ok ? "" : merge.error,
+    }));
+    return { ok, error: ok ? "" : (merge.error ?? "") };
+  }, [state]);
+
+  /** F7A — Sair da nuvem: os dados locais continuam no aparelho. */
+  const nuvemSair = useCallback(async () => {
+    await cloudLogout();
+    setCloud({ status: "sem_conta", email: "", type: null, busy: false, error: "" });
+    return { ok: true };
+  }, []);
+
+  /**
+   * F7C/LGPD — Apaga a conta na nuvem e os dados locais deste aparelho.
+   * A confirmação acontece aqui para valer tanto em Configurações quanto em
+   * Privacidade; a tela só recebe o resultado.
+   */
+  const nuvemApagarConta = useCallback(async () => {
+    if (cloud.status !== "conectado") {
+      return { ok: false, error: "Entre na nuvem para apagar a conta." };
+    }
+    const confirmado = await requestConfirm({
+      title: "Apagar sua conta na nuvem?",
+      description:
+        "Perfil, backup, vínculos, publicações e notificações serão removidos. Os dados deste aparelho também serão apagados. Essa ação não pode ser desfeita.",
+      confirmLabel: "Apagar minha conta",
+      cancelLabel: "Cancelar",
+      tone: "danger",
+    });
+    if (!confirmado) return { ok: false, cancelled: true };
+
+    const resultado = await apagarMinhaConta();
+    if (!resultado.ok) return resultado;
+
+    await clearAttachments();
+    await clearAudioTracks();
+    clearState();
+    setState(createEmptyState());
+    setSessionRoutine(null);
+    setSessionMetronome(null);
+    setEditingRoutine(null);
+    setViewingRoutine(null);
+    setViewingSession(null);
+    setViewingPiece(null);
+    setAssignedRoutines([]);
+    setNotificationCount(0);
+    setCloud({ status: "sem_conta", email: "", type: null, busy: false, error: "" });
+    pushTo("hoje");
+    setToast({
+      type: "info",
+      title: "Conta apagada",
+      message: "Seus dados na nuvem e neste aparelho foram removidos.",
+    });
+    return { ok: true };
+  }, [cloud.status, pushTo]);
+
+  /**
+   * F7A — Sincronizar agora: envia o estado atual para a nuvem.
+   */
+  const nuvemSincronizar = useCallback(async () => {
+    if (!cloud.email) {
+      setCloud((prev) => ({ ...prev, error: "Entre na nuvem primeiro." }));
+      return { ok: false, error: "Entre na nuvem primeiro." };
+    }
+
+    setCloud((prev) => ({ ...prev, busy: true, error: "" }));
+    const result = await cloudPush(state);
+    if (result.ok) {
+      lastPushedUpdatedAtRef.current = state.updatedAt;
+    }
+    setCloud((prev) => ({ ...prev, busy: false }));
+
+    setToast(
+      result.ok
+        ? {
+            type: "success",
+            title: "Sincronizado",
+            message: "Dados enviados para a nuvem.",
+          }
+        : {
+            type: "error",
+            title: "Falha ao sincronizar",
+            message: result.error,
+          },
+    );
+    return result;
+  }, [state, cloud.email]);
+
+  // ── Auto-sync (F7A+): envia o estado para a nuvem automaticamente
+  //    quando ele muda, com debounce de 5s, se estiver conectado.
+  const autoSyncTimerRef = useRef(null);
+  const lastPushedUpdatedAtRef = useRef(null);
+  const suppressAutoSyncUntilRef = useRef(0);
+
+  useEffect(() => {
+    if (cloud.status !== "conectado" || !cloud.email) return;
+    if (Date.now() < suppressAutoSyncUntilRef.current) return;
+    if (!state?.updatedAt) return;
+    if (state.updatedAt === lastPushedUpdatedAtRef.current) return;
+
+    if (autoSyncTimerRef.current) clearTimeout(autoSyncTimerRef.current);
+    autoSyncTimerRef.current = setTimeout(async () => {
+      const result = await cloudPush(state);
+      if (result.ok) {
+        lastPushedUpdatedAtRef.current = state.updatedAt;
+      }
+    }, 5000);
+
+    return () => {
+      if (autoSyncTimerRef.current) clearTimeout(autoSyncTimerRef.current);
+    };
+  }, [state, cloud.status, cloud.email]);
+
+  // ── F7C — contador de notificações não lidas (in-app).
+  //    Consulta a nuvem ao entrar e a cada 30 s; falha silenciosa (offline).
+  useEffect(() => {
+    if (cloud.status !== "conectado") {
+      setNotificationCount(0);
+      return undefined;
+    }
+    const atualizar = async () => {
+      const resultado = await contarNotificacoesNaoLidas();
+      if (resultado.ok) setNotificationCount(resultado.count ?? 0);
+    };
+    atualizar();
+    const timer = setInterval(atualizar, 30000);
+    return () => clearInterval(timer);
+  }, [cloud.status]);
+
+  /** F7A — Altera o tipo de conta (aluno/professor) no Supabase. */
+  const nuvemTipo = useCallback(async (type) => {
+    const userId = await cloudUserId();
+    if (!userId) {
+      setCloud((prev) => ({ ...prev, error: "Sem sessão ativa." }));
+      return { ok: false, error: "Sem sessão ativa." };
+    }
+    const { data: sessionData } = await supabaseClient().auth.getSession();
+    const result = await ensureCloudProfile(userId, type, sessionData?.session);
+    if (result.ok) {
+      setCloud((prev) => ({ ...prev, type, error: "" }));
+    } else {
+      setCloud((prev) => ({ ...prev, error: result.error }));
+    }
+    return result;
+  }, []);
+
+  const carregarAtribuicoesAluno = useCallback(async () => {
+    if (cloud.status !== "conectado") {
+      setAssignedRoutines([]);
+      return;
+    }
+    const result = await listarAtribuicoesAluno();
+    if (result.ok) {
+      setAssignedRoutines(
+        (result.assignments ?? []).map((a) => ({
+          id: a.id,
+          title: a.title,
+          items: a.routine_snapshot?.items ?? [],
+          assigned: true,
+          completed: !!a.completed_at,
+          accepted: !!a.accepted_routine_id,
+          acceptedRoutineId: a.accepted_routine_id ?? null,
+          assignmentId: a.id,
+          snapshot: a.routine_snapshot,
+        })),
+      );
+    }
+  }, [cloud.status]);
+
+  useEffect(() => {
+    carregarAtribuicoesAluno();
+  }, [carregarAtribuicoesAluno]);
+
+  const handleMarkAssignedComplete = useCallback(async (assignmentId) => {
+    const result = await marcarAtribuicaoConcluida(assignmentId);
+    if (result.ok) {
+      setAssignedRoutines((prev) =>
+        prev.map((r) => (r.assignmentId === assignmentId ? { ...r, completed: true } : r)),
+      );
+    }
+  }, []);
+
+  const handleAcceptAssignedRoutine = useCallback(async (assigned) => {
+    // Cria uma cópia pessoal da rotina atribuída.
+    const newRoutine = createRoutine({
+      ...(assigned.snapshot ?? {}),
+      id: undefined,
+      title: assigned.title ?? assigned.snapshot?.title ?? "Rotina do professor",
+    });
+    // Persiste o id da cópia no assignment.
+    try {
+      const userId = await cloudUserId();
+      await supabaseClient()
+        .from("assignments")
+        .update({ accepted_routine_id: newRoutine.id })
+        .eq("id", assigned.assignmentId)
+        .eq("student_id", userId);
+    } catch {
+      // segue
+    }
+    setState((previous) => ({
+      ...previous,
+      routines: [...previous.routines, newRoutine],
+    }));
+    setAssignedRoutines((prev) =>
+      prev.map((r) =>
+        r.assignmentId === assigned.assignmentId
+          ? { ...r, accepted: true, acceptedRoutineId: newRoutine.id }
+          : r,
+      ),
+    );
+    setViewingRoutine(newRoutine);
+    pushTo("rotina");
+  }, []);
+
   const deleteRoutine = async (routine) => {
     const confirmed = await requestConfirm({
       title: `Excluir a rotina "${routine.title}"?`,
@@ -1343,6 +1663,9 @@ export default function App() {
         return (
           <PracticeScreen
             routines={state.routines}
+            assignedRoutines={assignedRoutines}
+            onMarkAssignedComplete={handleMarkAssignedComplete}
+            onAcceptAssignedRoutine={handleAcceptAssignedRoutine}
             pieces={state.pieces}
             onOpenRoutine={openRoutineDetail}
             onStartRoutine={startRoutine}
@@ -1446,13 +1769,17 @@ export default function App() {
           />
         );
 
-      case "repertorio":
+      case "exercicios":
         return (
-          <RepertoireScreen
-            pieces={state.pieces}
-            onOpenPiece={openPiece}
-            onOpenCatalog={openCatalog}
-            onCreatePiece={createOwnPiece}
+          <ExerciseScreen
+            levadas={LEVADA_CATALOG}
+            patterns={PATTERN_CATALOG.filter(
+              (pattern) =>
+                !CATALOG_PIECE_PATTERN_IDS.has(pattern.id) &&
+                !pattern.tags.includes("levadas"),
+            )}
+            onOpenLevada={openLevada}
+            onOpenPattern={openPattern}
             onBack={back}
           />
         );
@@ -1472,15 +1799,6 @@ export default function App() {
           />
         ) : null;
 
-      case "partituras":
-        return (
-          <PatternListScreen
-            onOpenPattern={openPattern}
-            onOpenPatternDraft={openPatternDraft}
-            onBack={back}
-          />
-        );
-
       case "partitura":
         return viewingPattern ? (
           <PartituraScreen
@@ -1490,14 +1808,6 @@ export default function App() {
             onFinish={handlePatternFinish}
           />
         ) : null;
-
-      case "levadas":
-        return (
-          <LevadasScreen
-            onOpenLevada={openLevada}
-            onBack={back}
-          />
-        );
 
       case "levada":
         return viewingLevada ? (
@@ -1517,6 +1827,17 @@ export default function App() {
           <MoreScreen
             onNavigate={navigate}
             userName={state.settings.userName}
+            notificationCount={notificationCount}
+          />
+        );
+
+      case "comunidade":
+        return (
+          <ComunidadeScreen
+            key={state.settings.userName}
+            cloud={cloud}
+            requestConfirm={requestConfirm}
+            onBack={back}
           />
         );
 
@@ -1534,11 +1855,46 @@ export default function App() {
             onNavigate={navigate}
             onExportBackup={exportBackup}
             onImportBackup={importBackup}
+            cloud={cloud}
+            onNuvemEntrar={nuvemEntrar}
+            onNuvemCriarConta={nuvemCriarConta}
+            onNuvemSair={nuvemSair}
+            onNuvemSincronizar={nuvemSincronizar}
+            onNuvemTipo={nuvemTipo}
+            onApagarConta={nuvemApagarConta}
+          />
+        );
+
+      case "professor":
+        return (
+          <ProfessorScreen
+            key={state.settings.userName}
+            cloud={cloud}
+            state={state}
+            onBack={back}
+          />
+        );
+
+      case "entrar-turma":
+        return (
+          <EntrarTurmaScreen
+            key={state.settings.userName}
+            cloud={cloud}
+            userName={state.settings.userName}
+            onBack={back}
           />
         );
 
       case "sobre":
         return <AboutScreen onNavigate={navigate} />;
+
+      case "privacidade":
+        return (
+          <PrivacidadeScreen
+            onNavigate={navigate}
+            onExcluirConta={nuvemApagarConta}
+          />
+        );
 
       default: {
         const soon = SOON_SCREENS[screen];
@@ -1567,6 +1923,7 @@ export default function App() {
         activeTab={activeTab}
         onNavigate={navigate}
         userName={state.settings.userName}
+        notificationCount={notificationCount}
       />
 
       <div className="md:pl-64">
@@ -1578,7 +1935,11 @@ export default function App() {
         </main>
       </div>
 
-      <MobileNav activeTab={activeTab} onNavigate={navigate} />
+      <MobileNav
+        activeTab={activeTab}
+        onNavigate={navigate}
+        notificationCount={notificationCount}
+      />
       <Toast toast={toast} onDismiss={() => setToast(null)} />
       <ConfirmDialog
         open={Boolean(confirmRequest)}
@@ -1599,7 +1960,7 @@ export default function App() {
  * Barra lateral do desktop.
  * No celular ela fica escondida; a navegação vira a barra inferior.
  */
-function Sidebar({ activeTab, onNavigate, userName }) {
+function Sidebar({ activeTab, onNavigate, userName, notificationCount = 0 }) {
   const initial = (userName || "P").trim().charAt(0).toUpperCase();
 
   return (
@@ -1622,6 +1983,7 @@ function Sidebar({ activeTab, onNavigate, userName }) {
             key={item.id}
             item={item}
             active={activeTab === item.id}
+            badge={item.id === "mais" ? notificationCount : 0}
             onClick={() => onNavigate(item.id)}
           />
         ))}
@@ -1644,14 +2006,14 @@ function Sidebar({ activeTab, onNavigate, userName }) {
           </div>
         </button>
         <p className="mt-3 px-1 text-[10px] leading-relaxed text-slate-600">
-          Sem conta e sem nuvem. Backup manual em Configurações.
+          Backup manual e nuvem opcional em Configurações.
         </p>
       </div>
     </aside>
   );
 }
 
-function SidebarNavButton({ item, active, onClick }) {
+function SidebarNavButton({ item, active, badge = 0, onClick }) {
   const Icon = item.icon;
 
   return (
@@ -1659,6 +2021,7 @@ function SidebarNavButton({ item, active, onClick }) {
       type="button"
       onClick={onClick}
       aria-current={active ? "page" : undefined}
+      aria-label={badge > 0 ? `${item.label}, ${badge} notificações não lidas` : item.label}
       className={classNames(
         "flex min-h-11 w-full items-center gap-3 rounded-xl border px-3 text-sm font-medium transition",
         active
@@ -1667,7 +2030,12 @@ function SidebarNavButton({ item, active, onClick }) {
       )}
     >
       <Icon className="h-4 w-4" />
-      {item.label}
+      <span className="min-w-0 flex-1 text-left">{item.label}</span>
+      {badge > 0 ? (
+        <span className="rounded-full bg-red-500 px-1.5 text-[10px] font-bold text-white">
+          {badge}
+        </span>
+      ) : null}
     </button>
   );
 }
@@ -1705,7 +2073,7 @@ function MobileHeader({ onSettings }) {
 /**
  * Barra de navegação inferior do celular.
  */
-function MobileNav({ activeTab, onNavigate }) {
+function MobileNav({ activeTab, onNavigate, notificationCount = 0 }) {
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-slate-950/95 backdrop-blur md:hidden"
@@ -1723,8 +2091,13 @@ function MobileNav({ activeTab, onNavigate }) {
               type="button"
               onClick={() => onNavigate(item.id)}
               aria-current={active ? "page" : undefined}
+              aria-label={
+                item.id === "mais" && notificationCount > 0
+                  ? `Mais, ${notificationCount} notificações não lidas`
+                  : item.label
+              }
               className={classNames(
-                "flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-2 text-[10px] font-semibold transition",
+                "relative flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-2 text-[10px] font-semibold transition",
                 active
                   ? "text-amber-300"
                   : "text-slate-500 hover:text-slate-300",
@@ -1739,6 +2112,11 @@ function MobileNav({ activeTab, onNavigate }) {
                 <Icon className="h-4 w-4" />
               </span>
               {item.label}
+              {item.id === "mais" && notificationCount > 0 ? (
+                <span className="absolute right-2 top-0 rounded-full bg-red-500 px-1 text-[9px] font-bold leading-4 text-white">
+                  {notificationCount}
+                </span>
+              ) : null}
             </button>
           );
         })}
@@ -1747,91 +2125,4 @@ function MobileNav({ activeTab, onNavigate }) {
   );
 }
 
-/**
- * Tela "Partituras": a lista de partituras tocáveis, agrupada por família.
- *
- * Um padrão pertence a uma família por causa das suas `tags` — o id da
- * família está na lista. As famílias sem padrão não viram seção: a tela
- * mostra só o que o aluno pode tocar agora.
- */
-function PatternListScreen({ onOpenPattern, onBack }) {
-  return (
-    <div>
-      <Button variant="ghost" onClick={onBack} className="mb-4">
-        <ArrowLeft className="h-4 w-4" />
-        Biblioteca
-      </Button>
 
-      <PageHeader
-        eyebrow="Biblioteca"
-        title="Partituras"
-        subtitle="Exercícios, levadas e progressões em partitura tocável."
-      />
-
-      <div className="space-y-6">
-        {PATTERN_FAMILIES.map((family) => {
-          const patterns = PATTERN_CATALOG.filter((pattern) =>
-            pattern.tags.includes(family.id),
-          );
-
-          if (patterns.length === 0) return null;
-
-          return (
-            <section key={family.id}>
-              <h2 className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
-                {family.label}
-              </h2>
-
-              <div className="space-y-2.5">
-                {patterns.map((pattern) => (
-                  <button
-                    key={pattern.id}
-                    type="button"
-                    onClick={() => onOpenPattern(pattern.id)}
-                    className="group block w-full rounded-2xl text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60"
-                  >
-                    <Card className="flex items-start gap-3 transition group-hover:border-slate-700 group-hover:bg-slate-900">
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-sm font-bold text-slate-100">
-                          {pattern.title}
-                        </h3>
-
-                        <div className="mt-1.5 flex flex-wrap gap-1.5">
-                          <Badge tone="amber">
-                            {PATTERN_LEVEL_LABELS[pattern.level] ?? pattern.level}
-                          </Badge>
-                          {pattern.tonic && (
-                            <Badge tone="blue">
-                              {formatKey({
-                                tonic: pattern.tonic,
-                                mode: pattern.mode,
-                              })}
-                            </Badge>
-                          )}
-                          <Badge>{pattern.timeSignature}</Badge>
-                          <Badge>{pattern.bpm} BPM</Badge>
-                          <Badge tone="green">Partitura tocável</Badge>
-                        </div>
-
-                        <p className="mt-2 text-xs leading-relaxed text-slate-400">
-                          {pattern.description}
-                        </p>
-                      </div>
-
-                      <ChevronRight className="mt-1 h-4 w-4 shrink-0 text-slate-600 transition group-hover:text-slate-300" />
-                    </Card>
-                  </button>
-                ))}
-              </div>
-            </section>
-          );
-        })}
-      </div>
-
-      <p className="mt-4 text-center text-[11px] leading-relaxed text-slate-600">
-        Piloto do motor de partitura: {PATTERN_CATALOG.length} partituras
-        tocáveis. As demais entram aos poucos.
-      </p>
-    </div>
-  );
-}

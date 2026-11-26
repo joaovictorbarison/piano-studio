@@ -40,6 +40,8 @@ import {
   saveAttachment,
 } from "../lib/attachments.js";
 import { ScoreViewer } from "../components/ScoreViewer.jsx";
+import { ReferenceVideos } from "../components/ReferenceVideos.jsx";
+import { videoRefsForPiece } from "../data/videoRefs.js";
 import { parseSmf } from "../lib/midiFile.js";
 import { midiToPattern } from "../lib/midiToPattern.js";
 import { formatSeconds, getPieceSeconds } from "../lib/stats.js";
@@ -76,6 +78,7 @@ export function PieceDetailScreen({
   const [notes, setNotes] = useState(piece.notes);
 
   const practiceSeconds = getPieceSeconds(sessions, piece.id);
+  const videoRefs = videoRefsForPiece(piece);
 
   const fileInputRef = useRef(null);
   const [attachmentBusy, setAttachmentBusy] = useState(false);
@@ -295,6 +298,8 @@ export function PieceDetailScreen({
           </p>
         </Card>
       ) : null}
+
+      {videoRefs.length > 0 ? <ReferenceVideos videos={videoRefs} /> : null}
 
       {/* O botão só aparece quando a peça carrega o id de uma partitura do
           catálogo (ex.: peça adicionada a partir da trilha). Sem `patternId`

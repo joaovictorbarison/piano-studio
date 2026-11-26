@@ -48,7 +48,7 @@ export function AboutScreen({ onNavigate }) {
           rotina, treinar com foco e enxergar a evolução ao longo das semanas.
         </p>
         <Badge tone="amber" className="mt-4">
-          versão 0.1.0 · Fase 1
+          versão 0.1.0 · Fase 7
         </Badge>
       </Card>
 
@@ -59,8 +59,9 @@ export function AboutScreen({ onNavigate }) {
             Privado por padrão
           </h3>
           <p className="mt-1 text-xs leading-relaxed text-slate-400">
-            Sem login, sem anúncios e sem envio de dados. Tudo fica no seu
-            aparelho nesta fase.
+            Sem anúncios e sem venda de dados. O que você pratica fica no
+            aparelho; a nuvem e a comunidade são opcionais e fechadas ao seu
+            professor. Veja Privacidade para entender cada dado.
           </p>
         </Card>
 
@@ -79,18 +80,18 @@ export function AboutScreen({ onNavigate }) {
       <Card className="mt-3 border-dashed">
         <h3 className="text-sm font-bold text-slate-100">O que já funciona</h3>
         <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-400">
-          <li>• Rotinas de exemplo e prática com cronômetro.</li>
-          <li>• Sessões salvas no navegador e histórico real.</li>
-          <li>• Ofensiva, recorde e gráfico semanal.</li>
+          <li>• Rotinas, prática com cronômetro e histórico de sessões.</li>
+          <li>• Partituras, exercícios, teoria e backing tracks.</li>
+          <li>• Nuvem com backup, vínculo com professor e comunidade fechada.</li>
         </ul>
-        <h3 className="mt-4 text-sm font-bold text-slate-100">
-          O que vem depois
-        </h3>
-        <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-slate-400">
-          <li>• Metrônomo e backup manual.</li>
-          <li>• Partituras, backing tracks, teoria e aulas.</li>
-          <li>• Rotinas sugeridas por tempo e nível.</li>
-        </ul>
+        <button
+          type="button"
+          onClick={() => onNavigate("privacidade")}
+          className="mt-4 flex min-h-11 w-full items-center justify-between rounded-xl border border-slate-800 bg-slate-900/60 px-3 py-2 text-left text-xs text-slate-300 transition hover:border-slate-700"
+        >
+          Ler a política de privacidade
+          <span className="text-slate-600">›</span>
+        </button>
       </Card>
 
       <p className="mt-6 flex items-center justify-center gap-1.5 text-center text-[10px] text-slate-600">

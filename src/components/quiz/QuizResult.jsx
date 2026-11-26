@@ -7,7 +7,7 @@
  */
 
 import { useEffect, useMemo, useRef } from "react";
-import { Music } from "lucide-react";
+import { ArrowLeft, Music } from "lucide-react";
 
 import { Button, Card } from "../ui.jsx";
 import { QUIZ_THEMES } from "../../lib/quiz.js";
@@ -40,6 +40,11 @@ export function QuizResult({
 
   return (
     <Card>
+      <Button variant="ghost" onClick={onBack} className="mb-4">
+        <ArrowLeft className="h-4 w-4 shrink-0 mr-2" />
+        Voltar à trilha
+      </Button>
+
       <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-400/80">
         Resultado
       </p>
@@ -183,9 +188,6 @@ export function QuizResult({
             Revisar erros
           </Button>
         )}
-        <Button variant="ghost" onClick={onBack}>
-          Voltar à trilha
-        </Button>
       </div>
     </Card>
   );

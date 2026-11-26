@@ -400,7 +400,7 @@ executar olhando para a tela.
 | **F5-01** | Comparar VexFlow e ABCjs com um spike pequeno e escolher um |
 | **F5-02** | Partitura estática para escalas, arpejos, acordes e levadas |
 | **F5-03** | Notas caindo estilo Synthesia, sincronizadas com o metrônomo |
-| **F5-04** | Vídeos curtos opcionais (link), com fonte e crédito |
+| **F5-04** | Redesenho do navegamento: "Catálogo de peças" (músicas, com chips Todas as peças/Meu repertório) e "Exercícios" (chips por família que recolhem/expandem: Escalas, Arpejos, Técnica, Levadas, Progressões, Leitura — musicais saíram para o Catálogo) — sugestões por padrão aberto, peça e levada, com player embutido do YouTube |
 | **F5-05** | Tela unificada: partitura, notas caindo ou vídeo |
 
 ### Decisões técnicas
@@ -417,6 +417,14 @@ executar olhando para a tela.
 - Consigo ver a levada com mão esquerda e direita.
 - Consigo acompanhar as notas caindo no BPM escolhido.
 - Consigo abrir um vídeo curto de referência, quando existir.
+
+#### F5-04 — Curadoria de vídeos de referência (finalizada)
+
+- Sucesso: consigo abrir um vídeo curto de referência, quando existente, para cada peça, exercício e levada.
+- Peças do catálogo (18): ode-a-alegria, yesterday, fur-elise, greensleeves, minueto-em-sol, clair-de-lune, the-entertainer, imagine, garota-de-ipanema, brilha-brilha, carinhoso, choros-no-1, marina.
+- Patterns do Exercícios (60): esc-c-maior, tec-arpejo, tec-arpejo-setima, tec-acordes-quebrados, tec-dedilhado-triades, tec-baixo-alberti, tec-escala-menor, tec-cromatica, tec-saltos, tec-valsa-34, tec-voice-leading, tec-shell-voicing, tec-rootless-voicing, tec-acorde-quebrado-pedal, tec-passing-chord, lei-ritmo, lei-claves, pat-brasil ×5 e, via `VIDEO_REFERENCES_BY_LEVADA`, os `lev-levada-01..30` (mesmos vídeos das levadas) — exceto `prog-p-2-5-1-6` (II–V–I–VI): nenhum tutorial exclusivo de YouTube encontrado.
+- Levadas do catálogo (29): `levada-01..29` em `VIDEO_REFERENCES_BY_LEVADA`; `levada-30` (estrato completo) sem sugestão.
+- Todas as URLs verificadas HTTP 200 + título/crédito oficiais por oEmbed; `src/data/videoRefs.js`, `ReferenceVideos.jsx` + `YouTubePlayer.jsx`.
 
 ### O que não entra
 
@@ -479,20 +487,83 @@ fechada.
 - Feedback por sessão.
 - Aulas e materiais.
 
-### 7C — Comunidade
+#### F7B fatia 1 — Turma por convite + painel do professor (concluída, depois redesenhada)
 
-- Feed fechado, posts, comentários e curtidas.
-- Moderação e denúncia.
-- Notificações.
-- LGPD, consentimento de responsáveis e exclusão de dados.
-- Política de privacidade em linguagem simples.
+- **Schema:** `classrooms`, `classroom_members`, `invites` (com RLS — aluno vê apenas os próprios dados; professor vê apenas os alunos da própria turma; + política "professor lê backup dos alunos da turma" na tabela `backup`).
+- **cloudSync:** `gerarCodigoConvite`, `criarTurma`, `listarTurmasDoProfessor`, `listarTurmasDoAluno`, `criarConvite`, `entrarNaTurma`, `listarAlunosDaTurma`, `buscarProgressoAluno`.
+- **UI:** `ProfessorScreen` (criar turma, gerar convite, ver alunos + progresso), `EntrarTurmaScreen` (código de convite → entrar), MoreScreen sem "soon" para Professor + card "Entrar em turma".
+- **Testes:** 1 novo em `cloudSync.test.js` (gerarCodigoConvite: 6 chars, sem ambíguos).
+- **Status:** concluída; o modelo de turma foi redesenhado na fatia 2 (ver abaixo).
+
+#### F7B fatia 2 — Vínculo direto, atribuições, feedback e materiais (concluída)
+
+- **Redesign:** sem turma — o aluno vincula-se a um professor por código
+  (`professor_students`, `professor_invites`); apenas um professor por aluno.
+- **Schema:** `assignments` (rotina atribuída como snapshot, sem prazo),
+  `feedback`, `materiais` (por aluno específico ou para todos).
+- **cloudSync:** convites, vínculo, atribuição, aceite (cópia editável),
+  conclusão manual, feedback e materiais por link/texto.
+- **UI:** `ProfessorScreen` e `EntrarTurmaScreen` adaptadas; atribuições em
+  "Praticar" com "Aceitar" e "Concluir".
+- **Pendente:** anexo de arquivo no envio de materiais (bucket `attachments`).
+
+### 7C — Comunidade (concluída no código; SQL pendente de aplicação no Supabase)
+
+- Feed fechado por professor: posts, comentários e curtidas.
+- Moderação apenas do professor (o autor também remove o próprio conteúdo);
+  denúncia ficou para depois.
+- Notificações in-app com badge e contador; web push best-effort adiado
+  (sem HTTPS/VAPID neste uso local).
+- Política de privacidade em linguagem simples e exclusão de conta via RPC
+  `apagar_minha_conta()`; consentimento de responsável adiado (alunos maiores).
+- Tabelas: `posts`, `post_comments`, `post_likes`, `notifications`,
+  `push_subscriptions`.
 
 ### Critérios de aceite
 
 - Aluno entra com convite e vê apenas os próprios dados.
-- Professor vê apenas os alunos da própria turma.
-- Responsável consegue registrar consentimento.
-- Nenhum dado de menor fica visível fora da turma.
+- Professor vê apenas os alunos vinculados a ele.
+- Nenhum dado de menor fica visível fora do vínculo.
+- Aluno de um professor não vê o feed de outro professor.
+- Post/comentário só é removido pelo autor ou pelo professor da comunidade.
+- Notificações in-app chegam ao destinatário correto.
+- Usuário consegue ler a privacidade e apagar a própria conta.
+
+### Verificação atual
+
+`npm test` → 453/453; `npm run lint` → 0 erros (avisos pré-existentes);
+`npm run build` → ✓. Smoke local: Mais → Comunidade e Privacidade renderizam
+sem erros no console. Falta o smoke ponta a ponta com duas contas reais
+(professor e aluno) depois de reaplicar `supabase/schema.sql` no Supabase.
+
+#### F7D — Vídeos na comunidade por link (concluída)
+
+- **Decisão:** o aluno publica o vídeo no próprio YouTube/Instagram e cola o
+  link; o app guarda **apenas a URL canônica** (`posts.video_url`). Sem upload
+  para o Supabase Storage, sem canal da escola no YouTube. Motivo: **cota e
+  privacidade** — o plano Free tem 1 GB de storage e 5 GB de egress/mês, e a
+  API do YouTube exigiria inserções em público/unlisted/privado (a
+  visibilidade fica com o aluno quando o vídeo está no perfil dele).
+- **Links aceitos:** YouTube `watch`, `youtu.be`, `shorts`, `embed`, `live`;
+  Instagram `/p/`, `/reel/`, `/reels/`. Normalizador puro em
+  `src/lib/videoLinks.js`, usado pelo composer e pelo card; `CHECK` no banco
+  também valida o formato canônico (a política de INSERT direto continua
+  permitindo escrita pelo autor).
+- **RPC:** `criar_post(UUID, TEXT, TEXT, TEXT)` com `p_video_url`;
+  `cloudSync.criarPost(professorId, content, imageUrl, videoUrl)`. Post só com
+  vídeo vira notificação "Compartilhou um vídeo".
+- **Player:** YouTube embutido + link "Abrir no YouTube"; Instagram via oEmbed
+  oficial com fallback "Abrir no Instagram" (contas privadas, Stories e embeds
+  desativados não são embutíveis — não é erro do app). Nada do HTML/metadados
+  do oEmbed é persistido: só o estado efêmero do componente, nunca Supabase ou
+  `localStorage`.
+- **Privacidade:** a tela "Seus dados" explica que o arquivo continua na
+  plataforma do aluno, que YouTube/Instagram recebem a visita e podem usar
+  cookies próprios, e que o app não guarda o conteúdo devolvido pelo Instagram.
+- **Testes:** normalizador, `cloudSync`, `schema.sql`, helper embed/fallback e
+  fumaça SSR — sem novas dependências (esbuild já era usado nos testes SSR).
+  A fumaça SSR da Privacidade exige no HTML "guarda apenas o link" e
+  "YouTube ou Instagram"; vermelho antes do texto, verde depois.
 
 ### O que não entra
 

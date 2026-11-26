@@ -4,13 +4,13 @@
  */
 
 import {
+  ArrowLeft,
   BookOpen,
   ChevronRight,
   Disc3,
   FileMusic,
   FileText,
   ListMusic,
-  Music,
   Video,
   X,
 } from "lucide-react";
@@ -24,30 +24,18 @@ const LIBRARY_ITEMS = [
   {
     id: "catalogo",
     title: "Catálogo de peças",
-    description: "Peças do catálogo e as suas próprias — com o PDF anexado no card.",
+    description:
+      "As músicas do catálogo e as suas — com ou sem partitura.",
     icon: FileText,
     phase: "Fase 2",
   },
   {
-    id: "repertorio",
-    title: "Meu repertório",
-    description: "Músicas em estudo, estágio e anotações.",
-    icon: Music,
-    phase: "Fase 2",
-  },
-  {
-    id: "levadas",
-    title: "Levadas",
-    description: "Padrões rítmicos de pop, blues, bossa e jazz para praticar.",
+    id: "exercicios",
+    title: "Exercícios",
+    description:
+      "Levada, escalas, arpejos, tríades e progressões — com ou sem partitura.",
     icon: ListMusic,
-    phase: "Fase 2",
-  },
-  {
-    id: "partituras",
-    title: "Partituras",
-    description: "Exercícios, levadas e progressões em partitura tocável.",
-    icon: FileText,
-    phase: "Fase 3.5",
+    phase: "Fase 5",
   },
   {
     id: "backing",
@@ -147,6 +135,11 @@ export function LibraryScreen({ onNavigate, onAddMidiPiece }) {
   if (midiStage !== "list") {
     return (
       <div>
+        <Button variant="ghost" onClick={resetar} className="mb-4">
+          <ArrowLeft className="h-4 w-4 shrink-0 mr-2" />
+          Voltar à Biblioteca
+        </Button>
+
         <PageHeader
           eyebrow="Biblioteca · MIDI"
           title="Abrir MIDI"
@@ -165,9 +158,6 @@ export function LibraryScreen({ onNavigate, onAddMidiPiece }) {
               <div className="mt-4 flex flex-wrap gap-2">
                 <Button variant="secondary" onClick={resetar}>
                   <X className="h-4 w-4" />
-                  Voltar à Biblioteca
-                </Button>
-                <Button variant="ghost" onClick={pickMidi}>
                   Escolher outro arquivo
                 </Button>
               </div>

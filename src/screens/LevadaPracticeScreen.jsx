@@ -13,6 +13,8 @@ import { Metronome } from "../components/Metronome.jsx";
 import { Badge, Button, Card, PageHeader } from "../components/ui.jsx";
 import { LEVELS } from "../domain.js";
 import { suggestGrooveForLevada } from "../lib/groove.js";
+import { ReferenceVideos } from "../components/ReferenceVideos.jsx";
+import { videoRefsForLevada } from "../data/videoRefs.js";
 
 const LEVEL_LABELS = Object.fromEntries(
   LEVELS.map((level) => [level.id, level.label]),
@@ -30,6 +32,7 @@ export function LevadaPracticeScreen({
 }) {
   const [repetitions, setRepetitions] = useState(4);
   const suggestedGrooveId = suggestGrooveForLevada(levada);
+  const videoRefs = videoRefsForLevada(levada);
 
   /**
    * O metrônomo avisa a cada ajuste. Guardamos o valor em uma `ref` porque
@@ -121,6 +124,8 @@ export function LevadaPracticeScreen({
           Ver partitura tocável
         </Button>
       )}
+
+      {videoRefs.length > 0 ? <ReferenceVideos videos={videoRefs} /> : null}
 
       <Card className="mt-4">
         <div className="flex items-center justify-between gap-3">

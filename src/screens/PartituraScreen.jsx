@@ -21,9 +21,10 @@
  */
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, Minus, Play, Plus, Square } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Keyboard, Minus, Pause, Play, Plus, Square } from "lucide-react";
 
 import { MAX_BPM, MIN_BPM, clampBpm } from "../lib/metronome.js";
+import { connectMidi, supportsWebMidi } from "../lib/midiInput.js";
 import { createPatternTransport } from "../lib/patternPlayer.js";
 import {
   patternCheckpoints,
@@ -42,7 +43,9 @@ import { FallingNotes } from "../components/FallingNotes.jsx";
 import { PatternGrid } from "../components/PatternGrid.jsx";
 import { PianoKeyboard } from "../components/PianoKeyboard.jsx";
 import { ScoreView } from "../components/ScoreView.jsx";
+import { ReferenceVideos } from "../components/ReferenceVideos.jsx";
 import { Badge, Button, Card, PageHeader } from "../components/ui.jsx";
+import { videoRefsForPattern } from "../data/videoRefs.js";
 
 /** O timer do transporte: um `tick` a cada 25 ms (40 vezes por segundo). */
 const TICK_MS = 25;
@@ -102,6 +105,9 @@ function tecladoDoPattern(pattern) {
 
 export function PartituraScreen({ pattern, onBack, onFinish }) {
   const { id: patternId, title, description, level, bpm: bpmDoPattern } = pattern;
+  // Vídeos sugeridos para o padrão aberto (F5-04) — só existe quando
+  // há uma sugestão curada para ele.
+  const videoRefs = useMemo(() => videoRefsForPattern(pattern.id), [pattern.id]);
   const [tab, setTab] = useState("caindo"); // "pentagrama" | "caindo" | "grade"
   const [mode, setMode] = useState("wait"); // "play" | "wait"
   const [bpm, setBpm] = useState(() => clampBpm(bpmDoPattern));
@@ -130,6 +136,10 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   }, [onFinish, patternId]);
 
   const [estado, setEstado] = useState(null);
+  /** F6-03 — passo de início do trecho de loop (null = sem loop). */
+  const [loopInicio, setLoopInicio] = useState(null);
+  /** F6-03 — passo de fim do trecho de loop. */
+  const [loopFim, setLoopFim] = useState(null);
   /** Tempo decorrido do transporte, lido continuamente pelo relógio de áudio. */
   const [elapsedMs, setElapsedMs] = useState(0);
   /** Qual mão está ativa (filtro de vozes no padrão inteiro). */
@@ -450,6 +460,84 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   }, [deliverFinish, onBack]);
 
   /**
+   * F6-03 — marca o passo atual (mínimo: passo 0) como início do trecho.
+   */
+  const handleMarcarLoopInicio = useCallback(() => {
+    const passo = Math.max(0, transportRef.current?.getState().step ?? 0);
+    setLoopInicio(passo);
+    transportRef.current?.setLoop(passo, loopFim);
+  }, [loopFim]);
+
+  /**
+   * F6-03 — marca o passo atual como fim do trecho. Se o fim vem antes do
+   * início (ou do pré-roll), avança o fim depois do início.
+   */
+  const handleMarcarLoopFim = useCallback(() => {
+    let passo = Math.max(0, transportRef.current?.getState().step ?? 0);
+    if (loopInicio !== null && passo <= loopInicio) passo = loopInicio + 1;
+    setLoopFim(passo);
+    transportRef.current?.setLoop(loopInicio, passo);
+  }, [loopInicio]);
+
+  /** F6-03 — limpa os marcadores do loop de trecho. */
+  const handleSemLoop = useCallback(() => {
+    setLoopInicio(null);
+    setLoopFim(null);
+    transportRef.current?.setLoop(null, null);
+  }, []);
+
+  /**
+   * F6-03 — Pausar (em modo prático) ou Continuar (se estiver pausado).
+   */
+  const handlePausarRetomar = useCallback(() => {
+    const transporte = transportRef.current;
+    if (!transporte) return;
+
+    if (estado?.status === "paused") {
+      transporte.retomar();
+    } else if (tocando && mode === "play") {
+      transporte.pausar();
+    }
+  }, [estado, tocando, mode]);
+
+  /** F6-03 — loop de trecho ativo quando os dois marcadores estão definidos. */
+  const loopAtivo =
+    loopInicio !== null && loopFim !== null && loopFim > loopInicio;
+
+  /** F6-06 — teclado MIDI conectado (Web MIDI). */
+  const [midiConectado, setMidiConectado] = useState(false);
+  const [midiSuportado, setMidiSuportado] = useState(() => supportsWebMidi());
+  const midiDesconectadoRef = useRef(null);
+
+  /**
+   * F6-06 — Conecta/Desconecta o teclado MIDI (Web MIDI): as notas do
+   * teclado disparam as notas da tela (`transporte.pressMidi`).
+   */
+  const handleTecladoMidi = useCallback(async () => {
+    if (midiConectado) {
+      midiDesconectadoRef.current?.();
+      midiDesconectadoRef.current = null;
+      setMidiConectado(false);
+      return;
+    }
+
+    const desconectar = await connectMidi({
+      onNote: ({ midi }) => transportRef.current?.pressMidi(midi),
+    });
+
+    if (!desconectar) {
+      setMidiSuportado(false);
+      return;
+    }
+
+    midiDesconectadoRef.current = desconectar;
+    setMidiConectado(true);
+  }, [midiConectado]);
+
+  /** Desconecta o teclado MIDI ao desmontar a tela. */
+  useEffect(() => () => midiDesconectadoRef.current?.(), []);
+
+  /**
    * Cria o transporte e é dona do seu timer.
    *
    * O transporte não cria relógio próprio: quem chama `tick()` é este
@@ -488,6 +576,14 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
       transportRef.current = null;
     };
   }, [patternEfetivo, mode]);
+
+  /**
+   * F6-03 — mantém os marcadores do loop de trecho no transporte: na
+   * criação e a cada mudança dos botões "Início/Fim do loop".
+   */
+  useEffect(() => {
+    transportRef.current?.setLoop(loopInicio, loopFim);
+  }, [loopInicio, loopFim]);
 
   /**
    * BPM muda sem recriar o transporte: o `setBpm` dele re-ancora o relógio
@@ -543,6 +639,11 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
 
   return (
     <div className="space-y-5">
+      <Button variant="ghost" onClick={handleVoltar} className="mb-4">
+        <ArrowLeft className="h-4 w-4 shrink-0 mr-2" />
+        Voltar
+      </Button>
+
       <PageHeader
         eyebrow="Partitura"
         title={title}
@@ -614,6 +715,40 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
           </div>
         ) : null}
 
+        {/* F6-03 — Loop de trecho: marca o passo atual como início/fim do
+            trecho que se repete. */}
+        <div
+          role="group"
+          aria-label="Loop de trecho"
+          className="flex gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
+        >
+          <Button
+            variant={loopAtivo ? "primary" : "ghost"}
+            onClick={handleMarcarLoopInicio}
+            className="shrink-0 rounded-lg px-2"
+          >
+            <Play className="h-4 w-4 shrink-0 mr-1" />
+            Início do loop
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={handleMarcarLoopFim}
+            disabled={loopInicio === null}
+            className="shrink-0 rounded-lg px-2"
+          >
+            <Square className="h-4 w-4 shrink-0 mr-1" />
+            Fim do loop
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={handleSemLoop}
+            disabled={!loopInicio && !loopFim}
+            className="shrink-0 rounded-lg px-2"
+          >
+            Sem loop
+          </Button>
+        </div>
+
         <div
           role="group"
           className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
@@ -681,6 +816,16 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
           </button>
         </div>
 
+        {tocando && mode === "play" && estado?.status === "running" && (
+          <Button onClick={handlePausarRetomar} variant="ghost" className="h-11">
+            <Pause className="h-4 w-4 shrink-0 mr-2" /> Pausar
+          </Button>
+        )}
+        {estado?.status === "paused" && (
+          <Button onClick={handlePausarRetomar} variant="ghost" className="h-11">
+            <Play className="h-4 w-4 shrink-0 mr-2" /> Continuar
+          </Button>
+        )}
         <Button onClick={handleComecarParar} className="shrink-0">
           {tocando ? (
             <>
@@ -692,6 +837,23 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
             </>
           )}
         </Button>
+
+        {/* F6-06 — conexão com teclado MIDI USB (Web MIDI). */}
+        <Button
+          onClick={handleTecladoMidi}
+          variant="ghost"
+          disabled={!midiSuportado}
+          className="h-11"
+        >
+          <Keyboard className="h-4 w-4 shrink-0 mr-2" />
+          {midiConectado ? "Desconectar teclado MIDI" : "Conectar teclado MIDI"}
+        </Button>
+        {!midiSuportado && (
+          <p className="text-[11px] text-slate-500">
+            Este navegador não suporta Web MIDI — use um navegador com
+            suporte a teclado MIDI.
+          </p>
+        )}
 
         <p className="text-[11px] text-slate-500">{statusLabel}</p>
       </div>
@@ -779,12 +941,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
 
       </Card>
 
-      <footer className="mt-4 flex w-full sm:w-auto">
-        <Button variant="ghost" onClick={handleVoltar} className="flex-1">
-          <ArrowLeft className="h-4 w-4 shrink-0 mr-2" />
-          Voltar
-        </Button>
-      </footer>
+      {videoRefs.length > 0 && <ReferenceVideos videos={videoRefs} />}
     </div>
   );
 }

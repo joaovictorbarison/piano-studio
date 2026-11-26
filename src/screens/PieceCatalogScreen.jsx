@@ -38,6 +38,7 @@ import {
 import { getPattern } from "../data/patterns/index.js";
 import { LEVELS, pieceAttachments } from "../domain.js";
 import { attachmentsByCatalogId } from "../lib/repertoire.js";
+import { classNames } from "../lib/classNames.js";
 
 const LEVEL_LABELS = Object.fromEntries(
   LEVELS.map((level) => [level.id, level.label]),
@@ -111,6 +112,8 @@ export function PieceCatalogScreen({
       ? pieceAttachments(item.piece).length > 0
       : attachmentByCatalogId.has(item.id);
 
+  const [showOnlyRepertorio, setShowOnlyRepertorio] = useState(false);
+
   const visiblePieces = useMemo(() => {
     const q = normalizePieceSearch(query);
 
@@ -127,9 +130,13 @@ export function PieceCatalogScreen({
       return true;
     };
 
-    return cards.filter(match);
+    const base = showOnlyRepertorio
+      ? cards.filter((item) => item.kind === "own" || catalogIds.has(item.id))
+      : cards;
+
+    return base.filter(match);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cards, query, level, key, onlyAttached, attachmentByCatalogId]);
+  }, [cards, query, level, key, onlyAttached, attachmentByCatalogId, showOnlyRepertorio]);
 
   // Agrupa por gênero e mantém a ordem da trilha Brasil de Raiz.
   const sections = useMemo(() => {
@@ -201,6 +208,19 @@ export function PieceCatalogScreen({
         title="Catálogo de peças"
         subtitle="As peças do catálogo e as suas, num só lugar — toque no gênero para abrir. O conteúdo protegido aparece como link para uma fonte legal."
       />
+
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <ListChip
+          active={!showOnlyRepertorio}
+          onClick={() => setShowOnlyRepertorio(false)}
+          label="Todas as peças"
+        />
+        <ListChip
+          active={showOnlyRepertorio}
+          onClick={() => setShowOnlyRepertorio(true)}
+          label="Meu repertório"
+        />
+      </div>
 
       <Card className="mb-4">
         <label className="block">
@@ -494,5 +514,24 @@ function FilterSelect({ label, value, onChange, options }) {
         })}
       </select>
     </label>
+  );
+}
+
+/** Chip de filtro de peças — Todas as peças / Meu repertório. */
+function ListChip({ label, active, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={classNames(
+        "min-h-11 rounded-full border px-3 text-xs font-bold uppercase tracking-wide transition",
+        active
+          ? "border-amber-500/40 bg-amber-500/15 text-amber-300"
+          : "border-slate-700 bg-slate-900 text-slate-400 hover:bg-slate-800",
+      )}
+    >
+      {label}
+    </button>
   );
 }

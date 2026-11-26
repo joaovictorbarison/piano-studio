@@ -9,8 +9,12 @@ import { useRef, useState } from "react";
 import {
   ArrowLeft,
   Check,
+  Cloud,
+  CloudUpload,
   Download,
   Info,
+  LogIn,
+  LogOut,
   Shield,
   Trash2,
   Upload,
@@ -33,12 +37,22 @@ export function SettingsScreen({
   onNavigate,
   onExportBackup,
   onImportBackup,
+  cloud = { status: "sem_conta", email: "", busy: false, error: "" },
+  onNuvemEntrar = async () => ({ ok: false, error: "Sem nuvem." }),
+  onNuvemCriarConta = async () => ({ ok: false, error: "Sem nuvem." }),
+  onNuvemSair = async () => ({ ok: false }),
+  onNuvemSincronizar = async () => ({ ok: false, error: "Sem nuvem." }),
+  onNuvemTipo = async () => ({ ok: false, error: "Sem nuvem." }),
+  onApagarConta = async () => ({ ok: false, error: "Sem nuvem." }),
 }) {
   const [name, setName] = useState(settings.userName);
   const [error, setError] = useState("");
   const [importError, setImportError] = useState("");
   const [importing, setImporting] = useState(false);
   const fileInputRef = useRef(null);
+  const [nuvemEmail, setNuvemEmail] = useState("");
+  const [nuvemSenha, setNuvemSenha] = useState("");
+  const [nuvemTipo, setNuvemTipo] = useState("aluno");
 
   const handleSave = () => {
     const trimmed = name.trim();
@@ -92,7 +106,7 @@ export function SettingsScreen({
       <PageHeader
         eyebrow="Configurações"
         title="Seu perfil e seus dados"
-        subtitle="Ajustes simples, sem conta e sem nuvem."
+        subtitle="Seu nome, seus dados e a conta na nuvem."
         action={
           <Button
             variant="ghost"
@@ -214,6 +228,158 @@ export function SettingsScreen({
                 {importError}
               </p>
             )}
+          </div>
+        </div>
+      </Card>
+
+      <Card className="mt-3">
+        <div className="flex items-start gap-3">
+          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-violet-500/20 bg-violet-500/10 text-violet-300">
+            <Cloud className="h-5 w-5" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-sm font-bold text-slate-100">Nuvem</h2>
+            <p className="mt-0.5 text-xs leading-relaxed text-slate-400">
+              {cloud.status === "conectado"
+                ? `Conectado como ${cloud.email} (${cloud.type === "professor" ? "professor" : "aluno"})`
+                : "Dados ou não — veja abaixo."}
+            </p>
+
+            {cloud.status === "conectado" ? (
+              <div className="mt-3 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-slate-400">Tipo de conta:</span>
+                  <div className="flex gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1">
+                    <Button
+                      variant={cloud.type !== "professor" ? "primary" : "ghost"}
+                      onClick={() => onNuvemTipo("aluno")}
+                      disabled={cloud.busy}
+                      className="shrink-0 rounded-lg px-3"
+                    >
+                      Aluno
+                    </Button>
+                    <Button
+                      variant={cloud.type === "professor" ? "primary" : "ghost"}
+                      onClick={() => onNuvemTipo("professor")}
+                      disabled={cloud.busy}
+                      className="shrink-0 rounded-lg px-3"
+                    >
+                      Professor
+                    </Button>
+                  </div>
+                </div>
+                {cloud.error && (
+                  <p className="text-xs font-medium text-red-300" role="alert">
+                    {cloud.error}
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="secondary"
+                    onClick={() => onNuvemSincronizar()}
+                    disabled={cloud.busy}
+                  >
+                    <CloudUpload className="h-4 w-4" />
+                    Sincronizar agora
+                  </Button>
+                  <Button variant="ghost" onClick={() => onNuvemSair()} disabled={cloud.busy}>
+                    <LogOut className="h-4 w-4" />
+                    Sair
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    onClick={() => onNavigate("privacidade")}
+                    className="text-xs"
+                  >
+                    <Shield className="h-4 w-4" />
+                    Privacidade e exclusão
+                  </Button>
+                  <Button
+                    variant="danger"
+                    onClick={() => onApagarConta()}
+                    disabled={cloud.busy}
+                    className="text-xs"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    Apagar minha conta
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-3 grid gap-2">
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  <input
+                    type="email"
+                    value={nuvemEmail}
+                    onChange={(event) => setNuvemEmail(event.target.value)}
+                    placeholder="seu@email.com"
+                    aria-label="E-mail para a nuvem"
+                    className="min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none transition focus:border-amber-500"
+                  />
+                  <input
+                    type="password"
+                    value={nuvemSenha}
+                    onChange={(event) => setNuvemSenha(event.target.value)}
+                    placeholder="Senha"
+                    aria-label="Senha"
+                    className="min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none transition focus:border-amber-500"
+                  />
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs text-slate-400">Tipo de conta:</span>
+                  <div className="flex gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1">
+                    <Button
+                      variant={nuvemTipo !== "professor" ? "primary" : "ghost"}
+                      onClick={() => setNuvemTipo("aluno")}
+                      className="shrink-0 rounded-lg px-3"
+                    >
+                      Aluno
+                    </Button>
+                    <Button
+                      variant={nuvemTipo === "professor" ? "primary" : "ghost"}
+                      onClick={() => setNuvemTipo("professor")}
+                      className="shrink-0 rounded-lg px-3"
+                    >
+                      Professor
+                    </Button>
+                  </div>
+                </div>
+                <p className="text-[11px] text-slate-500">
+                  Se você for professor, selecione "Professor" antes de criar a
+                  conta. Depois de entrar, você pode alterar o tipo acima.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    onClick={() => onNuvemEntrar(nuvemEmail, nuvemSenha)}
+                    disabled={cloud.busy || !nuvemEmail || !nuvemSenha}
+                  >
+                    <LogIn className="h-4 w-4 shrink-0 mr-2" />
+                    Entrar
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    onClick={() =>
+                      onNuvemCriarConta(nuvemEmail, nuvemSenha, nuvemTipo)
+                    }
+                    disabled={cloud.busy || !nuvemEmail || !nuvemSenha}
+                  >
+                    Criar conta
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {cloud.error && (
+              <p className="mt-2 text-xs font-medium text-red-300" role="alert">
+                {cloud.error}
+              </p>
+            )}
+
+            <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
+              Os dados são sincronizados com a nuvem e mesclados com os dados
+              deste aparelho: cada item é mantido no mais recente. Sem conta
+              na nuvem, seus dados permanecem apenas no aparelho.
+            </p>
           </div>
         </div>
       </Card>

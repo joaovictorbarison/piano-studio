@@ -1,0 +1,142 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+
+import {
+  apagarMinhaConta,
+  contagensDoFeed,
+  gerarCodigoConvite,
+  mergeBackups,
+  mergeEntityLists,
+  mergeObjectByUpdatedAt,
+  parametrosCriarPost,
+} from "./cloudSync.js";
+
+test("mergeEntityLists: mais novo vence; só-remote vem; empate vai pra remote", () => {
+  const local = [
+    { id: "a", updatedAt: "2026-01-01T10:00:00Z", valor: "loca-a1" },
+    { id: "b", updatedAt: "2026-01-02T10:00:00Z", valor: "local-b1" },
+  ];
+  const remote = [
+    { id: "a", updatedAt: "2026-01-02T10:00:00Z", valor: "remote-a2" },
+    { id: "c", updatedAt: "2026-01-01T10:00:00Z", valor: "remote-c1" },
+  ];
+  const merged = mergeEntityLists(local, remote);
+  const porId = new Map(merged.map((e) => [e.id, e]));
+  assert.equal(porId.get("a").valor, "remote-a2"); // empate → remote
+  assert.equal(porId.get("b").valor, "local-b1"); // só local
+  assert.equal(porId.get("c").valor, "remote-c1"); // só remote
+});
+
+test("mergeEntityLists: local mais novo vence", () => {
+  const local = [{ id: "a", updatedAt: "2026-01-03T10:00:00Z", valor: "local-a" }];
+  const remote = [{ id: "a", updatedAt: "2026-01-02T10:00:00Z", valor: "remote-a" }];
+  assert.equal(mergeEntityLists(local, remote).find((e) => e.id === "a").valor, "local-a");
+});
+
+test("mergeObjectByUpdatedAt: entrada mais nova ganha", () => {
+  const local = { p1: { lastStep: 1, completedAt: "2026-01-01T00:00:00Z" }, p2: { lastStep: 5, completedAt: "2026-01-02T00:00:00Z" } };
+  const remote = { p1: { lastStep: 3, completedAt: "2026-01-03T00:00:00Z" }, p3: { lastStep: 2, completedAt: "2026-01-04T00:00:00Z" } };
+  const merged = mergeObjectByUpdatedAt(local, remote);
+  assert.equal(merged.p1.lastStep, 3); // remote mais novo
+  assert.equal(merged.p2.lastStep, 5); // local mantido
+  assert.equal(merged.p3.lastStep, 2); // remote novo
+});
+
+test("mergeBackups: rotinas por id, local preservado quando remote é vazio", () => {
+  const local = { routines: [{ id: "r1", updatedAt: "2026-01-01T00:00:00Z", titulo: "R1" }], sessions: [], pieces: [], audioTracks: [], patternProgress: {}, quiz: { xp: 10 }, updatedAt: "2026-01-01T00:00:00Z" };
+  const merged = mergeBackups(local, null);
+  assert.deepEqual(merged.routines, local.routines);
+});
+
+test("mergeBackups: rotina nova do remote sobe, rotina nova do local fica", () => {
+  const local = {
+    routines: [
+      { id: "r1", updatedAt: "2026-01-01T00:00:00Z", titulo: "r1-local" },
+      { id: "r2", updatedAt: "2026-01-05T00:00:00Z", titulo: "r2-local" },
+    ],
+    sessions: [], pieces: [], audioTracks: [], patternProgress: {}, quiz: {},
+    updatedAt: "2026-01-05T00:00:00Z",
+  };
+  const remote = {
+    routines: [
+      { id: "r1", updatedAt: "2026-01-02T00:00:00Z", titulo: "r1-remote" },
+      { id: "r3", updatedAt: "2026-01-03T00:00:00Z", titulo: "r3-remote" },
+    ],
+    sessions: [], pieces: [], audioTracks: [], patternProgress: {}, quiz: {},
+    updatedAt: "2026-01-03T00:00:00Z",
+  };
+  const merged = mergeBackups(local, remote);
+  const porId = new Map(merged.routines.map((r) => [r.id, r.titulo]));
+  assert.equal(porId.get("r1"), "r1-remote"); // remote mais novo
+  assert.equal(porId.get("r2"), "r2-local"); // local mais novo
+  assert.equal(porId.get("r3"), "r3-remote"); // só remote
+});
+
+test("contagensDoFeed: conta curtidas e comentários por post, zero quando vazio", () => {
+  const posts = [
+    { id: "p1", content: "a" },
+    { id: "p2", content: "b" },
+  ];
+  const curtidas = [
+    { post_id: "p1", user_id: "u1" },
+    { post_id: "p1", user_id: "u2" },
+  ];
+  const comentarios = [{ post_id: "p2", author_id: "u3" }];
+
+  assert.deepEqual(contagensDoFeed(posts, curtidas, comentarios), [
+    { id: "p1", content: "a", likesCount: 2, commentsCount: 0 },
+    { id: "p2", content: "b", likesCount: 0, commentsCount: 1 },
+  ]);
+});
+
+test("contagensDoFeed: posts sem curtidas nem comentários permanecem zerados", () => {
+  assert.deepEqual(contagensDoFeed([{ id: "p1" }], null, null), [
+    { id: "p1", likesCount: 0, commentsCount: 0 },
+  ]);
+});
+
+test("apagarMinhaConta: sem sessão não tenta apagar nada", async () => {
+  const resultado = await apagarMinhaConta();
+  assert.equal(resultado.ok, false);
+  assert.match(resultado.error, /Sem sessão ativa/);
+});
+
+test("gerarCodigoConvite: 6 chars, sem ambíguos", () => {
+  for (let i = 0; i < 50; i += 1) {
+    const codigo = gerarCodigoConvite();
+    assert.equal(codigo.length, 6);
+    assert.match(codigo, /^[A-HJ-NP-Z2-9]{6}$/);
+  }
+});
+
+test("parametrosCriarPost: video_url vai na RPC e texto é aparado", () => {
+  assert.deepEqual(
+    parametrosCriarPost("prof-1", "  olá  ", null, "https://www.youtube.com/watch?v=dQw4w9WgXcQ"),
+    {
+      p_professor_id: "prof-1",
+      p_content: "olá",
+      p_image_url: null,
+      p_video_url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+    },
+  );
+});
+
+test("parametrosCriarPost: post só com vídeo é permitido", () => {
+  assert.deepEqual(parametrosCriarPost("prof-1", "   ", null, "https://www.instagram.com/reel/ABC123def45/"), {
+    p_professor_id: "prof-1",
+    p_content: "",
+    p_image_url: null,
+    p_video_url: "https://www.instagram.com/reel/ABC123def45/",
+  });
+});
+
+test("contagensDoFeed: preserva video_url do post", () => {
+  assert.deepEqual(
+    contagensDoFeed(
+      [{ id: "p1", content: "", video_url: "https://www.instagram.com/p/ABC123def45/" }],
+      null,
+      null,
+    ),
+    [{ id: "p1", content: "", video_url: "https://www.instagram.com/p/ABC123def45/", likesCount: 0, commentsCount: 0 }],
+  );
+});

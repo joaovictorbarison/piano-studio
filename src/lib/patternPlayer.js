@@ -246,6 +246,10 @@ export function createPatternTransport({
   let pausaEm = null;
   /** Quanto tempo o padrão inteiro dura, no andamento atual. */
   let duracao = 0;
+  /** Passo de início do trecho de loop de repetição (ou null para não ter loop). */
+  let loopInicio = null;
+  /** Passo de fim do trecho de loop de repetição (ou null para não ter loop). */
+  let loopFim = null;
   let descartado = false;
 
   /**
@@ -540,6 +544,92 @@ export function createPatternTransport({
   }
 
   /**
+   * Define ou limpa o loop de trecho. Passos desordenados são normalizados
+   * (troca ou cleared); passos iguais ficam inativos (`fim` não a frente).
+   *
+   * @param {number|null} inicio Passo onde o trecho começa.
+   * @param {number|null} fim Passo onde o trecho termina.
+   * @returns {void}
+   */
+  function setLoop(inicio, fim) {
+    if (inicio === null || inicio === undefined ||
+        fim === null || fim === undefined ||
+        !Number.isFinite(inicio) || !Number.isFinite(fim)) {
+      loopInicio = null;
+      loopFim = null;
+      return;
+    }
+
+    loopInicio = Math.min(inicio, fim);
+    loopFim = Math.max(inicio, fim);
+  }
+
+  /**
+   * O loop está ativo: em play, rodando e com o trecho definido e em ordem.
+   *
+   * @returns {boolean}
+   */
+  function loopAtivo() {
+    return (
+      modo === "play" &&
+      status === "running" &&
+      loopInicio !== null &&
+      loopFim !== null &&
+      loopFim > loopInicio
+    );
+  }
+
+  /**
+   * Segundo do primeiro evento do trecho — o instante que o trecho começa.
+   *
+   * @returns {number}
+   */
+  function loopInicioSec() {
+    if (loopInicio == null) return 0;
+    const evento = eventos.find((e) => e.step >= loopInicio);
+    return evento ? evento.timeSec : 0;
+  }
+
+  /**
+   * Segundo do primeiro evento após o fim do trecho — o instante de fim do trecho.
+   *
+   * @returns {number}
+   */
+  function loopFimSec() {
+    if (loopFim == null) return duracao;
+    const evento = eventos.find((e) => e.step >= loopFim);
+    return evento ? evento.timeSec : duracao;
+  }
+
+  /**
+   * Vira o transporte ao início do trecho: reâncora o relógio do padrão
+   * no primeiro evento do trecho e recomeça os índices do caminho de notas.
+   *
+   * @returns {void}
+   */
+  function reancorarLoop() {
+    const inicio = loopInicio;
+    const fim = loopFim;
+    const inicioSec = loopInicioSec();
+
+    origem = agora() - inicioSec;
+    const primeira = eventos.findIndex((e) => e.step >= inicio);
+    ponteiro = primeira >= 0 ? primeira : 0;
+    agendados = [];
+    tocadas.clear();
+    passo = primeira >= 0 ? eventos[primeira].step : (inicio ?? 0);
+    passoAvisado = passo;
+
+    // Checkpoints: os do trecho, ou o primeiro depois dele — para avisar
+    // o trecho correto em vez de avisar checkpoints que já passaram.
+    indiceCheckpoint = checkpoints.findIndex((c) => c.step >= inicio && c.step < fim);
+    if (indiceCheckpoint < 0) {
+      indiceCheckpoint = checkpoints.findIndex((c) => c.step >= fim);
+    }
+    if (indiceCheckpoint < 0) indiceCheckpoint = 0;
+  }
+
+  /**
    * Acorda o contexto de áudio (o navegador só libera o som depois de um
    * gesto do usuário).
    *
@@ -633,6 +723,16 @@ export function createPatternTransport({
     if (status !== "running") return;
 
     const tempo = decorrido();
+
+    // Loop de trecho: quando passou do fim do trecho, reâncora no início
+    // do trecho — o padrão continua tocando sem terminar.
+    if (loopAtivo() && tempo >= loopFimSec()) {
+      reancorarLoop();
+      avisarPasso();
+      avisarEstado();
+      return;
+    }
+
     const limite = tempo + LOOKAHEAD_SECONDS;
 
     // No modo espera, o transporte não passa do checkpoint: o padrão
@@ -683,7 +783,11 @@ export function createPatternTransport({
       tempo >= duracao &&
       (modo !== "wait" || indiceCheckpoint >= checkpoints.length)
     ) {
-      terminar();
+      if (loopAtivo()) {
+        reancorarLoop();
+      } else {
+        terminar();
+      }
     }
 
     avisarPasso();
@@ -763,5 +867,16 @@ export function createPatternTransport({
     avisarEstado();
   }
 
-  return { start, stop, tick, pressMidi, getState, setBpm, dispose };
+  return {
+    start,
+    stop,
+    tick,
+    pressMidi,
+    getState,
+    setBpm,
+    setLoop,
+    pausar,
+    retomar,
+    dispose,
+  };
 }

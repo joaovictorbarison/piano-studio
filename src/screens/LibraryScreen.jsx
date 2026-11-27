@@ -17,7 +17,7 @@ import {
 
 import { useRef, useState } from "react";
 
-import { Badge, Button, Card, PageHeader } from "../components/ui.jsx";
+import { Button, Card, PageHeader } from "../components/ui.jsx";
 import { parseSmf } from "../lib/midiFile.js";
 
 const LIBRARY_ITEMS = [
@@ -27,7 +27,6 @@ const LIBRARY_ITEMS = [
     description:
       "As músicas do catálogo e as suas — com ou sem partitura.",
     icon: FileText,
-    phase: "Fase 2",
   },
   {
     id: "exercicios",
@@ -35,28 +34,24 @@ const LIBRARY_ITEMS = [
     description:
       "Levada, escalas, arpejos, tríades e progressões — com ou sem partitura.",
     icon: ListMusic,
-    phase: "Fase 5",
   },
   {
     id: "backing",
     title: "Backing tracks",
     description: "Baterias prontas e suas faixas com BPM.",
     icon: Disc3,
-    phase: "Fase 3",
   },
   {
     id: "teoria",
     title: "Teoria",
     description: "Ciclo das quintas, campos harmônicos e quiz.",
     icon: BookOpen,
-    phase: "Fase 3",
   },
   {
     id: "aulas",
     title: "Aulas",
     description: "Vídeos do professor e links organizados por tema.",
     icon: Video,
-    phase: "Fase 3",
   },
 ];
 
@@ -240,10 +235,7 @@ export function LibraryScreen({ onNavigate, onAddMidiPiece }) {
             </div>
 
             <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-bold text-slate-100">Abrir MIDI</h2>
-                <Badge tone="slate">Fase 6</Badge>
-              </div>
+              <h2 className="text-sm font-bold text-slate-100">Abrir MIDI</h2>
               <p className="mt-0.5 text-xs leading-relaxed text-slate-400">
                 Abra um MIDI do seu aparelho e toque direto — vira uma peça do seu repertório.
               </p>
@@ -253,7 +245,7 @@ export function LibraryScreen({ onNavigate, onAddMidiPiece }) {
           </Card>
         </button>
 
-        {LIBRARY_ITEMS.map(({ id, title, description, icon: Icon, phase }) => (
+        {LIBRARY_ITEMS.map(({ id, title, description, icon: Icon }) => (
           <button
             key={id}
             type="button"
@@ -266,10 +258,7 @@ export function LibraryScreen({ onNavigate, onAddMidiPiece }) {
               </div>
 
               <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-sm font-bold text-slate-100">{title}</h2>
-                  <Badge tone="slate">{phase}</Badge>
-                </div>
+                <h2 className="text-sm font-bold text-slate-100">{title}</h2>
                 <p className="mt-0.5 text-xs leading-relaxed text-slate-400">
                   {description}
                 </p>
@@ -281,17 +270,6 @@ export function LibraryScreen({ onNavigate, onAddMidiPiece }) {
         ))}
       </div>
 
-      <Card className="mt-4 border-dashed">
-        <p className="text-sm font-semibold text-slate-300">
-          Cada área entra em uma fase
-        </p>
-        <p className="mt-1 text-xs leading-relaxed text-slate-500">
-          Repertório, levadas, partituras e backing tracks já estão
-          disponíveis. Teoria chega com o ciclo das quintas e os campos
-          harmônicos; aulas vêm depois, com licenças e privacidade resolvidas
-          antes.
-        </p>
-      </Card>
     </div>
   );
 }

@@ -62,9 +62,114 @@ function withTrailFixtures(run) {
   }
 }
 
-test("catálogo inicial tem 18 peças com ids únicos", () => {
-  assert.equal(PIECE_CATALOG.length, 18);
-  assert.equal(new Set(PIECE_CATALOG.map((p) => p.id)).size, 18);
+test("catálogo tem 24 peças com ids únicos", () => {
+  assert.equal(PIECE_CATALOG.length, 24);
+  assert.equal(new Set(PIECE_CATALOG.map((p) => p.id)).size, 24);
+});
+
+const ERUDITAS_ESPERADAS = [
+  {
+    id: "preludio-em-do-bwv-846",
+    title: "Prelúdio em Dó maior, BWV 846",
+    composer: "Johann Sebastian Bach",
+    level: "intermediario",
+    key: "Dó maior",
+    bpm: 80,
+    timeSignature: "4/4",
+    externalUrl: "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=5",
+    externalLabel: "Mutopia Project — Prelúdio I do Cravo Bem Temperado, BWV 846 (PDF e MIDI)",
+    license: "Domínio público — Bach (†1750); diagramação Mutopia em domínio público",
+  },
+  {
+    id: "traumerei",
+    title: "Träumerei (Cenas Infantis, Op.15 nº7)",
+    composer: "Robert Schumann",
+    level: "iniciante",
+    key: "Fá maior",
+    bpm: 66,
+    timeSignature: "4/4",
+    externalUrl: "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=504",
+    externalLabel: "Mutopia Project — Träumerei, Op.15 nº7 (PDF e MIDI)",
+    license: "Domínio público — Schumann (†1856); diagramação Mutopia em domínio público",
+  },
+  {
+    id: "gymnopedie-no-1",
+    title: "Gymnopédie nº 1",
+    composer: "Erik Satie",
+    level: "iniciante",
+    key: "Ré maior",
+    bpm: 60,
+    timeSignature: "3/4",
+    externalUrl: "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=37",
+    externalLabel: "Mutopia Project — Gymnopédie nº 1 (PDF e MIDI)",
+    license: "Domínio público — Satie (†1925); diagramação Mutopia em domínio público",
+  },
+  {
+    id: "cotovia-as-estacoes",
+    title: "Canção da Cotovia (As Estações, Op.37a nº3)",
+    composer: "Pyotr Ilyich Tchaikovsky",
+    level: "iniciante",
+    key: "Sol menor",
+    bpm: 108,
+    timeSignature: "2/4",
+    externalUrl: "https://imslp.org/wiki/The_Seasons,_Op.37a_(Tchaikovsky,_Pyotr)",
+    externalLabel: "IMSLP — As Estações, Op.37a (partituras em domínio público)",
+    license: "Domínio público — Tchaikovsky (†1893); edições antigas em domínio público na IMSLP",
+  },
+  {
+    id: "cancao-francesa-antiga",
+    title: "Canção Francesa Antiga, Op.39 nº16",
+    composer: "Pyotr Ilyich Tchaikovsky",
+    level: "iniciante",
+    key: "Sol menor",
+    bpm: 100,
+    timeSignature: "2/4",
+    externalUrl: "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2080",
+    externalLabel: "Mutopia Project — Old French Song, Op.39 nº16 (PDF e MIDI)",
+    license: "Domínio público — Tchaikovsky (†1893); diagramação Mutopia em domínio público",
+  },
+  {
+    id: "marcha-dos-soldados-op68",
+    title: "Marcha dos Soldados, Op.68 nº2",
+    composer: "Robert Schumann",
+    level: "iniciante",
+    key: "Sol maior",
+    bpm: 112,
+    timeSignature: "2/4",
+    externalUrl: "https://imslp.org/wiki/Album_f%C3%BCr_die_Jugend,_Op.68_(Schumann,_Robert)",
+    externalLabel: "IMSLP — Álbum para a Juventude, Op.68 (partituras em domínio público)",
+    license: "Domínio público — Schumann (†1856); edições antigas em domínio público na IMSLP",
+  },
+];
+
+test("seis peças eruditas em domínio público têm fonte, tom e compasso conferidos", () => {
+  for (const esperada of ERUDITAS_ESPERADAS) {
+    const piece = getCatalogPiece(esperada.id);
+    assert.ok(piece, `peça ausente: ${esperada.id}`);
+    for (const campo of [
+      "title",
+      "composer",
+      "level",
+      "key",
+      "bpm",
+      "timeSignature",
+      "externalUrl",
+      "externalLabel",
+      "license",
+    ]) {
+      assert.equal(piece[campo], esperada[campo], `${esperada.id}.${campo}`);
+    }
+    assert.equal(piece.genre, "Clássico", `${esperada.id}.genre`);
+    assert.equal(piece.source, "public-domain", `${esperada.id}.source`);
+    assert.equal(piece.notation, "", `${esperada.id}.notation`);
+    assert.ok(piece.description.length > 0, `${esperada.id}.description`);
+  }
+
+  const iniciantes = filterPieces({ genre: "Clássico", level: "iniciante" })
+    .map((piece) => piece.id);
+  for (const esperada of ERUDITAS_ESPERADAS.filter((p) => p.level === "iniciante")) {
+    assert.ok(iniciantes.includes(esperada.id), `${esperada.id} deveria estar no filtro de iniciantes`);
+  }
 });
 
 test("todos os gêneros do catálogo estão na lista de filtros", () => {

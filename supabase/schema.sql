@@ -10,9 +10,9 @@
 --       precisa da chave de publicação para login/registro e backup próprio).
 --
 -- Estrutura:
---   profiles — um por usuário autenticado (aluno/professor). Visível para
---              todos (só o tipo é exposto — útil na navegação), edição e
---              inserção restritas ao dono.
+--   profiles — um por usuário autenticado (aluno/professor). Nome privado
+--              (só o dono lê o próprio; professor vê perfil dos alunos),
+--              edição e inserção restritas ao dono. Tipo via RPC.
 --   backup   — o estado completo do app (BackupData) por usuário. Somente o
 --              dono pode ler e escrever.
 --
@@ -34,14 +34,17 @@ CREATE TABLE IF NOT EXISTS profiles (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+ALTER TABLE profiles ADD COLUMN IF NOT EXISTS display_name TEXT;
+
 ALTER TABLE profiles ENABLE ROW LEVEL SECURITY;
 
--- Tipo do perfil é público (a navegação preenche a descrição da turma).
--- Aplicável a todos os roles (anon e authenticated): o app lê o tipo mesmo
--- antes do login (navegação) e após o login.
+-- O nome do perfil não é público (privacidade: decisão do João). Só o dono
+-- lê o próprio perfil; o professor lê os perfis dos próprios alunos (via
+-- vínculo professor↔aluno). O tipo continua disponível pela navegação via RPC
+-- `tipo_da_conta`, sem expor o nome.
 DROP POLICY IF EXISTS "tipo visível para qualquer pessoa" ON profiles;
-CREATE POLICY "tipo visível para qualquer pessoa"
-  ON profiles FOR SELECT USING (true);
+DROP POLICY IF EXISTS "perfil próprio visível" ON profiles;
+CREATE POLICY "perfil próprio visível" ON profiles FOR SELECT USING (auth.uid() = user_id);
 
 -- Perfil editável pelo dono (F7B).
 DROP POLICY IF EXISTS "perfil editável pelo dono" ON profiles;
@@ -443,6 +446,19 @@ DROP POLICY IF EXISTS "aluno vê próprio vínculo" ON professor_students;
 CREATE POLICY "aluno vê próprio vínculo"
   ON professor_students FOR SELECT
   USING (student_id = auth.uid());
+
+-- Professor vê o perfil (nome + tipo) dos próprios alunos. A política fica
+-- depois das tabelas professor_students/classrooms porque o USING referencia
+-- essas tabelas.
+DROP POLICY IF EXISTS "professor vê perfil dos próprios alunos" ON profiles;
+CREATE POLICY "professor vê perfil dos próprios alunos" ON profiles FOR SELECT
+  USING (
+    EXISTS (SELECT 1 FROM professor_students ps
+            WHERE ps.professor_id = auth.uid() AND ps.student_id = profiles.user_id)
+    OR EXISTS (SELECT 1 FROM classroom_members cm
+               JOIN classrooms c ON c.id = cm.classroom_id
+               WHERE c.owner_id = auth.uid() AND cm.user_id = profiles.user_id)
+  );
 
 -- professor_invites: professor gerencia os próprios; todos podem ler por código.
 DROP POLICY IF EXISTS "ler convite professor por código" ON professor_invites;
@@ -919,3 +935,35 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.apagar_minha_conta() TO anon;
+
+-- ── F7A redesign — Nome no perfil com leitura privada ──────────────────────
+
+-- O aluno define o próprio nome (fonte da verdade no perfil e nas listas de
+-- turma). SECURITY DEFINER: o nome nunca é escrito por outra pessoa.
+DROP FUNCTION IF EXISTS public.definir_meu_nome(TEXT);
+CREATE OR REPLACE FUNCTION public.definir_meu_nome(p_nome TEXT) RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_nome TEXT;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'Sem sessão ativa.');
+  END IF;
+  v_nome := btrim(p_nome);
+  IF v_nome IS NULL OR char_length(v_nome) < 1 OR char_length(v_nome) > 60 THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'Nome deve ter entre 1 e 60 caracteres.');
+  END IF;
+  UPDATE profiles SET display_name = v_nome WHERE user_id = auth.uid();
+  UPDATE classroom_members SET display_name = v_nome WHERE user_id = auth.uid();
+  RETURN jsonb_build_object('ok', true, 'display_name', v_nome);
+END;
+$$;
+
+-- Mantém o tipo consultável (RPC pública, sem expor o nome do perfil).
+DROP FUNCTION IF EXISTS public.tipo_da_conta(UUID);
+CREATE OR REPLACE FUNCTION public.tipo_da_conta(p_user_id UUID) RETURNS TEXT
+LANGUAGE sql SECURITY DEFINER SET search_path = public AS $$
+  SELECT type FROM profiles WHERE user_id = p_user_id LIMIT 1;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.definir_meu_nome(TEXT) TO anon;
+GRANT EXECUTE ON FUNCTION public.tipo_da_conta(UUID) TO anon;

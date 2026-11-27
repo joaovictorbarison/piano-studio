@@ -1,8 +1,10 @@
 /**
  * Teste de fumaça (SSR) da tela Mais.
  *
- * O contador de não lidas precisa aparecer na entrada da Comunidade — é o
- * único sinal, antes de abrir o feed, de que chegou algo novo.
+ * A tela ficou reduzida a ajustes: Configurações, Sobre e Privacidade.
+ * As áreas que migraram para a tela da Escola (Comunidade, Professor,
+ * Entrar em turma) e o player MIDI (que vive na Biblioteca) não podem
+ * aparecer aqui.
  */
 
 import test from "node:test";
@@ -14,7 +16,7 @@ import { join } from "node:path";
 
 const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 
-test("a tela Mais anuncia quantas notificações não lidas existem", { timeout: 60000 }, () => {
+test("a tela Mais lista apenas ajustes e não repete áreas da Escola/Biblioteca", { timeout: 60000 }, () => {
   const entry = `
 const React = require("react");
 const { renderToString } = require("react-dom/server");
@@ -23,7 +25,6 @@ const { MoreScreen } = require(${JSON.stringify(join(ROOT, "src/screens/MoreScre
 const html = renderToString(React.createElement(MoreScreen, {
   onNavigate: () => {},
   userName: "Ana",
-  notificationCount: 3,
 }));
 
 process.stdout.write(html);
@@ -58,10 +59,13 @@ process.stdout.write(html);
       stdio: ["ignore", "pipe", "pipe"],
     });
 
-    assert.match(html, /Comunidade/);
-    assert.match(html, /aria-label="Comunidade, 3 notificações não lidas"/);
-    assert.match(html, />3</);
+    assert.match(html, /Configurações/);
+    assert.match(html, /Sobre/);
     assert.match(html, /Privacidade/);
+    assert.doesNotMatch(html, /MIDI/);
+    assert.doesNotMatch(html, /Comunidade/);
+    assert.doesNotMatch(html, /Professor/);
+    assert.doesNotMatch(html, /Entrar em turma/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -12,26 +12,39 @@
 Barra inferior fixa, no máximo 5 itens:
 
 ```
-[ Hoje ] [ Praticar ] [ Progresso ] [ Biblioteca ] [ Mais ]
+[ Hoje ] [ Praticar ] [ Progresso ] [ Biblioteca ] [ Escola ]
 ```
 
-- **Hoje:** resumo do dia e atalho para começar.
+- **Hoje:** resumo do dia, card da Escola, atalho para começar e — sem conta
+  conectada — atalho para recuperar dados e escola na nuvem.
 - **Praticar:** rotinas e sessão.
 - **Progresso:** gráficos, ofensiva, histórico.
 - **Biblioteca:** partituras, backing tracks, aulas, teoria.
-- **Mais:** MIDI (em breve), comunidade (em breve), professor (em breve), configurações/backup.
+- **Escola:** turma, aulas/materiais, comunidade, professor e entrar em turma.
+- **Avatar:** abre as áreas e ajustes (a antiga tela “Mais”): configurações,
+  sobre e privacidade.
 
 ### Desktop
 Mesma estrutura, com uma barra lateral (sidebar) à esquerda e conteúdo à direita. A barra inferior desaparece.
 
-> **Por que “Mais”?** Para não lotar a barra inferior. No celular, cada item precisa de área de toque confortável.
+> **Por que “Escola”?** Para a vida escolar ter uma casa própria na barra,
+> sem lotar o celular: a antiga tela “Mais” passou a abrir pelo avatar. No
+> celular, cada item precisa de área de toque confortável.
 
 ## 2. Mapa geral
 
 ```
+Primeiro uso
+ ├─ Continuar sem nuvem ────────► Hoje (nome local opcional)
+ └─ Entrar na nuvem ────────────► E-mail, senha e tipo
+     ├─ Entrar / Criar conta ──► Hoje (merge com a nuvem)
+     └─ Voltar ────────────────► Primeiro uso (local)
+
 Hoje
  ├─ Iniciar rotina ─────────────► Sessão de prática
  ├─ Ver progresso ──────────────► Progresso
+ ├─ Recupere seus dados e sua escola na nuvem
+ │   (sem conta conectada) ────► Configurações
  └─ Continuar de onde parou ────► Sessão / Repertório
 
 Praticar
@@ -55,25 +68,55 @@ Biblioteca
  ├─ Abrir MIDI ──────────────────► Escolher do dispositivo → peça criada com anexo
  ├─ Backing tracks ──────────────► Player
  ├─ Teoria ──────────────────────► Ciclo das quintas / campos / escalas
- └─ Aulas ───────────────────────► Lista de vídeos / player
+ └─ Aulas ───────────────────────► Lista de materiais e links do professor
 
-Mais
- ├─ MIDI (em breve)
- ├─ Comunidade (em breve)
- ├─ Professor (em breve)
- └─ Configurações
-     ├─ Perfil
-     ├─ Backup (exportar/importar)
-     └─ Sobre
+Escola
+ ├─ Aulas ───────────────────────► Lista de materiais e links do professor
+ ├─ Comunidade ──────────────────► Feed da turma (posts, vídeos, avisos)
+ ├─ Professor ───────────────────► Alunos, rotinas, feedback e materiais
+ ├─ Entrar em turma ─────────────► Código de convite
+ └─ Configurações ───────────────► Ajustes e conta na nuvem (também é o
+                                   destino do atalho do Hoje)
+
+Avatar — antes “Mais”
+ ├─ Configurações
+ │   ├─ Perfil
+ │   ├─ Backup (exportar/importar)
+ │   └─ Sobre
+ └─ Privacidade
 ```
 
 ## 3. Telas — Fase 1 (P0)
+
+### 3.0 Primeiro uso (onboarding)
+**Objetivo:** escolher a trilha antes de qualquer dado existir.
+
+**Elementos:**
+- campo opcional “Como você quer ser chamado?”;
+- botão primário **“Continuar sem nuvem”**: entra no Hoje com o nome digitado
+  (vazio usa o nome genérico atual) e cria a rotina de exemplo;
+- botão secundário **“Entrar na nuvem”**: abre e-mail, senha, tipo
+  aluno/professor, **“Entrar”**, **“Criar conta”** e **“Voltar”**. O nome da
+  nuvem passa a valer quando conectado; falha de login/merge mantém o
+  onboarding e mostra o erro no formulário, sem concluir o primeiro uso.
+
+**Prioridade:** P0.
 
 ### 3.1 Hoje (Dashboard)
 **Objetivo:** responder “o que eu faço agora?” em 5 segundos.
 
 **Elementos:**
 - saudação com o nome;
+- **card Escola** (logo abaixo da saudação, acima de “Dedicação semanal”):
+  `Minha turma · <nome da turma ou “Minha escola”>` + badge `<N> novidades`
+  (não lidas + entregas pendentes), a última publicação/material e
+  `N entregas pendentes` — **sem dia da semana**, porque `assignments` não
+  tem prazo de entrega; o card abre a aba Escola e o link da última
+  publicação vai direto para a Comunidade. Offline, sem turma ou sem nuvem o
+  card aparece discreto: “Escola disponível na nuvem”;
+- **atalho de nuvem** (logo abaixo do card da Escola, só quando não há conta
+  conectada): “Recupere seus dados e sua escola na nuvem” + **“Entrar na
+  nuvem”** → Configurações. Desaparece depois da conexão;
 - cartão de ofensiva (dias seguidos);
 - cartão de minutos da semana;
 - cartão de sessões concluídas;
@@ -169,7 +212,8 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 - **Exportar backup** (arquivo `.json`);
 - **Importar backup** (com confirmação);
 - versão do app;
-- “Em breve”: conta/nuvem.
+- conta na nuvem: **Entrar**, **Criar conta**, sincronizar, trocar tipo e sair
+  (destino do atalho do Hoje quando ainda não há conta).
 
 **Prioridade:** P0 (exportar/importar), P1 (tema).
 
@@ -249,25 +293,28 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
   treino de ouvido descartado (F3-09) — não interessou ao dono.
 
 ### 5.3 Aulas
-- lista de vídeos (YouTube/Drive);
-- busca e categorias;
-- player embutido;
-- “Adicionar vídeo”: **colar link** (upload fica para fase futura).
+- lista dos materiais reais publicados pelo professor (título, descrição e
+  link externo quando houver), com estados de carregando, vazio e erro;
+- sem upload e sem player próprio: vídeos por link continuam na Comunidade;
+- aberta pela aba Escola (e também pela Biblioteca); o professor vê os
+  próprios materiais, o aluno os da turma.
 
-## 6. Telas “Em breve” (P2/P3)
+## 6. Telas da escola (antes marcadas como “em breve”)
 
 ### 5.1 MIDI
-- tela explicativa;
-- botão “Avise-me” (futuro);
-- descrição: teclado USB + reconhecimento por microfone (experimental).
+- entrada real pela Biblioteca: **Abrir MIDI** escolhe um `.mid`/`.midi` do
+  dispositivo e cria a peça com anexo tocável (mãos separadas, andamento);
+- reconhecimento por microfone continua experimental, sem prazo.
 
 ### 5.2 Comunidade
-- tela explicativa: “fechada para a turma, em breve”;
-- sem feed falso.
+- feed fechado da turma: posts com texto, imagem ou vídeo por link
+  (YouTube/Instagram), comentários, curtidas e notificações in-app;
+- sem feed falso: só publicações reais do professor vinculado.
 
 ### 5.3 Professor
-- tela explicativa: “área do professor, em breve”;
-- sem dados fictícios.
+- painel com os alunos vinculados, rotinas atribuídas, feedback e materiais;
+- a entrada na turma é por código de convite (aba Escola → “Entrar em
+  turma”).
 
 ## 7. Componentes reutilizáveis
 
@@ -309,7 +356,7 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 
 | Tela | Fase | Status no app (07/11/2026) |
 |---|---|---|
-| Hoje | P0 | Implementada com dados reais |
+| Hoje | P0 | Implementada com dados reais; card da Escola com novidades da turma |
 | Praticar | P0 | Lista real com criar, editar, duplicar, arquivar e excluir |
 | Detalhe da rotina | P0 | Exercícios na ordem, orientações e ações |
 | Editor de rotina | P0 | Catálogo de exercícios, minutos, ordem e exercício livre |
@@ -325,8 +372,9 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 | Prática de levada | P1 (Fase 2) | Implementada — mãos, padrão, repetições e metrônomo |
 | Backing tracks | P1 (Fase 3) | Implementada — baterias CC0, upload local e transporte |
 | Teoria | P1 (Fase 3) | Implementada — ciclo, campos e quiz |
-| Aulas | P1 (Fase 3) | Tela “em breve” |
+| Aulas | P1 (Fase 3) | Implementada — materiais reais do professor, com link externo |
 | Partitura renderizada | P2 (Fase 5) | Tela “em breve” |
 | MIDI | P2 (Fase 6) | Implementada — abrir .mid do dispositivo; peça com anexo tocável; mãos separadas; controle de andamento |
-| Comunidade | P2 (Fase 7) | Tela “em breve”, sem dados falsos |
-| Professor | P2 (Fase 7) | Tela “em breve”, sem dados falsos |
+| Comunidade | P2 (Fase 7) | Implementada — feed fechado com posts, comentários, curtidas e vídeos por link |
+| Professor | P2 (Fase 7) | Implementada — alunos vinculados, atribuições, feedback e materiais |
+| Escola | P1/P2 (Fase 7) | Implementada — hub da turma (aulas, comunidade, professor, entrar em turma) e card no Hoje |

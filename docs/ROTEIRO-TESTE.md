@@ -5,6 +5,58 @@
 > Serve para repetir a conferência antes de demonstrar o app ou depois de uma
 > mudança grande. Não precisa decorar: siga na ordem e marque cada item.
 
+## Smoke pendente — F7D (vídeos na comunidade)
+
+> Lembrado pelo João em 25/11/2026, depois de reaplicar o `schema.sql` no
+> Supabase. Executar antes de considerar a F7D fechada:
+
+- [ ] Entrar como professor e como aluno vinculado pelo código.
+- [ ] Publicar post só com link do YouTube (`youtu.be` serve): conferir embed,
+      link “Abrir no YouTube” e notificação “Compartilhou um vídeo”.
+- [ ] Publicar post só com link de post/reel público do Instagram: conferir
+      embed via oEmbed.
+- [ ] Colar link de conta privada/Story do Instagram: deve cair no link
+      externo, sem card vazio.
+- [ ] Colar link inválido (Facebook, perfil do Instagram): erro inline e
+      nenhuma publicação.
+
+## Smoke pendente — Redesenho da identidade e da Escola
+
+> Acrescentado em 25/11/2026 junto com a aba “Escola”, o card do Hoje e o
+> nome híbrido (local + nuvem). Executar com a nuvem configurada:
+
+- [ ] Conectado com vínculo de professor, abrir o Hoje e conferir o card da
+      Escola: nome da turma, badge de novidades, última publicação/material e
+      “N entregas pendentes”; tocar no card abre a aba Escola.
+- [ ] Offline ou sem vínculo, o mesmo card aparece discreto — “Escola
+      disponível na nuvem” — sem número 0 inventado.
+- [ ] Em Configurações, mudar o nome com a nuvem conectada: a saudação do Hoje
+      muda e o nome do aluno aparece na lista de alunos do painel do
+      professor.
+- [ ] Com a nuvem desconectada, mudar o nome vale só para este aparelho, sem
+      erro e sem apagar o nome salvo na nuvem.
+- [ ] Primeira conexão com o perfil sem nome: o nome local é enviado ao
+      perfil — a nuvem não apaga o nome que o aluno já escolheu.
+
+## Smoke pendente — Onboarding com nuvem
+
+> Acrescentado em 26/11/2026 com as duas trilhas do primeiro uso e o atalho
+> do Hoje. Executar nas duas URLs (`http://localhost:5173/` e
+> `http://192.168.15.18:5173/`); a antiga validação obrigatória do nome
+> (“Digite seu nome...”) não existe mais — “Continuar sem nuvem” aceita nome
+> vazio e usa o nome genérico.
+
+- [ ] “Continuar sem nuvem” com nome vazio entra em Hoje com o nome genérico,
+      sem erro, e cria a rotina de exemplo.
+- [ ] “Entrar na nuvem” mostra e-mail, senha, tipo e os botões Entrar, Criar
+      conta e Voltar; “Voltar” retorna ao campo de nome sem erro pendente.
+- [ ] Login ou cadastro com senha errada mantém o onboarding, mostra o erro no
+      formulário e não cria rotina de exemplo.
+- [ ] Login com merge bem-sucedido vai ao Hoje sem duplicar rotinas e com o
+      nome do perfil na saudação.
+- [ ] Sem nuvem, o card “Recupere seus dados e sua escola na nuvem” abre
+      Configurações; depois que a conta conecta, o card desaparece.
+
 ## 1. Como abrir o app
 
 No terminal, dentro da pasta `piano-studio`:
@@ -24,7 +76,6 @@ endereço na rede local, se o Vite indicar um endereço `Network`.
 ### Primeiro uso
 
 - [x] A tela de boas-vindas aparece quando não há dados.
-- [x] “Começar” sem nome mostra “Digite seu nome para personalizar o app.”
 - [x] Com o nome preenchido, o app entra em Hoje com a saudação correta.
 - [x] A rotina de exemplo é criada e aparece em Praticar.
 

@@ -140,6 +140,81 @@ export function mergeBackups(local, remote) {
   return backup;
 }
 
+// ── F7A redesign — Identidade em nuvem (nome do perfil) ────────────────────
+
+/**
+ * Monta os argumentos da RPC `definir_meu_nome` — o nome vem aparado.
+ *
+ * @param {string} nome
+ * @returns {{ p_nome: string }}
+ */
+export function parametrosDefinirNome(nome) {
+  return { p_nome: String(nome ?? "").trim() };
+}
+
+/**
+ * Junta os membros com os perfis por `user_id` e devolve o `display_name`
+ * do perfil (ou `null` quando o perfil não tem nome — o fallback com ID
+ * abreviado fica em `ProfessorScreen.jsx`).
+ *
+ * @param {Array} members
+ * @param {Array} profiles
+ * @returns {Array<{ user_id, joined_at, display_name }>}
+ */
+export function alunosComNome(members, profiles) {
+  const porUserId = new Map(
+    (profiles ?? []).map((p) => [String(p.user_id ?? ""), p]),
+  );
+  return (members ?? []).map((m) => {
+    const userId = String(m.user_id ?? m.student_id ?? "");
+    return {
+      user_id: m.user_id ?? m.student_id,
+      joined_at: m.joined_at ?? m.created_at,
+      display_name: porUserId.get(userId)?.display_name ?? null,
+    };
+  });
+}
+
+/**
+ * Extrai o resultado de uma RPC que devolve JSON — aceita objeto com `ok`/
+ * `display_name`, string JSON ou nome puro (string). Resultado sem `ok`
+ * explícito fica como sucesso quando traz `display_name`.
+ *
+ * @param {*} data
+ * @returns {object | null}
+ */
+export function extrairResultadoRpc(data) {
+  let resultado = data;
+  if (typeof resultado === "string") {
+    try {
+      const parsed = JSON.parse(resultado);
+      resultado =
+        parsed && typeof parsed === "object"
+          ? parsed
+          : { ok: true, display_name: String(parsed ?? resultado) };
+    } catch {
+      return { ok: true, display_name: resultado };
+    }
+  }
+  return resultado;
+}
+
+/**
+ * Decide se a resposta da RPC de nome foi bem-sucedida e resolve o nome a
+ * usar — sucesso com `display_name`, ou falha com `error`.
+ *
+ * @param {object | null} resultado
+ * @param {string} fallback
+ * @returns {{ ok: true, nome: string } | { ok: false, error: string }}
+ */
+export function resolverNomeDoResultado(resultado, fallback) {
+  const ok = resultado?.ok !== false && !resultado?.error;
+  const erro = ok ? null : resultado?.error ?? fallback;
+  const nome = String(resultado?.display_name ?? fallback).trim() || fallback;
+  if (!ok) return { ok: false, error: erro };
+  return { ok: true, nome };
+}
+
 /**
  * Entra com e-mail e senha.
  *
@@ -320,6 +395,54 @@ export async function ensureCloudProfile(userId, type = "aluno", session = null)
     return { ok: true };
   } catch (error) {
     return failure(error?.message ?? "Não foi possível registrar o perfil.");
+  }
+}
+
+/**
+ * Grava o nome do usuário na nuvem (RPC `definir_meu_nome`).
+ *
+ * O RPC devolve `{ ok, display_name }` — como JSON string ou objeto — e o nome
+ * recebido é o usado; sem ele, usa o nome enviado (já aparado). Nunca lança.
+ *
+ * @param {string} nome
+ * @returns {Promise<{ ok: true, nome: string } | { ok: false, error: string }>}
+ */
+export async function definirNomeNuvem(nome) {
+  const trimmed = String(nome ?? "").trim();
+  const userId = await cloudUserId();
+  if (!userId) return failure("Sem sessão ativa.");
+  try {
+    const { data, error } = await supabaseClient().rpc("definir_meu_nome", parametrosDefinirNome(nome));
+    if (error) return failure(error.message);
+
+    const resultado =
+      extrairResultadoRpc(data) ?? { ok: false, error: "Não foi possível definir o nome." };
+    const resolvido = resolverNomeDoResultado(resultado, String(trimmed));
+    if (!resolvido.ok) return failure(resolvido.error);
+    return { ok: true, nome: resolvido.nome };
+  } catch (error) {
+    return failure(error?.message ?? "Não foi possível definir o nome.");
+  }
+}
+
+/**
+ * Busca o nome salvo na nuvem do usuário conectado (ou `""` sem nome).
+ *
+ * @returns {Promise<{ ok: true, nome: string } | { ok: false, error: string }>}
+ */
+export async function buscarNomePerfil() {
+  const userId = await cloudUserId();
+  if (!userId) return failure("Sem sessão ativa.");
+  try {
+    const { data, error } = await supabaseClient()
+      .from("profiles")
+      .select("display_name")
+      .eq("user_id", userId)
+      .limit(1);
+    if (error) return failure(error.message);
+    return { ok: true, nome: data?.[0]?.display_name ?? "" };
+  } catch (error) {
+    return failure(error?.message ?? "Não foi possível buscar o nome.");
   }
 }
 
@@ -930,22 +1053,17 @@ export async function listarAlunosDoProfessor() {
       .eq("professor_id", userId);
     if (error) return failure(error.message);
     const members = data ?? [];
-    // Busca nomes via profiles (best-effort).
+    // Busca os perfis (nome + tipo) dos alunos vinculados (best-effort).
     const ids = members.map((m) => m.student_id);
-    let names = {};
+    let profs = null;
     if (ids.length > 0) {
-      const { data: profs } = await supabaseClient()
+      const { data: perfis } = await supabaseClient()
         .from("profiles")
-        .select("user_id, type")
+        .select("user_id, type, display_name")
         .in("user_id", ids);
-      for (const p of profs ?? []) names[p.user_id] = p.type;
+      profs = perfis ?? [];
     }
-    // Busca e-mails via auth não é possível com anon; usamos id curto como fallback.
-    const result = members.map((m) => ({
-      user_id: m.student_id,
-      joined_at: m.created_at,
-      display_name: null,
-    }));
+    const result = alunosComNome(members, profs ?? []);
     return { ok: true, members: result };
   } catch (error) {
     return failure(error?.message ?? "Não foi possível listar alunos.");

@@ -2,13 +2,17 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  alunosComNome,
   apagarMinhaConta,
   contagensDoFeed,
+  extrairResultadoRpc,
   gerarCodigoConvite,
   mergeBackups,
   mergeEntityLists,
   mergeObjectByUpdatedAt,
   parametrosCriarPost,
+  parametrosDefinirNome,
+  resolverNomeDoResultado,
 } from "./cloudSync.js";
 
 test("mergeEntityLists: mais novo vence; só-remote vem; empate vai pra remote", () => {
@@ -138,5 +142,62 @@ test("contagensDoFeed: preserva video_url do post", () => {
       null,
     ),
     [{ id: "p1", content: "", video_url: "https://www.instagram.com/p/ABC123def45/", likesCount: 0, commentsCount: 0 }],
+  );
+});
+
+test("parametrosDefinirNome apara o nome", () => {
+  assert.deepEqual(parametrosDefinirNome("  Ana Souza  "), { p_nome: "Ana Souza" });
+  assert.deepEqual(parametrosDefinirNome(null), { p_nome: "" });
+});
+
+test("alunosComNome usa display_name do perfil e mantém fallback", () => {
+  const members = [
+    { user_id: "u1", joined_at: "2026-01-01" },
+    { user_id: "u2", joined_at: "2026-01-02" },
+  ];
+  const perfis = [
+    { user_id: "u1", type: "aluno", display_name: "Ana" },
+    { user_id: "u2", type: "aluno", display_name: null },
+  ];
+  assert.deepEqual(alunosComNome(members, perfis), [
+    { user_id: "u1", joined_at: "2026-01-01", display_name: "Ana" },
+    { user_id: "u2", joined_at: "2026-01-02", display_name: null },
+  ]);
+});
+
+test("extrairResultadoRpc: aceita objeto com ok e display_name", () => {
+  assert.deepEqual(
+    extrairResultadoRpc({ ok: true, display_name: "Ana Souza" }),
+    { ok: true, display_name: "Ana Souza" },
+  );
+  assert.deepEqual(
+    extrairResultadoRpc({ ok: false, error: "Nome deve ter entre 1 e 60 caracteres." }),
+    { ok: false, error: "Nome deve ter entre 1 e 60 caracteres." },
+  );
+});
+
+test("extrairResultadoRpc: aceita string JSON com ok e display_name", () => {
+  assert.deepEqual(
+    extrairResultadoRpc('{"ok":true,"display_name":"Ana Souza"}'),
+    { ok: true, display_name: "Ana Souza" },
+  );
+});
+
+test("extrairResultadoRpc: aceita nome puro (string) como resultado", () => {
+  assert.deepEqual(extrairResultadoRpc("Ana Souza"), { ok: true, display_name: "Ana Souza" });
+  assert.deepEqual(extrairResultadoRpc('"123"'), { ok: true, display_name: "123" });
+});
+
+test("resolverNomeDoResultado: erro sem ok explícito falha", () => {
+  assert.deepEqual(
+    resolverNomeDoResultado({ error: "Nome deve ter entre 1 e 60 caracteres." }, "Ana"),
+    { ok: false, error: "Nome deve ter entre 1 e 60 caracteres." },
+  );
+});
+
+test("resolverNomeDoResultado: resultado com display_name e sem ok explícito é sucesso", () => {
+  assert.deepEqual(
+    resolverNomeDoResultado({ display_name: "Ana" }, "  Ana "),
+    { ok: true, nome: "Ana" },
   );
 });

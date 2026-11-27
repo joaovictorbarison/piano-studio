@@ -1,0 +1,106 @@
+/**
+ * Tela "Escola": hub com os atalhos da turma.
+ *
+ * Componente presentacional: não importa cloudSync nem consulta dados —
+ * a fiação (nome da turma, notificações, conexão) fica em App.jsx.
+ */
+
+import { BookOpen, GraduationCap, LogIn, Users } from "lucide-react";
+
+import { Badge, Button, Card, PageHeader } from "../components/ui.jsx";
+
+const ESCOLA_ITEMS = [
+  {
+    id: "aulas",
+    title: "Aulas",
+    description: "Materiais e links publicados pelo seu professor",
+    icon: BookOpen,
+  },
+  {
+    id: "comunidade",
+    title: "Comunidade",
+    description: "Feed da turma do professor",
+    icon: Users,
+  },
+  {
+    id: "professor",
+    title: "Professor",
+    description: "Alunos, rotinas e feedback",
+    icon: GraduationCap,
+  },
+  {
+    id: "entrar-turma",
+    title: "Entrar em turma",
+    description: "Use o código de convite do seu professor",
+    icon: LogIn,
+  },
+];
+
+export function EscolaScreen({
+  onNavigate,
+  notificationCount = 0,
+  turmaNome = null,
+  conectado = false,
+}) {
+  return (
+    <div>
+      <PageHeader
+        eyebrow="Escola"
+        title={turmaNome || "Minha escola"}
+        subtitle="Atalhos da sua turma: aulas, avisos e pessoas."
+      />
+
+      <div className="space-y-2">
+        {ESCOLA_ITEMS.map(({ id, title, description, icon: Icon }) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => onNavigate(id)}
+            aria-label={
+              id === "comunidade" && notificationCount > 0
+                ? `Comunidade, ${notificationCount} notificações não lidas`
+                : title
+            }
+            className="group flex min-h-11 w-full items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 text-left transition hover:border-slate-700 hover:bg-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60"
+          >
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-700 bg-slate-800/70 text-slate-300 group-hover:text-amber-300">
+              <Icon className="h-4 w-4" />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm font-bold text-slate-100">{title}</h2>
+                {id === "comunidade" && notificationCount > 0 ? (
+                  <Badge tone="red">{notificationCount}</Badge>
+                ) : null}
+              </div>
+              <p className="mt-0.5 text-xs text-slate-500">{description}</p>
+            </div>
+          </button>
+        ))}
+      </div>
+
+      {!conectado && (
+        <Card className="mt-4 border-amber-500/15 bg-amber-500/5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-slate-200">
+                Escola na nuvem
+              </p>
+              <p className="mt-0.5 text-xs leading-relaxed text-slate-400">
+                Entre na nuvem para vincular turmas e sincronizar seus dados.
+              </p>
+            </div>
+            <Button
+              variant="secondary"
+              onClick={() => onNavigate("config")}
+              className="w-full sm:w-auto"
+            >
+              Configurações
+            </Button>
+          </div>
+        </Card>
+      )}
+    </div>
+  );
+}

@@ -9,23 +9,9 @@ import {
   GraduationCap,
   Keyboard,
   Users,
-  Video,
 } from "lucide-react";
 
 export const SOON_SCREENS = {
-  aulas: {
-    title: "Aulas",
-    phase: "Fase 3",
-    parent: "biblioteca",
-    icon: Video,
-    description:
-      "Vídeos do professor e links de estudo, organizados por tema.",
-    bullets: [
-      "Colar link do YouTube ou Drive",
-      "Enviar arquivo para o seu Google Drive",
-      "Busca e categorias",
-    ],
-  },
   midi: {
     title: "MIDI",
     phase: "Fase 4",

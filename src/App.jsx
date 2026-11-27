@@ -12,9 +12,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BarChart3,
+  GraduationCap,
   Home,
   Library,
-  MoreHorizontal,
   Music,
   Play,
   Settings as SettingsIcon,
@@ -61,12 +61,24 @@ import {
   validateAudioMetadata,
 } from "./lib/audioTracks.js";
 import { suggestGrooveForLevada } from "./lib/groove.js";
+import { MAIN_NAV_IDS, ROTULOS_NAV, abaAtiva } from "./lib/navMap.js";
+import {
+  deveConcluirOnboardingNuvem,
+  estadoPosOnboardingNuvem,
+} from "./lib/onboardingNuvem.js";
+import {
+  deveGravarNuvem,
+  deveSemearPerfil,
+  nomeEfetivo,
+} from "./lib/nomeIdentity.js";
+import { montarResumoEscola } from "./lib/resumoEscola.js";
 import { clearState, loadState, saveState } from "./lib/storage.js";
 import { normalizeBpmMemory } from "./lib/exerciseBpm.js";
 import { downloadBackup, parseBackupFile } from "./lib/backup.js";
 import { hasSupabaseConfig, supabaseClient } from "./lib/supabase.js";
 import {
   apagarMinhaConta,
+  buscarNomePerfil,
   cloudLogin,
   cloudLogout,
   cloudPullAndMerge,
@@ -76,11 +88,18 @@ import {
   cloudUserId,
   cloudUserType,
   contarNotificacoesNaoLidas,
+  definirNomeNuvem,
   ensureCloudProfile,
   listarAtribuicoesAluno,
+  listarMateriaisAlunoDireto,
+  listarPosts,
+  listarTurmasDoAluno,
+  listarTurmasDoProfessor,
   marcarAtribuicaoConcluida,
+  meuProfessorId,
 } from "./lib/cloudSync.js";
 import { AboutScreen } from "./screens/AboutScreen.jsx";
+import { AulasScreen } from "./screens/AulasScreen.jsx";
 import { ComunidadeScreen } from "./screens/ComunidadeScreen.jsx";
 import { BackingTracksScreen } from "./screens/BackingTracksScreen.jsx";
 import { HomeScreen } from "./screens/HomeScreen.jsx";
@@ -91,6 +110,7 @@ import { MoreScreen } from "./screens/MoreScreen.jsx";
 import { ProfessorScreen } from "./screens/ProfessorScreen.jsx";
 import { OnboardingScreen } from "./screens/OnboardingScreen.jsx";
 import { PartituraScreen } from "./screens/PartituraScreen.jsx";
+import { EscolaScreen } from "./screens/EscolaScreen.jsx";
 import { ExerciseScreen } from "./screens/ExerciseScreen.jsx";
 import { PieceCatalogScreen } from "./screens/PieceCatalogScreen.jsx";
 import { PieceDetailScreen } from "./screens/PieceDetailScreen.jsx";
@@ -106,41 +126,22 @@ import { SoonScreen } from "./screens/SoonScreen.jsx";
 import { SOON_SCREENS } from "./screens/soonData.js";
 import { TheoryScreen } from "./screens/TheoryScreen.jsx";
 
-const MAIN_NAV = [
-  { id: "hoje", label: "Hoje", icon: Home },
-  { id: "praticar", label: "Praticar", icon: Play },
-  { id: "progresso", label: "Progresso", icon: BarChart3 },
-  { id: "biblioteca", label: "Biblioteca", icon: Library },
-  { id: "mais", label: "Mais", icon: MoreHorizontal },
-];
-
-/** Diz qual item da barra principal deve ficar aceso em cada sub-tela. */
-const SCREEN_TO_TAB = {
-  hoje: "hoje",
-  praticar: "praticar",
-  rotina: "praticar",
-  editor: "praticar",
-  sessao: "praticar",
-  progresso: "progresso",
-  "sessao-detalhe": "progresso",
-  biblioteca: "biblioteca",
-  catalogo: "biblioteca",
-  exercicios: "biblioteca",
-  peca: "biblioteca",
-  levada: "biblioteca",
-  partitura: "biblioteca",
-  backing: "biblioteca",
-  teoria: "biblioteca",
-  aulas: "biblioteca",
-  mais: "mais",
-  midi: "mais",
-  comunidade: "mais",
-  professor: "mais",
-  "entrar-turma": "mais",
-  privacidade: "mais",
-  config: "mais",
-  sobre: "mais",
+/**
+ * Ícones das abas da navegação principal, na mesma ordem de `MAIN_NAV_IDS`.
+ */
+const ICONES_NAV = {
+  hoje: Home,
+  praticar: Play,
+  progresso: BarChart3,
+  biblioteca: Library,
+  escola: GraduationCap,
 };
+
+const MAIN_NAV = MAIN_NAV_IDS.map((id) => ({
+  id,
+  label: ROTULOS_NAV[id],
+  icon: ICONES_NAV[id],
+}));
 
 /**
  * Rotina criada no primeiro uso.
@@ -190,6 +191,22 @@ const CATALOG_PIECE_PATTERN_IDS = new Set(
 
 export default function App() {
   const [state, setState] = useState(() => loadState());
+
+  /**
+   * Nome local mais recente, inclusive dentro de promessas iniciadas antes
+   * de uma renomagem (hidratação do perfil em voo). Espelhado a cada render:
+   * o efeito de hidratação lê o ref para não semear a nuvem com nome antigo.
+   */
+  const nomeLocalRef = useRef(state.settings.userName);
+  nomeLocalRef.current = state.settings.userName;
+
+  /**
+   * Geração de renomagens: cada `saveName` a incrementa. A hidratação guarda
+   * o valor ao começar e descarta o resultado da nuvem se o usuário renomeou
+   * no meio do caminho — nem semeia, nem reaplica um nome mais antigo.
+   */
+  const nomeGenerationRef = useRef(0);
+
   const [screen, setScreen] = useState("hoje");
   const [notificationCount, setNotificationCount] = useState(0);
   const [theoryTab, setTheoryTab] = useState("ciclo");
@@ -222,6 +239,94 @@ export default function App() {
       ativo = false;
     };
   }, []);
+
+  /**
+   * Nome da turma exibido na aba Escola.
+   *
+   * Buscado da nuvem assim que a sessão conecta (aluno ou professor);
+   * offline ou sem turma fica vazio.
+   */
+  const [turmaNome, setTurmaNome] = useState("");
+
+  useEffect(() => {
+    if (cloud.status !== "conectado") {
+      setTurmaNome("");
+      return undefined;
+    }
+
+    let ativo = true;
+    const buscarTurmas =
+      cloud.type === "professor" ? listarTurmasDoProfessor : listarTurmasDoAluno;
+
+    buscarTurmas()
+      .then((resultado) => {
+        if (!ativo) return;
+        setTurmaNome(
+          resultado.ok ? (resultado.classrooms?.[0]?.name ?? "") : "",
+        );
+      })
+      .catch(() => {
+        if (ativo) setTurmaNome("");
+      });
+
+    return () => {
+      ativo = false;
+    };
+  }, [cloud.status, cloud.type]);
+
+  /**
+   * T11 — Resumo da Escola no card do “Hoje”.
+   *
+   * `null` enquanto não há nada a mostrar (offline, desconectado ou antes da
+   * primeira busca): nesse caso o HomeScreen desenha a versão discreta
+   * “Escola disponível na nuvem”. Só busca com a nuvem conectada; falha em
+   * uma parte vira `[]` apenas naquela parte, sem zerar as outras.
+   */
+  const [resumoEscola, setResumoEscola] = useState(null);
+
+  useEffect(() => {
+    if (cloud.status !== "conectado") {
+      setResumoEscola(null);
+      return undefined;
+    }
+
+    let ativo = true;
+
+    const carregarResumo = async () => {
+      let professorId = null;
+      if (cloud.type === "professor") {
+        professorId = await cloudUserId();
+      } else {
+        const meu = await meuProfessorId();
+        professorId = meu.ok ? meu.professorId : null;
+      }
+
+      const [rp, ra, rm] = await Promise.all([
+        professorId ? listarPosts(professorId) : Promise.resolve({ ok: false }),
+        listarAtribuicoesAluno(),
+        listarMateriaisAlunoDireto(),
+      ]);
+
+      if (!ativo) return;
+
+      setResumoEscola(
+        montarResumoEscola({
+          turmaNome,
+          naoLidas: notificationCount,
+          atribuicoes: ra.ok ? (ra.assignments ?? []) : [],
+          posts: rp.ok ? (rp.posts ?? []) : [],
+          materiais: rm.ok ? (rm.materials ?? []) : [],
+        }),
+      );
+    };
+
+    carregarResumo();
+
+    return () => {
+      ativo = false;
+    };
+  }, [cloud.status, cloud.type, turmaNome, notificationCount]);
+
   // Itens iniciais pré-preenchidos por sugestões vindas do quiz de teoria.
   const [editorInitialItems, setEditorInitialItems] = useState([]);
   const [viewingRoutine, setViewingRoutine] = useState(null);
@@ -1084,7 +1189,17 @@ export default function App() {
     window.scrollTo(0, 0);
   };
 
-  const saveName = (userName) => {
+  /**
+   * T11 — Nome híbrido: local primeiro, nuvem quando conectada.
+   *
+   * `settings.userName` é gravado no estado (e no localStorage) antes de
+   * qualquer chamada de rede. Com a nuvem conectada e `sincronizar` ligado
+   * (o padrão), o nome também vai para o perfil — `deveGravarNuvem` decide.
+   * Falha na nuvem não desfaz o nome local: só mostra um toast curto com o
+   * erro. Uma chamada com um argumento só (Configurações) continua igual.
+   */
+  const saveName = (userName, { sincronizar = true } = {}) => {
+    nomeGenerationRef.current += 1;
     setState((previous) => ({
       ...previous,
       settings: { ...previous.settings, userName },
@@ -1094,7 +1209,56 @@ export default function App() {
       title: "Nome atualizado",
       message: "A saudação da tela Hoje já usa o novo nome.",
     });
+
+    if (deveGravarNuvem({ conectado: cloud.status === "conectado", sincronizar })) {
+      definirNomeNuvem(userName).then((result) => {
+        if (!result.ok) {
+          setToast({
+            type: "error",
+            title: "Nome salvo só neste aparelho",
+            message: result.error,
+          });
+        }
+      });
+    }
   };
+
+  /**
+   * T11 — Hidratação do nome quando a nuvem conecta.
+   *
+   * Uma vez por mudança de `cloud.status` (dependência fechada, sem loop):
+   * - erro ao buscar o perfil → sai sem tocar no nome local;
+   * - nuvem vazia → semeia o perfil com o nome local (primeira conexão);
+   * - nome na nuvem → ele prevalece, aplicado via `saveName(...,
+   *   { sincronizar: false })` para não regravar a nuvem em seguida;
+   * - renomagem durante a busca → resultado descartado pela geração.
+   */
+  useEffect(() => {
+    if (cloud.status !== "conectado") return undefined;
+    let ativo = true;
+    const geracao = nomeGenerationRef.current;
+
+    buscarNomePerfil().then(async (resultado) => {
+      if (!ativo || !resultado.ok || geracao !== nomeGenerationRef.current) return;
+
+      const local = nomeLocalRef.current;
+      const nuvem = resultado.nome;
+
+      if (deveSemearPerfil({ local, nuvem, conectado: true })) {
+        await definirNomeNuvem(local);
+      }
+      if (!ativo || geracao !== nomeGenerationRef.current) return;
+
+      const nomeFinal = nomeEfetivo({ local, nuvem, conectado: true });
+      if (nomeFinal !== local) {
+        saveName(nomeFinal, { sincronizar: false });
+      }
+    });
+
+    return () => {
+      ativo = false;
+    };
+  }, [cloud.status]);
 
   /**
    * Exporta o estado atual como arquivo `.json`.
@@ -1280,6 +1444,33 @@ export default function App() {
     }));
     return { ok, error: ok ? "" : (merge.error ?? "") };
   }, [state]);
+
+  /**
+   * Primeiro uso pela nuvem: só fecha o onboarding quando entrar/criar
+   * terminou com sucesso. Não cria rotina de exemplo nem troca o nome —
+   * o merge e a hidratação do perfil já existentes cuidam disso.
+   */
+  const finalizarOnboardingNuvem = () => {
+    setState(estadoPosOnboardingNuvem);
+    pushTo("hoje");
+    setToast({
+      type: "success",
+      title: "Conectado",
+      message: "Seus dados e sua escola estão disponíveis.",
+    });
+  };
+
+  const entrarNuvemNoOnboarding = async (email, senha) => {
+    const resultado = await nuvemEntrar(email, senha);
+    if (deveConcluirOnboardingNuvem(resultado)) finalizarOnboardingNuvem();
+    return resultado;
+  };
+
+  const criarContaNuvemNoOnboarding = async (email, senha, tipo = "aluno") => {
+    const resultado = await nuvemCriarConta(email, senha, tipo);
+    if (deveConcluirOnboardingNuvem(resultado)) finalizarOnboardingNuvem();
+    return resultado;
+  };
 
   /** F7A — Sair da nuvem: os dados locais continuam no aparelho. */
   const nuvemSair = useCallback(async () => {
@@ -1600,15 +1791,18 @@ export default function App() {
     });
   };
 
-  const activeTab = SCREEN_TO_TAB[screen] ?? "hoje";
+  const activeTab = abaAtiva(screen);
 
   if (!state.settings.onboardingDone) {
     return (
       <>
         <OnboardingScreen
           initialName={state.settings.userName}
+          cloud={cloud}
           onStart={completeOnboarding}
-          onSkip={() => completeOnboarding("")}
+          onNuvemEntrar={entrarNuvemNoOnboarding}
+          onNuvemCriarConta={criarContaNuvemNoOnboarding}
+          onLimparErroNuvem={() => setCloud((prev) => ({ ...prev, error: "" }))}
         />
         {/* Mantém o aviso visível depois de "Apagar tudo", que volta ao onboarding. */}
         <Toast toast={toast} onDismiss={() => setToast(null)} />
@@ -1652,6 +1846,8 @@ export default function App() {
         return (
           <HomeScreen
             state={state}
+            resumoEscola={resumoEscola}
+            cloudConectado={cloud.status === "conectado"}
             onStartRoutine={startRoutine}
             onNavigate={navigate}
             onOpenSession={openSessionDetail}
@@ -1824,12 +2020,21 @@ export default function App() {
 
       case "mais":
         return (
-          <MoreScreen
+          <MoreScreen onNavigate={navigate} userName={state.settings.userName} />
+        );
+
+      case "escola":
+        return (
+          <EscolaScreen
             onNavigate={navigate}
-            userName={state.settings.userName}
             notificationCount={notificationCount}
+            turmaNome={turmaNome}
+            conectado={cloud.status === "conectado"}
           />
         );
+
+      case "aulas":
+        return <AulasScreen cloud={cloud} onBack={back} />;
 
       case "comunidade":
         return (
@@ -1907,6 +2112,8 @@ export default function App() {
         return (
           <HomeScreen
             state={state}
+            resumoEscola={resumoEscola}
+            cloudConectado={cloud.status === "conectado"}
             onStartRoutine={startRoutine}
             onNavigate={navigate}
             onOpenSession={openSessionDetail}
@@ -1927,7 +2134,11 @@ export default function App() {
       />
 
       <div className="md:pl-64">
-        <MobileHeader onSettings={() => navigate("config")} />
+        <MobileHeader
+          onSettings={() => navigate("config")}
+          onNavigate={navigate}
+          userName={state.settings.userName}
+        />
 
         <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-8">
           {saveError && <SaveErrorBanner message={saveError} />}
@@ -1983,7 +2194,7 @@ function Sidebar({ activeTab, onNavigate, userName, notificationCount = 0 }) {
             key={item.id}
             item={item}
             active={activeTab === item.id}
-            badge={item.id === "mais" ? notificationCount : 0}
+            badge={item.id === "escola" ? notificationCount : 0}
             onClick={() => onNavigate(item.id)}
           />
         ))}
@@ -1992,7 +2203,7 @@ function Sidebar({ activeTab, onNavigate, userName, notificationCount = 0 }) {
       <div className="mt-auto">
         <button
           type="button"
-          onClick={() => onNavigate("config")}
+          onClick={() => onNavigate("mais")}
           className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-3 text-left transition hover:bg-slate-900"
         >
           <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-amber-500/15 text-sm font-bold text-amber-300">
@@ -2042,8 +2253,13 @@ function SidebarNavButton({ item, active, badge = 0, onClick }) {
 
 /**
  * Cabeçalho compacto do celular.
+ *
+ * O avatar à direita abre o menu do perfil ("mais"); a engrenagem segue
+ * direto para Configurações.
  */
-function MobileHeader({ onSettings }) {
+function MobileHeader({ onSettings, onNavigate, userName }) {
+  const initial = (userName || "P").trim().charAt(0).toUpperCase();
+
   return (
     <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/90 px-4 py-3 backdrop-blur md:hidden">
       <div className="flex items-center justify-between gap-3">
@@ -2057,14 +2273,25 @@ function MobileHeader({ onSettings }) {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onSettings}
-          aria-label="Configurações"
-          className="grid h-11 w-11 place-items-center rounded-xl border border-slate-800 text-slate-400 transition hover:bg-slate-900 hover:text-slate-200"
-        >
-          <SettingsIcon className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onNavigate("mais")}
+            aria-label="Abrir menu do perfil"
+            className="grid h-11 min-h-11 w-11 place-items-center rounded-xl border border-slate-800 bg-amber-500/15 text-sm font-bold text-amber-300 transition hover:bg-slate-900"
+          >
+            {initial}
+          </button>
+
+          <button
+            type="button"
+            onClick={onSettings}
+            aria-label="Configurações"
+            className="grid h-11 min-h-11 w-11 place-items-center rounded-xl border border-slate-800 text-slate-400 transition hover:bg-slate-900 hover:text-slate-200"
+          >
+            <SettingsIcon className="h-4 w-4" />
+          </button>
+        </div>
       </div>
     </header>
   );
@@ -2092,8 +2319,8 @@ function MobileNav({ activeTab, onNavigate, notificationCount = 0 }) {
               onClick={() => onNavigate(item.id)}
               aria-current={active ? "page" : undefined}
               aria-label={
-                item.id === "mais" && notificationCount > 0
-                  ? `Mais, ${notificationCount} notificações não lidas`
+                item.id === "escola" && notificationCount > 0
+                  ? `Escola, ${notificationCount} notificações não lidas`
                   : item.label
               }
               className={classNames(
@@ -2112,7 +2339,7 @@ function MobileNav({ activeTab, onNavigate, notificationCount = 0 }) {
                 <Icon className="h-4 w-4" />
               </span>
               {item.label}
-              {item.id === "mais" && notificationCount > 0 ? (
+              {item.id === "escola" && notificationCount > 0 ? (
                 <span className="absolute right-2 top-0 rounded-full bg-red-500 px-1 text-[9px] font-bold leading-4 text-white">
                   {notificationCount}
                 </span>

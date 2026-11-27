@@ -2,47 +2,11 @@
  * Tela "Mais": áreas futuras, configurações e informações do app.
  */
 
-import {
-  ChevronRight,
-  GraduationCap,
-  Info,
-  Keyboard,
-  Settings,
-  Shield,
-  Users,
-} from "lucide-react";
+import { ChevronRight, Info, Settings, Shield } from "lucide-react";
 
 import { Badge, Card, PageHeader } from "../components/ui.jsx";
 
 const MORE_ITEMS = [
-  {
-    id: "midi",
-    title: "MIDI",
-    description: "Player visual estilo Synthesia",
-    icon: Keyboard,
-    soon: true,
-  },
-  {
-    id: "comunidade",
-    title: "Comunidade",
-    description: "Feed da turma do professor",
-    icon: Users,
-    soon: false,
-  },
-  {
-    id: "professor",
-    title: "Professor",
-    description: "Alunos, rotinas e feedback",
-    icon: GraduationCap,
-    soon: false,
-  },
-  {
-    id: "entrar-turma",
-    title: "Entrar em turma",
-    description: "Use o código de convite do seu professor",
-    icon: Users,
-    soon: false,
-  },
   {
     id: "config",
     title: "Configurações",
@@ -66,7 +30,7 @@ const MORE_ITEMS = [
   },
 ];
 
-export function MoreScreen({ onNavigate, userName, notificationCount = 0 }) {
+export function MoreScreen({ onNavigate, userName }) {
   return (
     <div>
       <PageHeader
@@ -81,11 +45,7 @@ export function MoreScreen({ onNavigate, userName, notificationCount = 0 }) {
             key={id}
             type="button"
             onClick={() => onNavigate(id)}
-            aria-label={
-              id === "comunidade" && notificationCount > 0
-                ? `Comunidade, ${notificationCount} notificações não lidas`
-                : title
-            }
+            aria-label={title}
             className="group flex w-full items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 text-left transition hover:border-slate-700 hover:bg-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60"
           >
             <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-700 bg-slate-800/70 text-slate-300 group-hover:text-amber-300">
@@ -96,11 +56,6 @@ export function MoreScreen({ onNavigate, userName, notificationCount = 0 }) {
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm font-bold text-slate-100">{title}</h2>
                 {soon && <Badge tone="amber">em breve</Badge>}
-                {id === "comunidade" && notificationCount > 0 ? (
-                  <span className="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white">
-                    {notificationCount}
-                  </span>
-                ) : null}
               </div>
               <p className="mt-0.5 text-xs text-slate-500">{description}</p>
             </div>

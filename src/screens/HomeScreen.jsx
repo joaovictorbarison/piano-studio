@@ -9,6 +9,7 @@ import {
   CheckCircle2,
   ChevronRight,
   Clock,
+  Cloud,
   Flame,
   Play,
   Timer,
@@ -30,6 +31,7 @@ import {
   getWeekData,
 } from "../lib/stats.js";
 import { DAILY_QUESTIONS, totalStars } from "../lib/quizProgress.js";
+import { destinoAtalhoNuvem } from "../lib/onboardingNuvem.js";
 import { calculateRoutineMinutes, toDateKey } from "../domain.js";
 
 function getGreeting() {
@@ -65,6 +67,8 @@ export function HomeScreen({
   onNavigate,
   onOpenSession,
   onOpenQuiz,
+  resumoEscola,
+  cloudConectado = false,
 }) {
   const name = state.settings.userName || "pianista";
   const routines = state.routines.filter((routine) => !routine.archived);
@@ -92,6 +96,82 @@ export function HomeScreen({
           </Badge>
         }
       />
+
+      {/* Card da Escola: resumo da turma quando a nuvem responde; versão
+          discreta quando não há `resumoEscola` (offline, sem turma, falha). */}
+      <div className="mb-4">
+        {resumoEscola ? (
+          <>
+            <button
+              type="button"
+              onClick={() => onNavigate("escola")}
+              className="w-full min-h-11 rounded-2xl border border-slate-800 bg-slate-900/70 p-5 text-left transition hover:border-slate-700 hover:bg-slate-900"
+            >
+              <span className="flex items-start justify-between gap-3">
+                <span className="block min-w-0 text-sm font-semibold text-slate-100">
+                  {`Minha turma · ${resumoEscola.tituloTurma}`}
+                </span>
+                <Badge tone="blue">{`${resumoEscola.novidades} novidades`}</Badge>
+              </span>
+              {resumoEscola.ultimaPublicacao && (
+                <span className="mt-2 block">
+                  <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-amber-400/80">
+                    Seu professor publicou
+                  </span>
+                  <span className="mt-0.5 block truncate text-xs text-slate-300">
+                    {resumoEscola.ultimaPublicacao.titulo}
+                  </span>
+                </span>
+              )}
+              <span className="mt-2 block text-xs text-slate-400">
+                {`${resumoEscola.entregasPendentes} entrega${resumoEscola.entregasPendentes === 1 ? "" : "s"} pendente${resumoEscola.entregasPendentes === 1 ? "" : "s"}`}
+              </span>
+            </button>
+            {resumoEscola.ultimaPublicacao && (
+              <div className="mt-1 flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => onNavigate("comunidade")}
+                  className="inline-flex min-h-11 items-center gap-1 rounded-lg px-3 text-xs font-semibold text-amber-300 transition hover:bg-slate-800 hover:text-amber-200"
+                >
+                  Ver na Comunidade
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="flex min-h-11 flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
+            <span className="text-sm text-slate-400">
+              Escola disponível na nuvem
+            </span>
+            <Button variant="secondary" onClick={() => onNavigate("escola")}>
+              Abrir Escola
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {/* Quem começou sem conta tem um atalho sempre visível para recuperar
+          dados e escola. Configurações já tem o formulário de nuvem. */}
+      {!cloudConectado && (
+        <button
+          type="button"
+          onClick={() => onNavigate(destinoAtalhoNuvem())}
+          className="mb-4 flex min-h-11 w-full flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/25 bg-amber-500/5 p-5 text-left transition hover:border-amber-500/40 hover:bg-amber-500/10"
+        >
+          <span className="flex min-w-0 items-center gap-3">
+            <Cloud className="h-4 w-4 shrink-0 text-amber-300" />
+            <span className="text-sm font-medium text-slate-200">
+              Recupere seus dados e sua escola na nuvem
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-300">
+            Entrar na nuvem
+            <ChevronRight className="h-3.5 w-3.5" />
+          </span>
+        </button>
+      )}
 
       <div className="grid grid-cols-3 gap-2.5">
         <Card padding="p-3" className="flex flex-col gap-2">

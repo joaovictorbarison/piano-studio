@@ -565,6 +565,44 @@ sem erros no console. Falta o smoke ponta a ponta com duas contas reais
   A fumaça SSR da Privacidade exige no HTML "guarda apenas o link" e
   "YouTube ou Instagram"; vermelho antes do texto, verde depois.
 
+#### Redesenho identidade/escola (fatia de 25/11/2026)
+
+Reorganização de navegação e do Hoje para o aluno ver quem é, onde está a
+escola do professor e o que chegou de novo — **sem remover funcionalidade
+existente**. Plano e spec:
+`docs/superpowers/plans/2026-11-25-redesenho-identidade-escola.md` e
+`docs/superpowers/specs/2026-11-25-redesenho-identidade-escola-design.md`.
+
+- **Navegação A + card B (escolhidas entre três opções cada).** A: a aba
+  “Escola” substitui o “Mais” na barra principal (Hoje, Praticar, Progresso,
+  Biblioteca, Escola), com o badge de não lidas migrado para ela; a antiga
+  tela “Mais” fica só no avatar (Configurações, Sobre, Privacidade) e o MIDI
+  placeholder saiu — o “Abrir MIDI” real continua na Biblioteca. B: card da
+  Escola no “Hoje” com turma, novidades (não lidas + entregas pendentes),
+  última publicação/material e entregas pendentes; offline ou sem turma ele
+  fica discreto (“Escola disponível na nuvem”), nunca um 0 inventado.
+- **Nome privado na nuvem (decisão do João).** `profiles.display_name` não é
+  público: só o próprio aluno e o professor dos vínculos leem o nome. O nome
+  local continua valendo offline; conectado, o nome da nuvem prevalece; na
+  primeira conexão com perfil vazio, o nome local semeia a nuvem (a nuvem
+  nunca apaga o nome escolhido). Escrita pela RPC `definir_meu_nome`;
+  `saveName(nome, { sincronizar })` grava local primeiro e falha de nuvem só
+  mostra toast — o nome local não é desfeito.
+- **Sem prazo de entrega (decisão do João).** `assignments` segue sem
+  `due_date` e a tela do professor não ganha campo de prazo; o card mostra
+  “N entregas pendentes” sem dia da semana.
+- **Entregas da fatia:** `navMap`/`SCREEN_TO_TAB` e badge em `escola`;
+  `EscolaScreen` (atalhos Aulas, Comunidade, Professor, Entrar em turma) e
+  `AulasScreen` com materiais reais; `MoreScreen` sem MIDI/escolas; card do
+  Hoje (`resumoEscola` montado em `App.jsx` a partir de
+  `montarResumoEscola`); identidade híbrida em `App.jsx`
+  (`nomeIdentity`: `nomeEfetivo`, `deveSemearPerfil`, `deveGravarNuvem`).
+  **Verificação:** `npm test` 479/479; `npm run lint` 0 erros; `npm run build` ✓.
+- **Documentação:** `docs/TELAS.md` (Escola no lugar de Mais, “em breve”
+  removido de Comunidade/Professor/MIDI, card do Hoje descrito) e
+  `docs/ROTEIRO-TESTE.md` (novo smoke do card e do nome; os 5 passos da F7D
+  seguem intactos).
+
 ### O que não entra
 
 - Comunidade aberta.

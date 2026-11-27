@@ -58,3 +58,20 @@ test("schema.sql: criar_post troca a assinatura e notifica vídeo sem texto", ()
   assert.match(schema, /GRANT EXECUTE ON FUNCTION public\.criar_post\(UUID, TEXT, TEXT, TEXT\) TO anon/);
   assert.match(schema, /Compartilhou um vídeo/);
 });
+
+test("schema.sql: display_name existe e nome não é público", () => {
+  assert.match(schema, /ALTER TABLE profiles ADD COLUMN IF NOT EXISTS display_name TEXT/);
+  assert.match(schema, /CREATE POLICY "perfil próprio visível" ON profiles FOR SELECT USING \(auth\.uid\(\) = user_id\)/);
+  assert.match(schema, /CREATE POLICY "professor vê perfil dos próprios alunos" ON profiles FOR SELECT/);
+  assert.doesNotMatch(schema, /CREATE POLICY "tipo visível para qualquer pessoa"/);
+});
+
+test("schema.sql: RPCs de nome e tipo têm DROP prévio e grant", () => {
+  assert.match(schema, /DROP FUNCTION IF EXISTS public\.definir_meu_nome\(TEXT\)/);
+  assert.match(schema, /public\.definir_meu_nome\(p_nome TEXT\) RETURNS JSONB/);
+  assert.match(schema, /GRANT EXECUTE ON FUNCTION public\.definir_meu_nome\(TEXT\) TO anon/);
+  assert.match(schema, /DROP FUNCTION IF EXISTS public\.tipo_da_conta\(UUID\)/);
+  assert.match(schema, /public\.tipo_da_conta\(p_user_id UUID\) RETURNS TEXT/);
+  assert.match(schema, /GRANT EXECUTE ON FUNCTION public\.tipo_da_conta\(UUID\) TO anon/);
+  assert.match(schema, /char_length\(v_nome\) > 60/);
+});

@@ -19,7 +19,7 @@ Barra inferior fixa, no máximo 5 itens:
   conectada — atalho para recuperar dados e escola na nuvem.
 - **Praticar:** rotinas e sessão.
 - **Progresso:** gráficos, ofensiva, histórico.
-- **Biblioteca:** partituras, backing tracks, aulas, teoria.
+- **Biblioteca:** partituras, backing tracks, teoria.
 - **Escola:** turma, aulas/materiais, comunidade, professor e entrar em turma.
 - **Avatar:** abre as áreas e ajustes (a antiga tela “Mais”): configurações,
   sobre e privacidade.
@@ -67,8 +67,7 @@ Biblioteca
  ├─ Partituras ──────────────────► Lista tocável (motor + MIDI importado)
  ├─ Abrir MIDI ──────────────────► Escolher do dispositivo → peça criada com anexo
  ├─ Backing tracks ──────────────► Player
- ├─ Teoria ──────────────────────► Ciclo das quintas / campos / escalas
- └─ Aulas ───────────────────────► Lista de materiais e links do professor
+ └─ Teoria ──────────────────────► Ciclo das quintas / campos / escalas
 
 Escola
  ├─ Aulas ───────────────────────► Lista de materiais e links do professor
@@ -296,8 +295,8 @@ do repertório e sugestão de exercícios auxiliares pela tonalidade.
 - lista dos materiais reais publicados pelo professor (título, descrição e
   link externo quando houver), com estados de carregando, vazio e erro;
 - sem upload e sem player próprio: vídeos por link continuam na Comunidade;
-- aberta pela aba Escola (e também pela Biblioteca); o professor vê os
-  próprios materiais, o aluno os da turma.
+- aberta pela aba Escola; o professor vê os próprios materiais, o aluno os
+  da turma.
 
 ## 6. Telas da escola (antes marcadas como “em breve”)
 

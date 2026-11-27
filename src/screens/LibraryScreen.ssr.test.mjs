@@ -61,7 +61,7 @@ process.stdout.write(html);
   }
 }
 
-test("a Biblioteca mostra as seis áreas sem marcadores de fase nem card de roadmap", { timeout: 60000 }, () => {
+test("a Biblioteca mostra as cinco áreas sem aulas, marcadores de fase nem card de roadmap", { timeout: 60000 }, () => {
   const html = renderLibrary();
 
   for (const titulo of [
@@ -69,7 +69,6 @@ test("a Biblioteca mostra as seis áreas sem marcadores de fase nem card de road
     "Exercícios",
     "Backing tracks",
     "Teoria",
-    "Aulas",
     "Abrir MIDI",
   ]) {
     assert.match(html, new RegExp(titulo));
@@ -77,4 +76,6 @@ test("a Biblioteca mostra as seis áreas sem marcadores de fase nem card de road
   assert.doesNotMatch(html, /Fase [0-9]/);
   assert.doesNotMatch(html, /Cada área entra em uma fase/);
   assert.doesNotMatch(html, /chega com o ciclo das quintas/);
+  assert.doesNotMatch(html, /Aulas/);
+  assert.doesNotMatch(html, /teoria e aulas/);
 });

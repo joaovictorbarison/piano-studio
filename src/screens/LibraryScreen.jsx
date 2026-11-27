@@ -1,6 +1,6 @@
 /**
  * Tela "Biblioteca": porta de entrada para catálogo de peças, repertório,
- * levadas, backing tracks, teoria e aulas.
+ * levadas, backing tracks e teoria.
  */
 
 import {
@@ -11,7 +11,6 @@ import {
   FileMusic,
   FileText,
   ListMusic,
-  Video,
   X,
 } from "lucide-react";
 
@@ -46,12 +45,6 @@ const LIBRARY_ITEMS = [
     title: "Teoria",
     description: "Ciclo das quintas, campos harmônicos e quiz.",
     icon: BookOpen,
-  },
-  {
-    id: "aulas",
-    title: "Aulas",
-    description: "Vídeos do professor e links organizados por tema.",
-    icon: Video,
   },
 ];
 
@@ -211,7 +204,7 @@ export function LibraryScreen({ onNavigate, onAddMidiPiece }) {
       <PageHeader
         eyebrow="Biblioteca"
         title="Tudo do seu estudo"
-        subtitle="Repertório, levadas, partituras, áudio, teoria e aulas em um só lugar."
+        subtitle="Repertório, levadas, partituras, áudio e teoria em um só lugar."
       />
 
       {/* MIDI: o aluno abre um arquivo do aparelho direto no app */}

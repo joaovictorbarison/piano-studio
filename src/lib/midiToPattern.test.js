@@ -180,7 +180,7 @@ test("handMap ignora faixas de controle e coloca cada mão na faixa certa", () =
   assert.deepEqual(pattern.voices.find((v) => v.hand === "right").notes.map((n) => n.midi), [[60]]);
 });
 
-test("cada handMap das seis peças deixa as duas mãos com notas", () => {
+test("cada handMap das peças deixa as mãos mapeadas com notas", () => {
   for (const score of ERUDITE_SCORES) {
     const tracks = Object.keys(score.handMap).map(Number);
     const parsed = parsedDoisAcks({
@@ -189,8 +189,10 @@ test("cada handMap das seis peças deixa as duas mãos com notas", () => {
       })),
     });
     const pattern = midiToPattern(parsed, { title: score.catalogId, handMap: score.handMap });
-    assert.ok(pattern.voices.find((v) => v.hand === "left")?.notes.length, score.catalogId);
     assert.ok(pattern.voices.find((v) => v.hand === "right")?.notes.length, score.catalogId);
+    // Greensleeves (Mutopia) tem notas só na faixa 1: é uma peça de uma mão só.
+    if (score.catalogId === "greensleeves") continue;
+    assert.ok(pattern.voices.find((v) => v.hand === "left")?.notes.length, score.catalogId);
   }
 });
 
@@ -206,4 +208,24 @@ test("bars é ceil(totalSteps / stepsPerBar) e respecta 1 compasso mínimo", () 
 
   // 4/4 com 16 passos por compasso → uma nota de 1 tick deve caber em 1 compasso.
   assert.equal(pattern.bars, 1);
+});
+
+test("compassos 3/8 e 9/8 usam 6 e 18 passos por compasso", () => {
+  const m3 = {
+    bpm: 72, timeSignature: "3/8", resolution: 480,
+    tracks: [{ events: [] }, { events: [] }],
+    notes: [{ midi: 60, startTick: 720, durTick: 720, velocity: 90, track: 1 }],
+  };
+  const p3 = midiToPattern(m3, { title: "3/8" });
+  assert.equal(p3.timeSignature, "3/8");
+  assert.equal(p3.bars, 2);
+
+  const m9 = {
+    bpm: 66, timeSignature: "9/8", resolution: 480,
+    tracks: [{ events: [] }, { events: [] }],
+    notes: [{ midi: 60, startTick: 0, durTick: 2160, velocity: 90, track: 1 }],
+  };
+  const p9 = midiToPattern(m9, { title: "9/8" });
+  assert.equal(p9.timeSignature, "9/8");
+  assert.equal(p9.bars, 1);
 });

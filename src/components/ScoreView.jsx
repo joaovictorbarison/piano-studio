@@ -48,6 +48,7 @@ import {
 import {
   decomporPassos,
   durParaVexflow,
+  meterParaVoz,
   midiParaChave,
   TICKS_POR_TEMPO,
 } from "../lib/scoreViewConversion.js";
@@ -231,10 +232,7 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep, largura) {
    * @returns {Voice}
    */
   function construirVoz(entradaStaff, clef) {
-    const voz = new Voice({
-      numBeats: totalCompassos * bpmPorCompasso,
-      beatValue: 4,
-    }).setStrict(false);
+    const voz = new Voice(meterParaVoz(totalCompassos, bpmPorCompasso)).setStrict(false);
     const tickables = [];
     const passos = stepsPerBar(pattern) * totalCompassos;
 

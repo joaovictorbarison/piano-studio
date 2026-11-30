@@ -65,7 +65,7 @@
  * @property {"iniciante"|"basico"|"intermediario"|"avancado"} level
  * @property {string|null} tonic   Tônica em ASCII: "C", "F#", "Bb".
  * @property {string|null} mode    "major", "minor" ou nome modal.
- * @property {"2/4"|"3/4"|"4/4"} timeSignature
+ * @property {"2/4"|"3/4"|"4/4"|"3/8"|"9/8"} timeSignature
  * @property {number} bpm
  * @property {number} stepsPerBeat Subdivisão do tempo (4 = semicolcheias; 3 = terças).
  * @property {number} bars
@@ -86,7 +86,7 @@ export const PATTERN_LEVELS = [
 ];
 
 /** Compassos aceitos pelo modelo. */
-export const PATTERN_TIME_SIGNATURES = ["2/4", "3/4", "4/4"];
+export const PATTERN_TIME_SIGNATURES = ["2/4", "3/4", "4/4", "3/8", "9/8"];
 
 /** Altura mais grave do piano (A0). */
 export const MIN_MIDI = 21;
@@ -228,7 +228,9 @@ function normalizeChord(chord) {
  * Quantos tempos tem o compasso escolhido.
  *
  * Só os compassos de `PATTERN_TIME_SIGNATURES` são reconhecidos; qualquer
- * outro (como "6/8") cai no 4/4, que é o compasso padrão do app.
+ * outro (como "6/8") cai no 4/4, que é o compasso padrão do app. O tempo é
+ * contado em semínimas: compassos de colcheia (x/8) valem `(x * 4) / 8`,
+ * então 3/8 tem 1,5 tempo e 9/8 tem 4,5 tempos.
  *
  * @param {string} signature
  * @returns {number}
@@ -236,10 +238,19 @@ function normalizeChord(chord) {
 export function beatsPerBar(signature) {
   if (!PATTERN_TIME_SIGNATURES.includes(signature)) return 4;
 
-  const numerator = parseInt(signature.split("/")[0], 10);
-  if (!Number.isFinite(numerator) || numerator <= 0) return 4;
+  const [numerador, denominador] = signature.split("/").map((parte) =>
+    parseInt(parte, 10),
+  );
+  if (
+    !Number.isFinite(numerador) ||
+    numerador <= 0 ||
+    !Number.isFinite(denominador) ||
+    denominador <= 0
+  ) {
+    return 4;
+  }
 
-  return numerator;
+  return (numerador * 4) / denominador;
 }
 
 /**

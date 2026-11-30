@@ -35,10 +35,10 @@ import {
   PIECE_GENRES,
   normalizePieceSearch,
 } from "../data/pieceCatalog.js";
-import { getPattern } from "../data/patterns/index.js";
 import { LEVELS, pieceAttachments } from "../domain.js";
 import { attachmentsByCatalogId } from "../lib/repertoire.js";
 import { classNames } from "../lib/classNames.js";
+import { getCatalogPlayback } from "../lib/catalogPlayability.js";
 
 const LEVEL_LABELS = Object.fromEntries(
   LEVELS.map((level) => [level.id, level.label]),
@@ -338,6 +338,7 @@ export function PieceCatalogScreen({
                       const alreadyAdded =
                         item.kind === "catalog" && catalogIds.has(item.id);
                       const attached = hasAttachment(item);
+                      const playback = getCatalogPlayback(item);
 
                       return (
                         <div
@@ -358,7 +359,7 @@ export function PieceCatalogScreen({
                                 {item.composer}
                               </span>
                             </span>
-                            {item.patternId && getPattern(item.patternId) ? (
+                            {playback ? (
                               <Badge tone="green" className="shrink-0">
                                 Partitura tocável
                               </Badge>
@@ -398,7 +399,7 @@ export function PieceCatalogScreen({
                                     Partitura anexada
                                   </Badge>
                                 ) : null}
-                                {item.patternId && getPattern(item.patternId) ? (
+                                {playback ? (
                                   <Badge tone="green">Partitura tocável</Badge>
                                 ) : null}
                               </div>
@@ -408,11 +409,15 @@ export function PieceCatalogScreen({
                               <div className="mt-2.5 flex flex-wrap items-center gap-2">
                                 {item.kind === "catalog" ? (
                                   <>
-                                    {item.patternId && onOpenPattern ? (
+                                    {playback ? (
                                       <Button
                                         variant="primary"
                                         className="min-h-9 px-3 text-xs"
-                                        onClick={() => onOpenPattern(item.patternId)}
+                                        onClick={() =>
+                                          playback.kind === "pattern"
+                                            ? onOpenPattern?.(playback.patternId)
+                                            : onOpenCatalogPiece?.(item)
+                                        }
                                       >
                                         <Music className="h-4 w-4" />
                                         Ver partitura

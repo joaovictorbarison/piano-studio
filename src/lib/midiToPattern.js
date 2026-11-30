@@ -83,6 +83,8 @@ export function midiToPattern(parsed, options = {}) {
     "4/4": 16,
     "3/4": 12,
     "2/4": 8,
+    "3/8": 6,
+    "9/8": 18,
   };
 
   const timeSignature = temposPorCompasso[parsed?.timeSignature]

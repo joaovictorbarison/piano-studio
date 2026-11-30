@@ -35,6 +35,10 @@ test("beatsPerBar lê o compasso e cai em 4/4 quando desconhecido", () => {
   assert.equal(beatsPerBar("3/4"), 3);
   assert.equal(beatsPerBar("4/4"), 4);
   assert.equal(beatsPerBar("6/8"), 4);
+  assert.equal(beatsPerBar("3/8"), 1.5);
+  assert.equal(beatsPerBar("9/8"), 4.5);
+  assert.equal(stepsPerBar({ timeSignature: "3/8", stepsPerBeat: 4 }), 6);
+  assert.equal(stepsPerBar({ timeSignature: "9/8", stepsPerBeat: 4 }), 18);
 });
 
 test("a grade tem 16 passos por compasso em 4/4 com semicolcheia", () => {

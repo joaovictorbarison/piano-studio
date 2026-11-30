@@ -75,4 +75,34 @@ test("midiParaChave grafia bemóis da armadura e mantém cromáticos com susteni
   assert.equal(midiParaChave(61, G), "c#/4");
   assert.equal(midiParaChave(61, { tonic: "C", mode: "major" }), "c#/4");
   assert.equal(midiParaChave(61), "c#/4");
+
+  const Db = { tonic: "Db", mode: "major" };
+  assert.equal(midiParaChave(61, Db), "db/4");
+  assert.equal(midiParaChave(63, Db), "eb/4");
+  assert.equal(midiParaChave(66, Db), "gb/4");
+  assert.equal(midiParaChave(68, Db), "ab/4");
+  assert.equal(midiParaChave(70, Db), "bb/4");
+  assert.equal(midiParaChave(66, { tonic: "C", mode: "major" }), "f#/4");
+});
+
+test("meterParaVoz devolve numBeats inteiro em /4 e /8 sem mudar os ticks", async () => {
+  const { meterParaVoz, TICKS_NOTA_INTEIRA } = await import("./scoreViewConversion.js");
+
+  for (const [compassos, batidas, esperado] of [
+    [105, 1.5, 315],   // Für Elise: 105 compassos de 3/8
+    [72, 4.5, 648],    // Clair de Lune: 72 compassos de 9/8
+    [10, 4, 80],       // 4/4
+    [8, 2, 32],        // 2/4
+  ]) {
+    const meter = meterParaVoz(compassos, batidas);
+    assert.deepEqual(meter, { numBeats: esperado, beatValue: 8 });
+    assert.ok(Number.isSafeInteger(meter.numBeats));
+    assert.ok(meter.numBeats > 0);
+    assert.equal(
+      meter.numBeats * (TICKS_NOTA_INTEIRA / meter.beatValue),
+      compassos * batidas * (TICKS_NOTA_INTEIRA / 4),
+    );
+  }
+
+  assert.deepEqual(meterParaVoz(Number.NaN, undefined), { numBeats: 8, beatValue: 8 });
 });

@@ -88,8 +88,14 @@ test("peça erudita mostra botão de partitura tocável e crédito da fonte", { 
   assert.match(html, /Domínio público/);
 });
 
-test("peça sem partitura embutida não mostra o botão nem o crédito", { timeout: 60000 }, () => {
+test("peça com partitura embutida recém-adicionada mostra o botão e o crédito", { timeout: 60000 }, () => {
   const html = renderPiece({ catalogId: "minueto-em-sol" });
+  assert.match(html, /Ver partitura tocável/);
+  assert.match(html, /Partitura:/);
+});
+
+test("peça sem partitura embutida não mostra o botão nem o crédito", { timeout: 60000 }, () => {
+  const html = renderPiece({ catalogId: "yesterday" });
   assert.doesNotMatch(html, /Ver partitura tocável/);
   assert.doesNotMatch(html, /Partitura:/);
 });

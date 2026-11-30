@@ -14,6 +14,28 @@ export const TICKS_NOTA_INTEIRA = 16384;
 export const TICKS_POR_TEMPO = TICKS_NOTA_INTEIRA / 4;
 
 /**
+ * Meter da `Voice` do VexFlow para toda a peça, medido em oitavas.
+ *
+ * O construtor de `Voice` exige `numBeats` inteiro positivo; em compassos /8
+ * a contagem em quartas fraciona (105 compassos de 3/8 dão 157,5 quartas).
+ * Medindo em oitavas o total é sempre inteiro (3 por compasso de 3/8, 9 de
+ * 9/8 e o dobro das quartas em /4), sem alterar os ticks: cada oitava vale
+ * 16384/8 ticks, logo `numBeats * 16384/8` é igual a
+ * `(compassos * beatsPorCompasso) * 16384/4`.
+ *
+ * @param {number} totalCompassos Quantidade de compassos da peça.
+ * @param {number} beatsPorCompasso Batidas por compasso (ex.: 1,5 para 3/8).
+ * @returns {{ numBeats: number, beatValue: 8 }}
+ */
+export function meterParaVoz(totalCompassos, beatsPorCompasso) {
+  const compassos = Math.max(1, Math.floor(Number(totalCompassos)) || 1);
+  const batidas = Number(beatsPorCompasso);
+  const porCompasso = Number.isFinite(batidas) && batidas > 0 ? batidas : 4;
+
+  return { numBeats: Math.round(compassos * porCompasso * 2), beatValue: 8 };
+}
+
+/**
  * Tabela de durações pontuáveis: ticks totais → { duration, dots }.
  *
  * A conversão é comprimento-preservadora: a duração escrita soma o mesmo
@@ -122,6 +144,7 @@ const FIFTHS_POR_ARMADURA = {
   "G/minor": -2,
   "D/major": 2,
   "G/major": 1,
+  "Db/major": -5,
 };
 
 /** Ordem em que bemóis e sustenidos entram na armadura. */

@@ -303,7 +303,9 @@ function desenhar(elemento, pattern, staff, highlight, highlightStep, largura) {
       }
 
       const { duration, ticks, dots } = durParaVexflow(grupo.dur, stepsPerBeat);
-      const chaves = [...grupo.midis].sort((a, b) => a - b).map(midiParaChave);
+      const chaves = [...grupo.midis]
+        .sort((a, b) => a - b)
+        .map((midi) => midiParaChave(midi, staff?.key));
       const notaStave = new StaveNote({ keys: chaves, duration, clef, autoStem: true });
 
       // VexFlow 5 não aceita strings pontuadas ("qd", "hd") na duração: o

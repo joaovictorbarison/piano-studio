@@ -37,9 +37,15 @@ function medianaInferior(midis) {
  * @param {object} nota
  * @param {boolean} solo true quando o arquivo tem uma faixa só
  * @param {number|null} mediana mediana inferior das alturas do arquivo
+ * @param {Record<string, "left"|"right"|"ignore">|null} [handMap] mapa
+ *   explícito de faixa → mão; quando presente, vence as regras acima
  * @returns {"left"|"right"}
  */
-function maoDa(nota, solo, mediana) {
+function maoDa(nota, solo, mediana, handMap) {
+  if (handMap != null) {
+    return handMap[nota.track];
+  }
+
   if (!solo) {
     return nota.track === 0 ? "left" : "right";
   }
@@ -59,7 +65,15 @@ function maoDa(nota, solo, mediana) {
  *   tracks: Array<{ events: Array<object> }>,
  *   notes: Array<{ midi: number, startTick: number, durTick: number, velocity: number, track: number }>,
  * }} parsed Saída de `parseSmf`.
- * @param {{ title: string }} options
+ * @param {{
+ *   title?: string,
+ *   tonic?: string|null,
+ *   mode?: string|null,
+ *   bpm?: number|null,
+ *   handMap?: Record<string, "left"|"right"|"ignore">|null,
+ * }} [options] Metadados de estudo. Sem eles, `tonic`/`mode` ficam `null`
+ *   e o `bpm` vem do arquivo. Com `handMap`, só as faixas mapeadas como
+ *   `"left"`/`"right"` entram no Pattern.
  * @returns {import("../lib/pattern.js").Pattern}
  */
 export function midiToPattern(parsed, options = {}) {
@@ -79,7 +93,10 @@ export function midiToPattern(parsed, options = {}) {
   const notas = (Array.isArray(parsed?.notes) ? parsed.notes : []).filter(
     (nota) => nota?.channel !== 9,
   );
-  const solo = (Array.isArray(parsed?.tracks) ? parsed.tracks : []).length <= 1;
+  const handMap = options?.handMap ?? null;
+  const usaHandMap = handMap !== null;
+  const solo =
+    !usaHandMap && (Array.isArray(parsed?.tracks) ? parsed.tracks : []).length <= 1;
   const mediana = solo ? medianaInferior(notas.map((n) => n.midi)) : null;
 
   /** @type {{ left: Array<object>, right: Array<object> }} */
@@ -93,9 +110,14 @@ export function midiToPattern(parsed, options = {}) {
     if (!Number.isFinite(startTick) || !Number.isFinite(midi)) continue;
     if (!Number.isFinite(durTick) || durTick <= 0) continue;
 
+    if (usaHandMap) {
+      const maoMapeada = handMap[String(nota.track)];
+      if (maoMapeada !== "left" && maoMapeada !== "right") continue;
+    }
+
     const step = Math.round(startTick / ticksPorPasso);
     const dur = Math.max(1, Math.round(durTick / ticksPorPasso));
-    const mao = maoDa({ midi, track: nota.track }, solo, mediana);
+    const mao = maoDa({ midi, track: nota.track }, solo, mediana, handMap);
 
     vozes[mao].push({ step, dur, midi });
   }
@@ -120,8 +142,10 @@ export function midiToPattern(parsed, options = {}) {
     id: createId("mid"),
     title: String(options?.title ?? "Meu MIDI").trim() || "Meu MIDI",
     level: "intermediario",
+    tonic: options?.tonic ?? null,
+    mode: options?.mode ?? null,
     timeSignature,
-    bpm: Math.round(Number(parsed?.bpm) || 120),
+    bpm: Math.round(Number(options?.bpm) || Number(parsed?.bpm) || 120),
     stepsPerBeat: 4,
     bars,
     voices,

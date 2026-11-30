@@ -53,3 +53,26 @@ test("decomporPassos devolve a grade exata de pausas", async () => {
   assert.deepEqual(decomporPassos(-3, 4), []);
   assert.deepEqual(decomporPassos(Number.NaN, 4), []);
 });
+
+test("midiParaChave grafia bemóis da armadura e mantém cromáticos com sustenido", async () => {
+  const { midiParaChave } = await import("./scoreViewConversion.js");
+  const Gm = { tonic: "G", mode: "minor" }; // Si♭, Mi♭
+  const F = { tonic: "F", mode: "major" };  // só Si♭
+  const D = { tonic: "D", mode: "major" };  // F♯, C♯
+  const G = { tonic: "G", mode: "major" };  // só F♯
+
+  assert.equal(midiParaChave(58, Gm), "bb/3");
+  assert.equal(midiParaChave(63, Gm), "eb/4");
+  assert.equal(midiParaChave(70, Gm), "bb/4");
+  assert.equal(midiParaChave(66, Gm), "f#/4");
+  assert.equal(midiParaChave(70, F), "bb/4");
+  assert.equal(midiParaChave(63, F), "d#/4");
+  assert.equal(midiParaChave(66, F), "f#/4");
+  assert.equal(midiParaChave(66, D), "f#/4");
+  assert.equal(midiParaChave(61, D), "c#/4");
+  assert.equal(midiParaChave(63, D), "d#/4");
+  assert.equal(midiParaChave(66, G), "f#/4");
+  assert.equal(midiParaChave(61, G), "c#/4");
+  assert.equal(midiParaChave(61, { tonic: "C", mode: "major" }), "c#/4");
+  assert.equal(midiParaChave(61), "c#/4");
+});

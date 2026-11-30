@@ -109,10 +109,52 @@ export function decomporPassos(passos, stepsPerBeat) {
   return partes;
 }
 
-/** Converte um número MIDI na clave do VexFlow ("c/4", "f#/2"…). */
-export function midiParaChave(midi) {
-  const nomes = ["c", "c#", "d", "d#", "e", "f", "f#", "g", "g#", "a", "a#", "b"];
+/** Grafia padrão (com sustenido) de cada classe de altura MIDI. */
+const NOMES_COM_SUSTENIDO = ["c", "c#", "d", "d#", "e", "f", "f#", "g", "g#", "a", "a#", "b"];
+
+/** Grafia com bemol, usada apenas para letras alteradas pela armadura. */
+const NOMES_COM_BEMOL = ["c", "db", "d", "eb", "e", "f", "gb", "g", "ab", "a", "bb", "b"];
+
+/** Quintas da armadura para as tonalidades usadas pelo catálogo erudito. */
+const FIFTHS_POR_ARMADURA = {
+  "C/major": 0,
+  "F/major": -1,
+  "G/minor": -2,
+  "D/major": 2,
+  "G/major": 1,
+};
+
+/** Ordem em que bemóis e sustenidos entram na armadura. */
+const ORDEM_BEMOLS = ["b", "e", "a", "d", "g", "c", "f"];
+const ORDEM_SUSTENIDOS = ["f", "c", "g", "d", "a", "e", "b"];
+
+/**
+ * Converte um número MIDI na clave do VexFlow ("c/4", "f#/2"…).
+ *
+ * Com `key` (`{ tonic, mode }`), as letras alteradas pela armadura são
+ * grafadas com bemol; as demais mantêm a grafia com sustenido. Sem `key`,
+ * o comportamento é o histórico (tudo com sustenido).
+ */
+export function midiParaChave(midi, key) {
   const m = Math.round(Number(midi));
   const oitava = Math.floor(m / 12) - 1; // VexFlow usa notação científica: C4 = MIDI 60 = "c/4"
-  return `${nomes[((m % 12) + 12) % 12]}/${oitava}`;
+  const classe = ((m % 12) + 12) % 12;
+  const fifths = FIFTHS_POR_ARMADURA[`${key?.tonic}/${key?.mode}`] ?? 0;
+  const letrasDaArmadura =
+    fifths < 0
+      ? ORDEM_BEMOLS.slice(0, -fifths)
+      : fifths > 0
+        ? ORDEM_SUSTENIDOS.slice(0, fifths)
+        : [];
+
+  // A letra do bemol vem da grafia com bemol (A♯ → B♭ tem letra "b"), não
+  // da grafia com sustenido, senão o acidente da armadura não é reconhecido.
+  const nomeComSustenido = NOMES_COM_SUSTENIDO[classe];
+  const nomeComBemol = NOMES_COM_BEMOL[classe];
+  const nome =
+    fifths < 0 && letrasDaArmadura.includes(nomeComBemol[0])
+      ? nomeComBemol
+      : nomeComSustenido;
+
+  return `${nome}/${oitava}`;
 }

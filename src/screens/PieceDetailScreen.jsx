@@ -42,6 +42,7 @@ import {
 import { ScoreViewer } from "../components/ScoreViewer.jsx";
 import { ReferenceVideos } from "../components/ReferenceVideos.jsx";
 import { videoRefsForPiece } from "../data/videoRefs.js";
+import { getEruditeScore } from "../data/eruditeScores.js";
 import { parseSmf } from "../lib/midiFile.js";
 import { midiToPattern } from "../lib/midiToPattern.js";
 import { formatSeconds, getPieceSeconds } from "../lib/stats.js";
@@ -79,6 +80,7 @@ export function PieceDetailScreen({
 
   const practiceSeconds = getPieceSeconds(sessions, piece.id);
   const videoRefs = videoRefsForPiece(piece);
+  const eruditeScore = getEruditeScore(piece.catalogId);
 
   const fileInputRef = useRef(null);
   const [attachmentBusy, setAttachmentBusy] = useState(false);
@@ -204,6 +206,40 @@ export function PieceDetailScreen({
     }
   };
 
+  /**
+   * Toca a partitura erudita embutida no app: baixa o MIDI de `public/scores/`,
+   * converte em Pattern com os metadados da peça e abre a tela de partitura.
+   * Erros aparecem no cartão do anexo — nunca manda para uma tela quebrada.
+   */
+  const handlePlayEruditeScore = async () => {
+    if (!eruditeScore || !onOpenPatternDraft) return;
+
+    setAttachmentError("");
+    setOpeningAttachment(true);
+
+    try {
+      const response = await fetch(eruditeScore.src);
+
+      if (!response.ok) {
+        throw new Error("Não consegui baixar a partitura.");
+      }
+
+      const parsed = parseSmf(new Uint8Array(await response.arrayBuffer()));
+      const pattern = midiToPattern(parsed, {
+        title: piece.title,
+        ...eruditeScore,
+      });
+
+      setOpeningAttachment(false);
+      onOpenPatternDraft(pattern);
+    } catch (err) {
+      setOpeningAttachment(false);
+      setAttachmentError(
+        err instanceof Error ? err.message : "Não consegui abrir a partitura.",
+      );
+    }
+  };
+
   const handleRemoveReference = () => {
     // Sem IndexedDB não dá para saber quais arquivos ainda existem; o que
     // o aluno pediu é apagar as referências dos anexos desta peça.
@@ -291,6 +327,29 @@ export function PieceDetailScreen({
         </Badge>
       </div>
 
+      {eruditeScore ? (
+        <p className="mb-4 text-[11px] text-slate-500">
+          Partitura: {eruditeScore.credit} ·{" "}
+          <a
+            href={eruditeScore.licenseUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="underline decoration-slate-600 underline-offset-2 hover:text-slate-300"
+          >
+            {eruditeScore.license}
+          </a>
+          {" · "}
+          <a
+            href={eruditeScore.sourceUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="underline decoration-slate-600 underline-offset-2 hover:text-slate-300"
+          >
+            Ver fonte
+          </a>
+        </p>
+      ) : null}
+
       {piece.description ? (
         <Card className="mb-4">
           <p className="text-sm leading-relaxed text-slate-300">
@@ -301,11 +360,21 @@ export function PieceDetailScreen({
 
       {videoRefs.length > 0 ? <ReferenceVideos videos={videoRefs} /> : null}
 
-      {/* O botão só aparece quando a peça carrega o id de uma partitura do
-          catálogo (ex.: peça adicionada a partir da trilha). Sem `patternId`
-          não há o que abrir; se o id não existir, `onOpenPattern` não faz
-          nada. */}
-      {piece.patternId && onOpenPattern ? (
+      {/* A partitura embutida da peça tem prioridade: baixa o MIDI do app e
+          abre a tela de estudo. Sem ela, cai no botão antigo de `patternId`
+          (ex.: peça adicionada a partir da trilha). Sem nenhum dos dois, não
+          há o que abrir. */}
+      {eruditeScore && onOpenPatternDraft ? (
+        <Button
+          variant="secondary"
+          className="mb-4 w-full"
+          onClick={handlePlayEruditeScore}
+          disabled={openingAttachment}
+        >
+          <Music className="h-4 w-4" />
+          {openingAttachment ? "Abrindo partitura…" : "Ver partitura tocável"}
+        </Button>
+      ) : piece.patternId && onOpenPattern ? (
         <Button
           variant="secondary"
           className="mb-4 w-full"

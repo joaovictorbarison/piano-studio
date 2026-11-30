@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import { midiToPattern } from "./midiToPattern.js";
 import { patternToEvents } from "./patternViews.js";
+import { ERUDITE_SCORES } from "../data/eruditeScores.js";
 
 /** Envelope de um arquivo MIDI de 2 faixas. */
 function parsedDoisAcks({ bpm = 120, timeSignature = "4/4", resolution = 480, notes }) {
@@ -127,6 +128,70 @@ test("percussão GM (canal 9) é filtrada pelo conversor", () => {
   const esquerda = pattern.voices.find((v) => v.hand === "left");
 
   assert.deepEqual(esquerda.notes.map((n) => n.midi), [[48]]);
+});
+
+test("options preenchem tonic/mode e o bpm de estudo vence o do MIDI", () => {
+  const parsed = parsedDoisAcks({
+    bpm: 37,
+    notes: [
+      { midi: 48, startTick: 0, durTick: 240, velocity: 90, track: 0 },
+      { midi: 60, startTick: 240, durTick: 240, velocity: 90, track: 1 },
+    ],
+  });
+
+  const pattern = midiToPattern(parsed, {
+    title: "Cotovia", tonic: "G", mode: "minor", bpm: 108,
+  });
+
+  assert.equal(pattern.tonic, "G");
+  assert.equal(pattern.mode, "minor");
+  assert.equal(pattern.bpm, 108);
+});
+
+test("sem options, tonic/mode continuam nulos e o bpm vem do arquivo", () => {
+  const parsed = parsedDoisAcks({
+    bpm: 70,
+    notes: [{ midi: 60, startTick: 0, durTick: 240, velocity: 90, track: 1 }],
+  });
+  const pattern = midiToPattern(parsed, { title: "Aluno" });
+  assert.equal(pattern.tonic, null);
+  assert.equal(pattern.mode, null);
+  assert.equal(pattern.bpm, 70);
+});
+
+test("handMap ignora faixas de controle e coloca cada mão na faixa certa", () => {
+  const parsed = parsedDoisAcks({
+    notes: [
+      { midi: 36, startTick: 0, durTick: 240, velocity: 90, track: 0 },
+      { midi: 60, startTick: 0, durTick: 240, velocity: 90, track: 1 },
+      { midi: 67, startTick: 240, durTick: 240, velocity: 90, track: 2 },
+      { midi: 72, startTick: 480, durTick: 240, velocity: 90, track: 3 },
+    ],
+  });
+
+  const pattern = midiToPattern(parsed, {
+    title: "Marcha",
+    handMap: { 0: "ignore", 1: "right", 2: "ignore", 3: "left" },
+  });
+
+  assert.deepEqual(pattern.voices.find((v) => v.hand === "left").notes.map((n) => n.midi), [[72]]);
+  // A faixa 2 está mapeada como "ignore" (como na Marcha real, onde ela é vazia),
+  // então a nota 67 não entra em nenhuma mão.
+  assert.deepEqual(pattern.voices.find((v) => v.hand === "right").notes.map((n) => n.midi), [[60]]);
+});
+
+test("cada handMap das seis peças deixa as duas mãos com notas", () => {
+  for (const score of ERUDITE_SCORES) {
+    const tracks = Object.keys(score.handMap).map(Number);
+    const parsed = parsedDoisAcks({
+      notes: tracks.map((track) => ({
+        midi: 48 + track, startTick: 0, durTick: 240, velocity: 90, track,
+      })),
+    });
+    const pattern = midiToPattern(parsed, { title: score.catalogId, handMap: score.handMap });
+    assert.ok(pattern.voices.find((v) => v.hand === "left")?.notes.length, score.catalogId);
+    assert.ok(pattern.voices.find((v) => v.hand === "right")?.notes.length, score.catalogId);
+  }
 });
 
 test("bars é ceil(totalSteps / stepsPerBar) e respecta 1 compasso mínimo", () => {

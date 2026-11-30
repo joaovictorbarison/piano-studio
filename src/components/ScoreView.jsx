@@ -1,37 +1,31 @@
 /**
- * Pentagrama do padrão (motor de partitura — Lote 1).
+ * Pentagrama do padrão (motor de partitura — VexFlow 5).
  *
- * Desenha o grand staff de um padrão com o VexFlow 5: pentagrama de sol
+ * Desenha o grand staff de um padrão compasso a compasso: pentagrama de sol
  * (mão direita) acima e de fá (mão esquerda) abaixo, com armadura, compasso
- * de tempo, cifres de acorde, ligaduras e a marcação "Swing".
+ * de tempo, cifras de acorde, ligaduras, beams, acidentes e marcação "Swing".
  *
- * O resto da aplicação não sabe que o VexFlow existe: a assinatura é pura e
- * os dados vêm de `patternToStaff(pattern)`. Toda a lógica específica do
- * VexFlow fica contida neste arquivo.
- *
- * @param {Object} props
- * @param {Object} props.pattern O padrão (modelo do app).
- * @param {Object} props.staff Saída de `patternToStaff(pattern)`.
- * @param {number[]} [props.highlight] Alturas MIDI a acender (âmbar do app).
- * @param {number|null} [props.highlightStep] Passo do checkpoint pendente —
- *   quando definido, só notas nesse passo são acesas.
- * @param {boolean} [props.fluid] Quando `true`, o container permite rolagem
- *   horizontal do papel em vez de recortá-lo — usado pela partitura inline
- *   nos cards, onde o papel (barras × 170 px) não cabe na largura útil do
- *   telefone. O padrão (`false`) é o comportamento histórico: recortar.
+ * Suporta dois modos de layout:
+ * - `"strip"` (padrão): tira horizontal contínua com rolagem automática
+ *   acompanhando o `currentStep` (ou `progress`) durante a execução.
+ * - `"page"`: partitura completa em múltiplos sistemas (linhas), estilo
+ *   página impressa/PDF, ajustada à largura do container.
  */
 
 import { useEffect, useRef, useState } from "react";
 
 import {
+  Accidental,
   Annotation,
   Barline,
+  Beam,
   ChordSymbol,
   ChordSymbolVerticalJustify,
   Dot,
-  Fraction,
   Font,
   Formatter,
+  Fraction,
+  GhostNote,
   Renderer,
   Stave,
   StaveConnector,
@@ -43,20 +37,20 @@ import {
 import {
   beatsPerBar,
   patternSwings,
-  stepsPerBar,
 } from "../lib/pattern.js";
 import {
+  decomporDuracaoNota,
   decomporPassos,
-  durParaVexflow,
   meterParaVoz,
   midiParaChave,
+  segmentarNotasPorCompasso,
   TICKS_POR_TEMPO,
 } from "../lib/scoreViewConversion.js";
 
-/** Cor da nota que está soando — âmbar do app (amber-500). */
+/** Cor da nota que está soando / pendente — âmbar do app (amber-500). */
 const HIGHLIGHT_COLOR = "#f59e0b";
 
-/** O "papel" do pentagrama (e o que o envolve) — emula partitura impressa. */
+/** O "papel" do pentagrama — emula partitura impressa. */
 const PAPER_BG = "#FDFCF8";
 
 /** Tinta da pauta e das notas (escura sobre papel claro). */
@@ -65,11 +59,17 @@ const STROKE_COLOR = "#1f2937";
 /** Fonte Bravura servida localmente (offline-first, nunca CDN). */
 const BRAVURA_URL = "/fonts/bravura.woff2";
 
-/** Largura reservada para cada compasso no pentagrama rolável. */
-const LARGURA_POR_COMPASSO = 175;
+/** Altura de um sistema (dois pentagramas + margens). */
+const ALTURA_SISTEMA = 225;
 
-/** Altura do desenho (dois pentagramas + margens). */
-const ALTURA = 220;
+/** Espaço vertical entre sistemas no modo `"page"`. */
+const ESPACO_SISTEMAS = 26;
+
+/** Distância vertical entre clave de sol e clave de fá no mesmo sistema. */
+const DISTANCIA_CLAVES = 92;
+
+/** Margem esquerda para a chave (brace) do sistema. */
+const MARGEM_ESQUERDA = 14;
 
 /** Converte a tonalidade do staff na especificação de armadura do VexFlow. */
 function chaveParaVexflow(key) {
@@ -78,36 +78,47 @@ function chaveParaVexflow(key) {
   return key.mode === "minor" ? `${tonic}m` : tonic;
 }
 
+/** Estima a largura mínima necessária para um compasso não comprimir notas. */
+function calcularLarguraCompasso(compDir, compEsq, temPreambulo, minLargura = 175) {
+  const slotsDir = new Set(
+    (compDir?.lanes || []).flat().map((g) => g.step),
+  ).size;
+  const slotsEsq = new Set(
+    (compEsq?.lanes || []).flat().map((g) => g.step),
+  ).size;
+  const maxSlots = Math.max(slotsDir, slotsEsq, 2);
+  const preambulo = temPreambulo ? 78 : 16;
+  return Math.max(minLargura, preambulo + maxSlots * 34);
+}
+
 export function ScoreView({
   pattern,
   staff,
   highlight = [],
   highlightStep = null,
   progress = 0,
+  currentStep = null,
   fluid = false,
+  layout = "strip", // "strip" | "page"
 }) {
   const observadaRef = useRef(null);
   const internaRef = useRef(null);
   const [larguraContainer, setLarguraContainer] = useState(null);
   const [fontReady, setFontReady] = useState(false);
+  const [renderInfo, setRenderInfo] = useState({
+    width: 400,
+    height: ALTURA_SISTEMA,
+    stepX: new Map(),
+    noteElements: [],
+  });
+  const highlightKey = Array.isArray(highlight) ? highlight.join(",") : "";
 
-  const totalCompassosView = Math.max(Number(pattern?.bars) || 1, 1);
-  const larguraPadrao = Math.max(totalCompassosView * LARGURA_POR_COMPASSO, 400);
-  // Peças curtas enchem o papel que o aluno está vendo; as longas mantêm a
-  // proporção por compasso (o aluno rola para ver o resto).
-  const largura =
-    totalCompassosView <= 8 && larguraContainer && larguraContainer > larguraPadrao
-      ? Math.floor(larguraContainer)
-      : larguraPadrao;
-
-  // Espera a fonte Bravura carregar antes de desenhar, para o primeiro
-  // quadro não sair com glifos de fallback (armadilha 1 do spike).
+  // Carrega a fonte Bravura localmente (offline-first).
   useEffect(() => {
     let cancelado = false;
 
     (async () => {
       try {
-        // Carrega a fonte localmente (offline-first, nunca CDN).
         await Font.load("Bravura", BRAVURA_URL);
       } catch (err) {
         // eslint-disable-next-line no-console
@@ -121,10 +132,7 @@ export function ScoreView({
     };
   }, []);
 
-  // Mede a largura útil do container para o scroll: o VexFlow escreve num
-  // canvas maior que a janela, e o deslocamento por `scrollPx` revela o
-  // conteúdo. Um `ResizeObserver` acompanha mudanças de tamanho (ex.: barra
-  // lateral aparecendo/recolhendo).
+  // Mede a largura útil do container para scroll (strip) e quebra de linha (page).
   useEffect(() => {
     if (typeof ResizeObserver === "undefined") return undefined;
 
@@ -134,7 +142,7 @@ export function ScoreView({
     const observa = new ResizeObserver((entries) => {
       for (const entry of entries) {
         const w = entry.contentRect?.width;
-        if (w && w > 0) setLarguraContainer(w);
+        if (w && w > 0) setLarguraContainer(Math.floor(w));
       }
     });
 
@@ -143,31 +151,110 @@ export function ScoreView({
     return () => observa.disconnect();
   }, []);
 
-  // Desenha depois da fonte pronta. O VexFlow escreve direto no DOM, então o
-  // container é limpo antes de cada desenho para não acumular SVGs com o
-  // StrictMode do React 19 (armadilha do React, não do VexFlow).
   useEffect(() => {
     if (!fontReady) return undefined;
 
     const elemento = internaRef.current;
     if (!elemento) return undefined;
 
-    desenhar(elemento, pattern, staff, highlight, highlightStep, largura);
+    const info = desenhar({
+      elemento,
+      pattern,
+      staff,
+      larguraContainer,
+      layout,
+    });
+    setRenderInfo(info);
 
     return () => {
       elemento.innerHTML = "";
     };
-  }, [fontReady, pattern, staff, highlight, highlightStep, largura]);
+  }, [fontReady, pattern, staff, larguraContainer, layout]);
 
+  // Atualiza apenas a cor das notas destacadas no SVG já desenhado (O(1)),
+  // sem reconstruir o VexFlow 40x por segundo durante a execução.
+  useEffect(() => {
+    const destaques = new Set(highlight);
+    for (const item of renderInfo.noteElements) {
+      const el = item.staveNote?.getSVGElement?.();
+      if (!el) continue;
+      const acende =
+        item.midis.length > 0 &&
+        item.midis.some(
+          (midi) =>
+            destaques.has(midi) &&
+            (highlightStep === null || item.globalStep === highlightStep),
+        );
+      const cor = acende ? HIGHLIGHT_COLOR : STROKE_COLOR;
+      el.querySelectorAll("path, rect, ellipse").forEach((node) => {
+        if (node.getAttribute("fill") && node.getAttribute("fill") !== "none") {
+          node.setAttribute("fill", cor);
+        }
+        if (node.getAttribute("stroke") && node.getAttribute("stroke") !== "none") {
+          node.setAttribute("stroke", cor);
+        }
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [renderInfo, highlightKey, highlightStep]);
+
+  // No modo "page", não há rolagem horizontal por transform.
+  if (layout === "page") {
+    return (
+      <div
+        ref={observadaRef}
+        className="relative w-full overflow-x-auto rounded-lg border"
+        style={{ background: PAPER_BG, borderColor: "#e5e2d8" }}
+      >
+        <div
+          ref={internaRef}
+          style={{
+            width: renderInfo.width,
+            minHeight: renderInfo.height,
+          }}
+        />
+      </div>
+    );
+  }
+
+  // No modo "strip", calcula o deslocamento horizontal exato pelo `currentStep`
+  // (se disponível no mapa) ou por `progress` como fallback.
+  const larguraTotal = renderInfo.width;
   const larguraUtil =
     larguraContainer === null
-      ? largura
-      : Math.min(larguraContainer, largura);
+      ? larguraTotal
+      : Math.min(larguraContainer, larguraTotal);
+  const maxOffset = Math.max(0, larguraTotal - larguraUtil);
 
-  const maxOffset = Math.max(0, largura - larguraUtil);
-  const clamped = Math.round(
-    Math.min(Math.max(0, Number(progress) || 0), 1) * maxOffset,
-  );
+  let clamped = 0;
+  let cursorX = null;
+
+  if (currentStep !== null && renderInfo.stepX.size > 0) {
+    const stepInt = Math.max(0, Math.round(currentStep));
+    // Acha a coordenada X do passo atual ou do último passo <= stepInt.
+    let melhorX = renderInfo.stepX.get(stepInt);
+    if (melhorX === undefined) {
+      let maiorStep = -1;
+      for (const [s, x] of renderInfo.stepX.entries()) {
+        if (s <= stepInt && s > maiorStep) {
+          maiorStep = s;
+          melhorX = x;
+        }
+      }
+    }
+    if (melhorX !== undefined) {
+      cursorX = melhorX;
+      // Mantém a nota atual por volta de 28% da largura visível.
+      const alvoScroll = melhorX - larguraUtil * 0.28;
+      clamped = Math.round(Math.min(Math.max(0, alvoScroll), maxOffset));
+    }
+  }
+
+  if (cursorX === null) {
+    clamped = Math.round(
+      Math.min(Math.max(0, Number(progress) || 0), 1) * maxOffset,
+    );
+  }
 
   return (
     <div
@@ -179,301 +266,386 @@ export function ScoreView({
     >
       <div
         ref={internaRef}
-        className="will-change-transform"
+        className="relative will-change-transform"
         style={{
-          width: largura,
+          width: larguraTotal,
           transform: `translateX(-${clamped}px)`,
-          transition: "transform 0.18s linear",
-          minHeight: ALTURA,
+          transition: "transform 0.16s linear",
+          minHeight: renderInfo.height,
         }}
       />
+      {cursorX !== null && !fluid && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-2 bottom-2 w-0.5 bg-amber-500/70"
+          style={{
+            left: Math.max(0, cursorX - clamped),
+            transition: "left 0.16s linear",
+          }}
+        />
+      )}
     </div>
   );
 }
 
 /**
- * Desenha o pentagrama no container do DOM.
- *
- * @param {HTMLElement} elemento Container que recebe o SVG do VexFlow.
- * @param {Object} pattern O padrão (modelo do app).
- * @param {Object} staff Saída de `patternToStaff(pattern)`.
- * @param {number[]} highlight Alturas MIDI a acender.
+ * Desenha o grand staff compasso a compasso no container do DOM.
  */
-function desenhar(elemento, pattern, staff, highlight, highlightStep, largura) {
+function desenhar({
+  elemento,
+  pattern,
+  staff,
+  larguraContainer,
+  layout,
+}) {
   elemento.innerHTML = "";
 
   const stepsPerBeat = Number(pattern?.stepsPerBeat) || 4;
   const timeSignature = staff?.timeSignature || "4/4";
   const bpmPorCompasso = beatsPerBar(timeSignature);
-  const stepsPorCompasso = bpmPorCompasso * stepsPerBeat;
+  const stepsPorCompasso = Math.max(1, Math.round(bpmPorCompasso * stepsPerBeat));
   const totalCompassos = Math.max(Number(pattern?.bars) || 1, 1);
-  const larguraFinal = Math.max(
-    Math.floor(Number(largura) || 0),
-    Math.max(totalCompassos * LARGURA_POR_COMPASSO, 400),
-  );
-
-  const renderer = new Renderer(elemento, Renderer.Backends.SVG);
-  renderer.resize(larguraFinal, ALTURA);
-  const ctx = renderer.getContext();
-  ctx.setFillStyle(STROKE_COLOR);
-  ctx.setStrokeStyle(STROKE_COLOR);
-
-  const destaques = new Set(highlight);
-  const entradas = []; // { hand, step, midi, tie, staveNote }
-  // Todos os tickables (notas e pausas), para posicionar as barras no
-  // intervalo vazio entre o fim de um compasso e o início do próximo.
-  const todosTickables = []; // { step, dur, staveNote }
-
-  /**
-   * Constrói uma voz (uma mão) e registra cada nota para ligaduras/cifras.
-   *
-   * @param {{hand: string, notes: Array<{step: number, dur: number, midi: number|null, tie: string|null}>}|undefined} entradaStaff
-   * @param {"treble"|"bass"} clef
-   * @returns {Voice}
-   */
-  function construirVoz(entradaStaff, clef) {
-    const voz = new Voice(meterParaVoz(totalCompassos, bpmPorCompasso)).setStrict(false);
-    const tickables = [];
-    const passos = stepsPerBar(pattern) * totalCompassos;
-
-    /** Cria uma pausa gravável que cobre `durPassos` passos. */
-    function criarPausas(durPassos) {
-      // A pausa precisa nascer na clave certa: com a chave errada, o VexFlow
-      // põe o glifo da pausa de semínima entre os dois pentagramas, onde o
-      // aluno confunde com bandeira/ornamento do acorde logo acima.
-      const chave = clef === "bass" ? "d/3" : "b/4";
-      let base = passoAtual;
-      for (const parte of decomporPassos(durPassos, stepsPerBeat)) {
-        const pausa = new StaveNote({
-          keys: [chave],
-          duration: `${parte.duration}r`,
-          clef,
-        });
-        // A pausa em cinza: ela ensina o silêncio, mas não deve competir
-        // com as notas no olho do aluno.
-        pausa.setStyle({ fillStyle: "#94a3b8", strokeStyle: "#94a3b8" });
-        for (let i = 0; i < parte.dots; i++) {
-          pausa.addModifier(new Dot(), 0);
-        }
-        pausa.ticks = new Fraction(parte.ticks, 1);
-        const passosPausa = Math.round(
-          (parte.ticks * stepsPerBeat) / TICKS_POR_TEMPO,
-        );
-        tickables.push(pausa);
-        todosTickables.push({ step: base, dur: passosPausa, staveNote: pausa });
-        base += passosPausa;
-      }
-    }
-
-    // O `step` do modelo manda: notas caem na sua posição e os vazios
-    // viram pausas — sem elas, o Formatter enfileira tudo e o X deixa
-    // de mapear para o tempo. Acordes (mesmo `step` e `dur`) viram UM
-    // StaveNote com várias alturas — é assim que o VexFlow Empilha as
-    // cabeças no mesmo X; sem isso cada nota do acorde abre um slot.
-    const grupos = [];
-    for (const nota of entradaStaff?.notes || []) {
-      const ultimo = grupos[grupos.length - 1];
-      if (ultimo && ultimo.step === nota.step && ultimo.dur === nota.dur) {
-        if (
-          nota.midi !== null &&
-          !ultimo.midis.includes(nota.midi)
-        ) {
-          ultimo.midis.push(nota.midi);
-        }
-        ultimo.fontes.push(nota);
-        continue;
-      }
-
-      grupos.push({
-        step: nota.step,
-        dur: nota.dur,
-        midis: nota.midi === null ? [] : [nota.midi],
-        fontes: [nota],
-      });
-    }
-
-    let passoAtual = 0;
-
-    for (const grupo of grupos) {
-      if (grupo.step > passoAtual) {
-        criarPausas(grupo.step - passoAtual);
-        passoAtual = grupo.step;
-      }
-
-      const { duration, ticks, dots } = durParaVexflow(grupo.dur, stepsPerBeat);
-      const chaves = [...grupo.midis]
-        .sort((a, b) => a - b)
-        .map((midi) => midiParaChave(midi, staff?.key));
-      const notaStave = new StaveNote({ keys: chaves, duration, clef, autoStem: true });
-
-      // VexFlow 5 não aceita strings pontuadas ("qd", "hd") na duração: o
-      // ponto é um modificador `Dot` e os ticks são corrigidos para que o
-      // `Formatter` posicione a nota com o comprimento real (duração
-      // preservada, `absX` linear em relação ao passo).
-      for (let i = 0; i < dots; i++) {
-        notaStave.addModifier(new Dot(), 0);
-      }
-      notaStave.ticks = new Fraction(ticks, 1);
-
-      // Acende as notas que estão soando — o estilo deve ser aplicado ANTES do desenho.
-      const acende = grupo.midis.some(
-        (midi) =>
-          destaques.has(midi) &&
-          (highlightStep === null || grupo.step === highlightStep),
-      );
-      if (acende) {
-        notaStave.setStyle({
-          fillStyle: HIGHLIGHT_COLOR,
-          strokeStyle: HIGHLIGHT_COLOR,
-        });
-        for (let i = 0; i < chaves.length; i++) {
-          notaStave.setKeyStyle(i, {
-            fillStyle: HIGHLIGHT_COLOR,
-            strokeStyle: HIGHLIGHT_COLOR,
-          });
-        }
-        notaStave.setStemStyle({
-          fillStyle: HIGHLIGHT_COLOR,
-          strokeStyle: HIGHLIGHT_COLOR,
-        });
-      }
-
-      for (const fonte of grupo.fontes) {
-        entradas.push({
-          hand: entradaStaff.hand,
-          step: fonte.step,
-          midi: fonte.midi,
-          tie: fonte.tie,
-          staveNote: notaStave,
-        });
-      }
-      tickables.push(notaStave);
-      todosTickables.push({ step: grupo.step, dur: grupo.dur, staveNote: notaStave });
-      passoAtual = grupo.step + grupo.dur;
-    }
-
-    // Pausa final até o fim do padrão: sem ela a voz não fecha o compasso.
-    if (passoAtual < passos) criarPausas(passos - passoAtual);
-
-    voz.addTickables(tickables);
-    return voz;
-  }
 
   const esquerda = staff?.staves?.[0]; // hand: "left"
   const direita = staff?.staves?.[1]; // hand: "right"
 
-  const vozEsquerda = construirVoz(esquerda, "bass");
-  const vozDireita = construirVoz(direita, "treble");
-
-  // --- Modificadores nas notas ANTES de formatar e desenhar ---
-  // Cifres de acorde acima do pentagrama de cima (mão direita).
-  for (const cifra of staff?.chords || []) {
-    const entrada =
-      entradas.find((e) => e.hand === "right" && e.step === cifra.step) ||
-      entradas.find((e) => e.hand === "right" && e.step >= cifra.step) ||
-      entradas.find((e) => e.step === cifra.step) ||
-      entradas.find((e) => e.step >= cifra.step);
-    if (!entrada) continue;
-
-    const simbolo = new ChordSymbol().addText(cifra.symbol);
-    simbolo.setVertical(ChordSymbolVerticalJustify.TOP);
-    entrada.staveNote.addModifier(simbolo, 0);
-  }
-
-  // Marcação "Swing" acima do primeiro compasso, quando o padrão tem swing.
-  if (patternSwings(pattern)) {
-    const primeiraNota = entradas.find((e) => e.hand === "right") ?? entradas[0];
-    if (primeiraNota) {
-      const swing = new Annotation("Swing");
-      swing.setVerticalJustification(Annotation.VerticalJustify.TOP);
-      swing.setJustification(Annotation.HorizontalJustify.LEFT);
-      primeiraNota.staveNote.addModifier(swing, 0);
-    }
-  }
-
-  // Dois pentagramas: sol acima (mão direita), fá abaixo (mão esquerda).
-  const superior = new Stave(0, 0, largura);
-  const inferior = new Stave(0, 90, largura);
-  superior.setContext(ctx);
-  inferior.setContext(ctx);
-
-  superior.addClef("treble").addTimeSignature(timeSignature);
-  inferior.addClef("bass").addTimeSignature(timeSignature);
+  const segsEsq = segmentarNotasPorCompasso(
+    esquerda?.notes,
+    stepsPorCompasso,
+    totalCompassos,
+  );
+  const segsDir = segmentarNotasPorCompasso(
+    direita?.notes,
+    stepsPorCompasso,
+    totalCompassos,
+  );
 
   const chave = chaveParaVexflow(staff?.key);
-  if (chave) {
-    superior.addKeySignature(chave);
-    inferior.addKeySignature(chave);
+  const stepX = new Map();
+  const noteElements = [];
+
+  // Calcula larguras ideais por compasso.
+  const largurasBase = [];
+  for (let c = 0; c < totalCompassos; c += 1) {
+    largurasBase.push(
+      calcularLarguraCompasso(segsDir[c], segsEsq[c], c === 0),
+    );
   }
 
-  // Barra de finalização dupla (fina+grossa) ao fim das partituras —
-  // sem ela o exemplo "acaba do nada".
-  superior.setEndBarType(Barline.type.END);
-  inferior.setEndBarType(Barline.type.END);
+  // Organiza compassos em sistemas (1 linha no modo "strip", múltiplas linhas no modo "page").
+  const larguraMaxLinha =
+    layout === "page"
+      ? Math.max(360, (larguraContainer || 820) - MARGEM_ESQUERDA - 12)
+      : Infinity;
 
-  superior.draw();
-  inferior.draw();
+  const sistemas = [];
+  if (layout === "page") {
+    let atual = [];
+    let soma = 0;
+    for (let c = 0; c < totalCompassos; c += 1) {
+      const w = calcularLarguraCompasso(
+        segsDir[c],
+        segsEsq[c],
+        atual.length === 0,
+        155,
+      );
+      if (atual.length > 0 && soma + w > larguraMaxLinha) {
+        sistemas.push(atual);
+        atual = [{ index: c, width: calcularLarguraCompasso(segsDir[c], segsEsq[c], true, 155) }];
+        soma = atual[0].width;
+      } else {
+        atual.push({ index: c, width: w });
+        soma += w;
+      }
+    }
+    if (atual.length > 0) sistemas.push(atual);
 
-  // Chave de agrupamento (brace) une os dois pentagramas.
-  new StaveConnector(superior, inferior)
-    .setType(StaveConnector.type.BRACE)
-    .setContext(ctx)
-    .draw();
+    // Justifica cada sistema (exceto o último se tiver poucos compassos) para preencher a linha.
+    for (let s = 0; s < sistemas.length; s += 1) {
+      const sis = sistemas[s];
+      const somaSis = sis.reduce((acc, item) => acc + item.width, 0);
+      const ehUltimoIncompleto = s === sistemas.length - 1 && somaSis < larguraMaxLinha * 0.72;
+      if (!ehUltimoIncompleto && somaSis > 0) {
+        const fator = larguraMaxLinha / somaSis;
+        for (const item of sis) {
+          item.width = Math.floor(item.width * fator);
+        }
+      }
+    }
+  } else {
+    let sis = largurasBase.map((w, index) => ({ index, width: w }));
+    const somaStrip = sis.reduce((acc, item) => acc + item.width, 0);
+    if (totalCompassos <= 8 && larguraContainer && larguraContainer - MARGEM_ESQUERDA > somaStrip) {
+      const fator = (larguraContainer - MARGEM_ESQUERDA - 8) / somaStrip;
+      sis = sis.map((item) => ({ ...item, width: Math.floor(item.width * fator) }));
+    }
+    sistemas.push(sis);
+  }
 
+  const larguraTotal =
+    layout === "page"
+      ? Math.max(larguraContainer || 400, 380)
+      : Math.max(
+          MARGEM_ESQUERDA + sistemas[0].reduce((acc, item) => acc + item.width, 0) + 12,
+          400,
+        );
 
-  // Um só Formatter para as duas vozes: alinha as mãos na horizontal.
-  // O `formatToStave` justifica o conteúdo dentro do espaço útil do
-  // pentagrama (do fim do preâmbulo até a barra final) — nunca além.
-  const formatter = new Formatter();
-  formatter.joinVoices([vozDireita, vozEsquerda]);
-  formatter.formatToStave([vozDireita, vozEsquerda], superior, {
-    context: ctx,
+  const alturaTotal =
+    sistemas.length * ALTURA_SISTEMA +
+    Math.max(0, sistemas.length - 1) * ESPACO_SISTEMAS;
+
+  const renderer = new Renderer(elemento, Renderer.Backends.SVG);
+  renderer.resize(larguraTotal, alturaTotal);
+  const ctx = renderer.getContext();
+  ctx.setFillStyle(STROKE_COLOR);
+  ctx.setStrokeStyle(STROKE_COLOR);
+
+  const entradasLigadura = []; // { hand, globalStep, tie, staveNote }
+  let swingAdicionado = false;
+
+  /** Constrói as vozes (1 ou 2 trilhas) de uma mão dentro de um compasso. */
+  function construirVozesDoCompasso(compSeg, clef, hand) {
+    const lanes = compSeg?.lanes?.length ? compSeg.lanes : [[]];
+    const vozes = [];
+    const notasParaBeam = [];
+    const tickablesRegistrados = [];
+
+    lanes.forEach((grupos, laneIndex) => {
+      const voz = new Voice(meterParaVoz(1, bpmPorCompasso)).setStrict(false);
+      const tickables = [];
+      const beamGrupo = [];
+      let passoAtual = 0;
+
+      function empurrarPausa(durPassos) {
+        const chavePausa = clef === "bass" ? "d/3" : "b/4";
+        for (const parte of decomporPassos(durPassos, stepsPerBeat)) {
+          let pausa;
+          if (laneIndex > 0) {
+            // Na voz secundária, usa GhostNote para não poluir com pausas extras.
+            pausa = new GhostNote({ duration: parte.duration });
+          } else {
+            pausa = new StaveNote({
+              keys: [chavePausa],
+              duration: `${parte.duration}r`,
+              clef,
+            });
+            pausa.setStyle({ fillStyle: "#94a3b8", strokeStyle: "#94a3b8" });
+            for (let i = 0; i < parte.dots; i += 1) {
+              pausa.addModifier(new Dot(), 0);
+            }
+          }
+          pausa.ticks = new Fraction(parte.ticks, 1);
+          tickables.push(pausa);
+        }
+      }
+
+      for (const grupo of grupos) {
+        if (grupo.step > passoAtual) {
+          empurrarPausa(grupo.step - passoAtual);
+          passoAtual = grupo.step;
+        }
+
+        const partesNota = decomporDuracaoNota(grupo.dur, stepsPerBeat);
+        let passoParte = grupo.globalStep;
+
+        partesNota.forEach((parte, idxParte) => {
+          const ehLeituraRitmica = grupo.midis.length === 0;
+          const chaves = ehLeituraRitmica
+            ? [clef === "bass" ? "d/3" : "b/4"]
+            : [...grupo.midis]
+                .sort((a, b) => a - b)
+                .map((midi) => midiParaChave(midi, staff?.key));
+
+          const notaStave = new StaveNote({
+            keys: chaves,
+            duration: parte.duration,
+            clef,
+            autoStem: lanes.length === 1,
+            stemDirection: lanes.length > 1 ? (laneIndex === 0 ? 1 : -1) : undefined,
+          });
+
+          for (let i = 0; i < parte.dots; i += 1) {
+            notaStave.addModifier(new Dot(), 0);
+          }
+          notaStave.ticks = new Fraction(parte.ticks, 1);
+
+          // Cifras de acorde (apenas na voz principal da mão direita).
+          if (hand === "right" && laneIndex === 0 && idxParte === 0) {
+            const cifra = (staff?.chords || []).find(
+              (c) => c.step === grupo.globalStep,
+            );
+            if (cifra) {
+              const simbolo = new ChordSymbol().addText(cifra.symbol);
+              simbolo.setVertical(ChordSymbolVerticalJustify.TOP);
+              notaStave.addModifier(simbolo, 0);
+            }
+
+            if (!swingAdicionado && patternSwings(pattern)) {
+              const swing = new Annotation("Swing");
+              swing.setVerticalJustification(Annotation.VerticalJustify.TOP);
+              swing.setJustification(Annotation.HorizontalJustify.LEFT);
+              notaStave.addModifier(swing, 0);
+              swingAdicionado = true;
+            }
+          }
+
+          if (idxParte === 0) {
+            const tiePrincipal = grupo.ties.find(Boolean) ?? null;
+            if (tiePrincipal) {
+              entradasLigadura.push({
+                hand,
+                globalStep: grupo.globalStep,
+                tie: tiePrincipal,
+                staveNote: notaStave,
+              });
+            }
+          }
+
+          tickables.push(notaStave);
+          tickablesRegistrados.push({
+            globalStep: passoParte,
+            staveNote: notaStave,
+          });
+          if (!ehLeituraRitmica) {
+            noteElements.push({
+              staveNote: notaStave,
+              midis: grupo.midis,
+              globalStep: grupo.globalStep,
+            });
+          }
+
+          if (parte.duration === "8" || parte.duration === "16") {
+            beamGrupo.push(notaStave);
+          }
+
+          passoParte += parte.steps;
+        });
+
+        passoAtual = grupo.step + grupo.dur;
+      }
+
+      if (passoAtual < stepsPorCompasso) {
+        empurrarPausa(stepsPorCompasso - passoAtual);
+      }
+
+      voz.addTickables(tickables);
+      vozes.push(voz);
+
+      if (beamGrupo.length >= 2) {
+        notasParaBeam.push(...Beam.generateBeams(beamGrupo));
+      }
+    });
+
+    return { vozes, notasParaBeam, tickablesRegistrados };
+  }
+
+  // Renderiza sistema a sistema e compasso a compasso.
+  sistemas.forEach((sis, sisIndex) => {
+    const yBase = sisIndex * (ALTURA_SISTEMA + ESPACO_SISTEMAS) + 18;
+    let xCursor = MARGEM_ESQUERDA;
+
+    sis.forEach((item, posNoSistema) => {
+      const c = item.index;
+      const w = item.width;
+      const ehInicioSistema = posNoSistema === 0;
+      const ehPrimeiroCompasso = c === 0;
+      const ehUltimoCompasso = c === totalCompassos - 1;
+
+      const superior = new Stave(xCursor, yBase, w);
+      const inferior = new Stave(xCursor, yBase + DISTANCIA_CLAVES, w);
+      superior.setContext(ctx);
+      inferior.setContext(ctx);
+
+      if (ehInicioSistema) {
+        superior.addClef("treble");
+        inferior.addClef("bass");
+        if (chave) {
+          superior.addKeySignature(chave);
+          inferior.addKeySignature(chave);
+        }
+      }
+      if (ehPrimeiroCompasso) {
+        superior.addTimeSignature(timeSignature);
+        inferior.addTimeSignature(timeSignature);
+      }
+
+      if (ehUltimoCompasso) {
+        superior.setEndBarType(Barline.type.END);
+        inferior.setEndBarType(Barline.type.END);
+      }
+
+      superior.draw();
+      inferior.draw();
+
+      if (ehInicioSistema) {
+        new StaveConnector(superior, inferior)
+          .setType(StaveConnector.type.BRACE)
+          .setContext(ctx)
+          .draw();
+        new StaveConnector(superior, inferior)
+          .setType(StaveConnector.type.SINGLE_LEFT)
+          .setContext(ctx)
+          .draw();
+      }
+      if (ehUltimoCompasso) {
+        new StaveConnector(superior, inferior)
+          .setType(StaveConnector.type.SINGLE_RIGHT)
+          .setContext(ctx)
+          .draw();
+      }
+
+      const dir = construirVozesDoCompasso(segsDir[c], "treble", "right");
+      const esq = construirVozesDoCompasso(segsEsq[c], "bass", "left");
+      const todasVozes = [...dir.vozes, ...esq.vozes];
+
+      Accidental.applyAccidentals(dir.vozes, chave || "C");
+      Accidental.applyAccidentals(esq.vozes, chave || "C");
+
+      const formatter = new Formatter();
+      formatter.joinVoices(todasVozes);
+      const larguraUtilCompasso = Math.max(
+        40,
+        superior.getNoteEndX() - superior.getNoteStartX() - 8,
+      );
+      formatter.format(todasVozes, larguraUtilCompasso, { context: ctx });
+
+      dir.vozes.forEach((v) => v.setContext(ctx).setStave(superior).draw());
+      esq.vozes.forEach((v) => v.setContext(ctx).setStave(inferior).draw());
+
+      for (const beam of [...dir.notasParaBeam, ...esq.notasParaBeam]) {
+        beam.setContext(ctx).draw();
+      }
+
+      for (const reg of [...dir.tickablesRegistrados, ...esq.tickablesRegistrados]) {
+        const absX = reg.staveNote.getAbsoluteX();
+        if (Number.isFinite(absX) && !stepX.has(reg.globalStep)) {
+          stepX.set(reg.globalStep, absX);
+        }
+      }
+
+      xCursor += w;
+    });
   });
 
-  // Desenha cada voz no seu pentagrama (armadilha 3: sem Formatter.draw()).
-  vozDireita.setContext(ctx).setStave(superior).draw();
-  vozEsquerda.setContext(ctx).setStave(inferior).draw();
-
-  // Barras de compasso dentro da página (depois de formatar, para saber o
-  // x). A barra vai no PONTO MÉDIO do intervalo entre o fim do último
-  // tickable do compasso anterior e o início do primeiro deste — um vão
-  // sempre vazio, ao contrário da aproximação por margem fixa que
-  // sobrepunha a barra às cabeças.
-  for (let compasso = 1; compasso < totalCompassos; compasso += 1) {
-    const limite = compasso * stepsPorCompasso;
-    const antes = todosTickables.filter((t) => t.step < limite);
-    const depois = todosTickables.filter((t) => t.step >= limite);
-
-    if (!antes.length || !depois.length) continue;
-
-    const fim = Math.max(
-      ...antes.map(
-        (t) => t.staveNote.getAbsoluteX() + t.staveNote.getWidth(),
-      ),
-    );
-    const ini = Math.min(
-      ...depois.map((t) => t.staveNote.getAbsoluteX()),
-    );
-    const xBarra = (fim + ini) / 2;
-
-    new Barline(Barline.type.SINGLE).drawVerticalBar(superior, xBarra, false);
-    new Barline(Barline.type.SINGLE).drawVerticalBar(inferior, xBarra, false);
-  }
-
-  // Ligaduras: emparelha "start" com "stop" dentro de cada mão.
+  // Ligaduras entre notas marcadas com "start" e "stop".
   for (const hand of ["left", "right"]) {
-    const starts = entradas.filter((e) => e.hand === hand && e.tie === "start");
-    const stops = entradas.filter((e) => e.hand === hand && e.tie === "stop");
-    const startsDaPagina = starts;
-    const stopsDaPagina = stops;
-    for (let i = 0; i < Math.min(startsDaPagina.length, stopsDaPagina.length); i++) {
-      const ligadura = new StaveTie({
-        firstNote: startsDaPagina[i].staveNote,
-        lastNote: stopsDaPagina[i].staveNote,
-        firstIndexes: [0],
-        lastIndexes: [0],
-      });
-      ligadura.setContext(ctx).draw();
+    const starts = entradasLigadura.filter((e) => e.hand === hand && e.tie === "start");
+    const stops = entradasLigadura.filter((e) => e.hand === hand && e.tie === "stop");
+    for (let i = 0; i < Math.min(starts.length, stops.length); i += 1) {
+      try {
+        new StaveTie({
+          firstNote: starts[i].staveNote,
+          lastNote: stops[i].staveNote,
+          firstIndexes: [0],
+          lastIndexes: [0],
+        })
+          .setContext(ctx)
+          .draw();
+      } catch {
+        // Ignora ligadura entre sistemas diferentes se a nota não suportar tie direto.
+      }
     }
   }
+
+  return { width: larguraTotal, height: alturaTotal, stepX, noteElements };
 }

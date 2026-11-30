@@ -11,6 +11,7 @@ import {
   Clock,
   Cloud,
   Flame,
+  Music,
   Play,
   Timer,
 } from "lucide-react";
@@ -67,12 +68,15 @@ export function HomeScreen({
   onNavigate,
   onOpenSession,
   onOpenQuiz,
+  onOpenPiece,
   resumoEscola,
   cloudConectado = false,
 }) {
   const name = state.settings.userName || "pianista";
   const routines = state.routines.filter((routine) => !routine.archived);
   const suggested = routines[0] ?? null;
+  const pieces = Array.isArray(state.pieces) ? state.pieces : [];
+  const lastPiece = pieces.length > 0 ? pieces[pieces.length - 1] : null;
   const sessions = state.sessions;
   const weekData = getWeekData(sessions);
   const weekMinutes = weekData.reduce((sum, day) => sum + day.minutes, 0);
@@ -241,6 +245,43 @@ export function HomeScreen({
           <Button className="shrink-0" onClick={onOpenQuiz}>
             Jogar
           </Button>
+        </div>
+      </Card>
+
+      <Card className="mt-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-400/80">
+              Repertório
+            </p>
+            <h2 className="mt-1 text-base font-bold text-slate-100">
+              {lastPiece ? lastPiece.title : "Peças e partituras"}
+            </h2>
+            <p className="mt-0.5 text-xs leading-relaxed text-slate-400">
+              {lastPiece
+                ? "Continue de onde parou ou explore novas peças no catálogo."
+                : "Escolha uma música para tocar no pentagrama ou ver a partitura."}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {lastPiece && onOpenPiece ? (
+              <Button
+                variant="primary"
+                onClick={() => onOpenPiece(lastPiece)}
+                className="shrink-0"
+              >
+                <Music className="h-4 w-4" />
+                Continuar peça
+              </Button>
+            ) : null}
+            <Button
+              variant={lastPiece && onOpenPiece ? "secondary" : "primary"}
+              onClick={() => onNavigate("catalogo")}
+              className="shrink-0"
+            >
+              Catálogo de peças
+            </Button>
+          </div>
         </div>
       </Card>
 

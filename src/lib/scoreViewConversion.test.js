@@ -106,3 +106,47 @@ test("meterParaVoz devolve numBeats inteiro em /4 e /8 sem mudar os ticks", asyn
 
   assert.deepEqual(meterParaVoz(Number.NaN, undefined), { numBeats: 8, beatValue: 8 });
 });
+
+test("segmentarNotasPorCompasso separa vozes sobrepostas e fatiamento entre compassos", async () => {
+  const { segmentarNotasPorCompasso } = await import("./scoreViewConversion.js");
+
+  // Nota longa no passo 0 (dur 8) + nota no passo 2 (dur 2) na mesma mão:
+  // precisa ir para trilhas separadas em vez de se sobrepor na mesma voz.
+  const res = segmentarNotasPorCompasso(
+    [
+      { step: 0, dur: 8, midi: 60 },
+      { step: 2, dur: 2, midi: 64 },
+      { step: 14, dur: 4, midi: 67 }, // atravessa do compasso 0 para o 1 (16 passos/compasso)
+    ],
+    16,
+    2,
+  );
+
+  assert.equal(res.length, 2);
+  assert.equal(res[0].lanes.length, 2);
+  assert.equal(res[0].lanes[0][0].midi, undefined);
+  assert.deepEqual(res[0].lanes[0][0].midis, [60]);
+  assert.deepEqual(res[0].lanes[1][0].midis, [64]);
+
+  // Atravessamento de barra cria segmento com tie "start" no compasso 0 e "stop" no compasso 1.
+  const ultimoComp0 = res[0].lanes[0][res[0].lanes[0].length - 1];
+  assert.equal(ultimoComp0.step, 14);
+  assert.equal(ultimoComp0.dur, 2);
+  assert.equal(ultimoComp0.ties[0], "start");
+
+  const primeiroComp1 = res[1].lanes[0][0];
+  assert.equal(primeiroComp1.step, 0);
+  assert.equal(primeiroComp1.dur, 2);
+  assert.equal(primeiroComp1.ties[0], "stop");
+});
+
+test("decomporDuracaoNota quebra durações compostas preservando os ticks", async () => {
+  const { decomporDuracaoNota, TICKS_POR_TEMPO } = await import("./scoreViewConversion.js");
+
+  const partes = decomporDuracaoNota(5, 4); // 5 passos = semínima (4) + semicolcheia (1)
+  assert.equal(partes.length, 2);
+  assert.equal(partes[0].duration, "q");
+  assert.equal(partes[1].duration, "16");
+  const soma = partes.reduce((acc, p) => acc + p.ticks, 0);
+  assert.equal(soma, Math.round((5 * TICKS_POR_TEMPO) / 4));
+});

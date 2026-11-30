@@ -21,7 +21,7 @@
  */
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, Keyboard, Minus, Pause, Play, Plus, Square } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, FileText, Keyboard, Maximize2, Minimize2, Minus, Pause, Play, Plus, Square } from "lucide-react";
 
 import { MAX_BPM, MIN_BPM, clampBpm } from "../lib/metronome.js";
 import { connectMidi, supportsWebMidi } from "../lib/midiInput.js";
@@ -43,6 +43,7 @@ import { FallingNotes } from "../components/FallingNotes.jsx";
 import { PatternGrid } from "../components/PatternGrid.jsx";
 import { PianoKeyboard } from "../components/PianoKeyboard.jsx";
 import { ScoreView } from "../components/ScoreView.jsx";
+import { ScoreViewer } from "../components/ScoreViewer.jsx";
 import { ReferenceVideos } from "../components/ReferenceVideos.jsx";
 import { Badge, Button, Card, PageHeader } from "../components/ui.jsx";
 import { videoRefsForPattern } from "../data/videoRefs.js";
@@ -108,7 +109,8 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   // Vídeos sugeridos para o padrão aberto (F5-04) — só existe quando
   // há uma sugestão curada para ele.
   const videoRefs = useMemo(() => videoRefsForPattern(pattern.id), [pattern.id]);
-  const [tab, setTab] = useState("caindo"); // "pentagrama" | "caindo" | "grade"
+  const [tab, setTab] = useState("pentagrama"); // "pentagrama" | "completa" | "caindo" | "grade"
+  const [fullScoreOpen, setFullScoreOpen] = useState(false);
   const [mode, setMode] = useState("wait"); // "play" | "wait"
   const [bpm, setBpm] = useState(() => clampBpm(bpmDoPattern));
 
@@ -651,12 +653,19 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
         action={<Badge tone="amber">{LEVEL_LABELS[level] ?? level}</Badge>}
       />
 
-      <div className="flex gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1">
+      <div className="flex flex-wrap gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1">
         <Button
           variant={tab === "pentagrama" ? "primary" : "ghost"}
           onClick={() => setTab("pentagrama")}
         >
           Pentagrama
+        </Button>
+        <Button
+          variant={tab === "completa" ? "primary" : "ghost"}
+          onClick={() => setTab("completa")}
+        >
+          <FileText className="h-4 w-4 shrink-0 mr-1.5" />
+          Partitura completa
         </Button>
         <Button
           variant={tab === "caindo" ? "primary" : "ghost"}
@@ -866,7 +875,42 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
             highlight={pending}
             highlightStep={pendingStep}
             progress={progressoPentagrama}
+            currentStep={passoAtual}
           />
+        )}
+        {tab === "completa" && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-xs font-semibold text-slate-400">
+                Partitura completa para leitura
+              </p>
+              <button
+                type="button"
+                onClick={() => setFullScoreOpen(true)}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20"
+              >
+                <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Tela cheia
+              </button>
+            </div>
+            {(pattern?.pdfUrl || pattern?.attachments?.length > 0) && (
+              <ScoreViewer
+                pdfUrl={pattern.pdfUrl ?? null}
+                attachments={pattern.attachments ?? []}
+                title={title}
+                heightClassName="h-[52vh]"
+              />
+            )}
+            <div className="max-h-[55vh] overflow-y-auto rounded-lg">
+              <ScoreView
+                layout="page"
+                pattern={patternEfetivo}
+                staff={staff}
+                highlight={pending}
+                highlightStep={pendingStep}
+              />
+            </div>
+          </div>
         )}
         {tab === "caindo" && (
           <FallingNotes
@@ -942,6 +986,41 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
       </Card>
 
       {videoRefs.length > 0 && <ReferenceVideos videos={videoRefs} />}
+
+      {fullScoreOpen && (
+        <div
+          className="fixed inset-0 z-[70] flex flex-col bg-slate-950"
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Partitura completa: ${title}`}
+        >
+          <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-800 px-4 py-2.5">
+            <p className="min-w-0 flex-1 truncate text-sm font-semibold text-slate-100">
+              {title} — Partitura completa
+            </p>
+            <button
+              type="button"
+              onClick={() => setFullScoreOpen(false)}
+              autoFocus
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-3 text-sm font-semibold text-slate-100 transition hover:bg-slate-700"
+            >
+              <Minimize2 className="h-4 w-4" aria-hidden="true" />
+              Fechar
+            </button>
+          </header>
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
+            <div className="mx-auto max-w-5xl">
+              <ScoreView
+                layout="page"
+                pattern={patternEfetivo}
+                staff={staff}
+                highlight={pending}
+                highlightStep={pendingStep}
+              />
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1852,6 +1852,7 @@ export default function App() {
             onNavigate={navigate}
             onOpenSession={openSessionDetail}
             onOpenQuiz={openQuizGame}
+            onOpenPiece={openPiece}
           />
         );
 
@@ -2118,6 +2119,7 @@ export default function App() {
             onNavigate={navigate}
             onOpenSession={openSessionDetail}
             onOpenQuiz={openQuizGame}
+            onOpenPiece={openPiece}
           />
         );
       }
@@ -2203,7 +2205,7 @@ function Sidebar({ activeTab, onNavigate, userName, notificationCount = 0 }) {
       <div className="mt-auto">
         <button
           type="button"
-          onClick={() => onNavigate("mais")}
+          onClick={() => onNavigate("config")}
           className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-3 text-left transition hover:bg-slate-900"
         >
           <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-amber-500/15 text-sm font-bold text-amber-300">
@@ -2276,8 +2278,8 @@ function MobileHeader({ onSettings, onNavigate, userName }) {
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => onNavigate("mais")}
-            aria-label="Abrir menu do perfil"
+            onClick={() => onNavigate("config")}
+            aria-label="Abrir configurações do perfil"
             className="grid h-11 min-h-11 w-11 place-items-center rounded-xl border border-slate-800 bg-amber-500/15 text-sm font-bold text-amber-300 transition hover:bg-slate-900"
           >
             {initial}

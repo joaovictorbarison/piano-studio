@@ -108,33 +108,49 @@ function AttachmentBlock({ attachment, caption }) {
   const widthRef = useRef(null);
 
   const attachmentId = attachment?.id ?? null;
+  const attachmentUrl = attachment?.url ?? null;
   const isImage = String(attachment?.type ?? "").startsWith("image/");
 
   useEffect(() => {
-    if (!attachmentId) return undefined;
+    if (!attachmentId && !attachmentUrl) return undefined;
 
     cancelledRef.current = false;
     const created = { url: null, task: null };
 
     (async () => {
-      const result = await loadAttachment(attachmentId);
-      if (cancelledRef.current) return;
+      let arrayBuffer = null;
 
-      if (!result.ok) {
-        setError(result.error || "Não consegui abrir o arquivo deste aparelho.");
-        setLoading(false);
-        return;
-      }
+      if (attachmentUrl) {
+        const response = await fetch(attachmentUrl);
+        if (cancelledRef.current) return;
+        if (!response.ok) {
+          setError("Não consegui abrir o PDF da partitura.");
+          setLoading(false);
+          return;
+        }
+        arrayBuffer = await response.arrayBuffer();
+      } else {
+        const result = await loadAttachment(attachmentId);
+        if (cancelledRef.current) return;
 
-      if (isImage) {
-        created.url = URL.createObjectURL(result.blob);
-        setImgUrl(created.url);
-        setLoading(false);
-        return;
+        if (!result.ok) {
+          setError(result.error || "Não consegui abrir o arquivo deste aparelho.");
+          setLoading(false);
+          return;
+        }
+
+        if (isImage) {
+          created.url = URL.createObjectURL(result.blob);
+          setImgUrl(created.url);
+          setLoading(false);
+          return;
+        }
+
+        arrayBuffer = await result.blob.arrayBuffer();
       }
 
       try {
-        const data = await result.blob.arrayBuffer();
+        const data = arrayBuffer;
         const pdfjs = await loadPdfjs();
         // Scans antigos (CCITT/JBig2/JPEG 2000) são decodificados pelos
         // módulos WASM que ficam em public/pdfjs-wasm.
@@ -166,7 +182,7 @@ function AttachmentBlock({ attachment, caption }) {
       if (created.url) URL.revokeObjectURL(created.url);
       if (created.task) created.task.destroy().catch(() => {});
     };
-  }, [attachmentId, isImage]);
+  }, [attachmentId, attachmentUrl, isImage]);
 
   const body = error ? (
     <div className="flex items-center justify-center gap-2 rounded-lg border border-red-500/20 bg-red-500/10 px-4 py-6 text-center">
@@ -215,11 +231,16 @@ function AttachmentBlock({ attachment, caption }) {
  */
 export function ScoreViewer({
   attachments = [],
+  pdfUrl = null,
   title,
   heightClassName = "h-[60vh]",
 }) {
-  const list = (Array.isArray(attachments) ? attachments : [attachments])
+  const fromAttachments = (Array.isArray(attachments) ? attachments : [attachments])
     .filter((attachment) => attachment && !isMidiAttachmentName(attachment.name));
+  const list =
+    pdfUrl
+      ? [{ id: `pdf:${pdfUrl}`, url: pdfUrl, name: title || "Partitura (PDF)" }, ...fromAttachments]
+      : fromAttachments;
 
   const [fullscreen, setFullscreen] = useState(false);
 

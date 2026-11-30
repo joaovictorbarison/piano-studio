@@ -137,14 +137,33 @@ const NOMES_COM_SUSTENIDO = ["c", "c#", "d", "d#", "e", "f", "f#", "g", "g#", "a
 /** Grafia com bemol, usada apenas para letras alteradas pela armadura. */
 const NOMES_COM_BEMOL = ["c", "db", "d", "eb", "e", "f", "gb", "g", "ab", "a", "bb", "b"];
 
-/** Quintas da armadura para as tonalidades usadas pelo catálogo erudito. */
+/** Quintas da armadura para as tonalidades maiores e menores comuns. */
 const FIFTHS_POR_ARMADURA = {
   "C/major": 0,
-  "F/major": -1,
-  "G/minor": -2,
-  "D/major": 2,
   "G/major": 1,
+  "D/major": 2,
+  "A/major": 3,
+  "E/major": 4,
+  "B/major": 5,
+  "F#/major": 6,
+  "F/major": -1,
+  "Bb/major": -2,
+  "Eb/major": -3,
+  "Ab/major": -4,
   "Db/major": -5,
+  "Gb/major": -6,
+  "A/minor": 0,
+  "E/minor": 1,
+  "B/minor": 2,
+  "F#/minor": 3,
+  "C#/minor": 4,
+  "G#/minor": 5,
+  "D/minor": -1,
+  "G/minor": -2,
+  "C/minor": -3,
+  "F/minor": -4,
+  "Bb/minor": -5,
+  "Eb/minor": -6,
 };
 
 /** Ordem em que bemóis e sustenidos entram na armadura. */
@@ -180,4 +199,156 @@ export function midiParaChave(midi, key) {
       : nomeComSustenido;
 
   return `${nome}/${oitava}`;
+}
+
+/**
+ * Quebra uma duração de nota (em passos) em uma ou mais figuras ligadas
+ * quando a duração não corresponde a uma figura simples (ex.: 5 passos =
+ * semínima + semicolcheia). Mantém a soma exata dos ticks.
+ *
+ * @param {number} durPassos
+ * @param {number} stepsPerBeat
+ * @returns {Array<{ duration: string, dots: number, ticks: number, steps: number }>}
+ */
+export function decomporDuracaoNota(durPassos, stepsPerBeat) {
+  const spb = Number(stepsPerBeat) || 4;
+  const total = Math.max(1, Math.round(Number(durPassos) || 1));
+  const alvoTicks = Math.round((total * TICKS_POR_TEMPO) / spb);
+
+  const exata = DURACOES_VEXFLOW.find((e) => e.ticks === alvoTicks);
+  if (exata) {
+    return [{ ...exata, steps: total }];
+  }
+
+  return decomporPassos(total, spb).map((parte) => ({
+    ...parte,
+    steps: Math.max(1, Math.round((parte.ticks * spb) / TICKS_POR_TEMPO)),
+  }));
+}
+
+/**
+ * Segmenta as notas de uma mão por compasso e separa vozes sobrepostas em
+ * trilhas não-sobrepostas (evita colisão horizontal e dessincronia no VexFlow).
+ *
+ * @param {Array<{ step: number, dur: number, midi: number|null, tie?: string|null }>} notes
+ * @param {number} stepsPorCompasso
+ * @param {number} totalCompassos
+ * @returns {Array<{
+ *   compasso: number,
+ *   lanes: Array<Array<{
+ *     step: number,
+ *     globalStep: number,
+ *     dur: number,
+ *     midis: number[],
+ *     ties: Array<string|null>,
+ *   }>>
+ * }>}
+ */
+export function segmentarNotasPorCompasso(notes, stepsPorCompasso, totalCompassos) {
+  const spc = Math.max(1, Math.trunc(Number(stepsPorCompasso) || 16));
+  const total = Math.max(1, Math.trunc(Number(totalCompassos) || 1));
+  const maxStep = total * spc;
+
+  // 1. Quebra notas que atravessam barras de compasso.
+  const segmentosPorCompasso = Array.from({ length: total }, () => []);
+
+  for (const nota of Array.isArray(notes) ? notes : []) {
+    const inicio = Math.max(0, Math.round(Number(nota?.step) || 0));
+    const durTotal = Math.max(1, Math.round(Number(nota?.dur) || 1));
+    if (inicio >= maxStep) continue;
+
+    let cursor = inicio;
+    let restante = Math.min(durTotal, maxStep - inicio);
+    let primeiro = true;
+
+    while (restante > 0 && cursor < maxStep) {
+      const compasso = Math.floor(cursor / spc);
+      const localStep = cursor - compasso * spc;
+      const espacoNoCompasso = spc - localStep;
+      const fatia = Math.min(restante, espacoNoCompasso);
+      const continuaDepois = restante > fatia;
+
+      let tie = nota?.tie ?? null;
+      if (continuaDepois && !tie) tie = "start";
+      else if (!primeiro && !continuaDepois && !tie) tie = "stop";
+
+      segmentosPorCompasso[compasso].push({
+        step: localStep,
+        globalStep: cursor,
+        dur: fatia,
+        midi: nota?.midi ?? null,
+        tie,
+      });
+
+      cursor += fatia;
+      restante -= fatia;
+      primeiro = false;
+    }
+  }
+
+  // 2. Dentro de cada compasso, agrupa acordes (mesmo step+dur) e particiona
+  //    em até 2 trilhas (vozes) sem sobreposição temporal.
+  return segmentosPorCompasso.map((segmentos, compasso) => {
+    const ordenados = [...segmentos].sort(
+      (a, b) => a.step - b.step || b.dur - a.dur || (a.midi ?? 0) - (b.midi ?? 0),
+    );
+
+    const grupos = [];
+    for (const seg of ordenados) {
+      const ultimo = grupos[grupos.length - 1];
+      if (ultimo && ultimo.step === seg.step && ultimo.dur === seg.dur) {
+        if (seg.midi !== null && !ultimo.midis.includes(seg.midi)) {
+          ultimo.midis.push(seg.midi);
+        }
+        ultimo.ties.push(seg.tie);
+        continue;
+      }
+      grupos.push({
+        step: seg.step,
+        globalStep: seg.globalStep,
+        dur: seg.dur,
+        midis: seg.midi === null ? [] : [seg.midi],
+        ties: [seg.tie],
+      });
+    }
+
+    const lanes = [];
+    const laneEnds = [];
+
+    for (const grupo of grupos) {
+      let alvo = laneEnds.findIndex((fim) => fim <= grupo.step);
+
+      if (alvo === -1) {
+        if (lanes.length < 2) {
+          alvo = lanes.length;
+          lanes.push([]);
+          laneEnds.push(0);
+        } else {
+          // Já há 2 vozes ativas: encurta a nota anterior da trilha 2 para não
+          // sobrepor no tempo nem estourar os ticks do compasso.
+          alvo = 1;
+          const trilha = lanes[1];
+          const anterior = trilha[trilha.length - 1];
+          if (anterior) {
+            const novaDur = grupo.step - anterior.step;
+            if (novaDur >= 1) {
+              anterior.dur = novaDur;
+              laneEnds[1] = grupo.step;
+            } else {
+              // Mesmo step com duração diferente: mescla no acorde anterior.
+              for (const m of grupo.midis) {
+                if (!anterior.midis.includes(m)) anterior.midis.push(m);
+              }
+              continue;
+            }
+          }
+        }
+      }
+
+      lanes[alvo].push(grupo);
+      laneEnds[alvo] = grupo.step + grupo.dur;
+    }
+
+    return { compasso, lanes };
+  });
 }

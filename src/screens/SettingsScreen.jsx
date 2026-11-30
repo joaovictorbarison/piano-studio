@@ -429,6 +429,15 @@ export function SettingsScreen({
         <span>Sobre o 12 Notas</span>
         <span className="text-slate-600">›</span>
       </button>
+
+      <button
+        type="button"
+        onClick={() => onNavigate("privacidade")}
+        className="mt-2 flex min-h-11 w-full items-center justify-between rounded-2xl border border-slate-800 bg-slate-900/50 px-4 py-3 text-left text-xs text-slate-400 transition hover:border-slate-700 hover:text-slate-200"
+      >
+        <span>Privacidade e exclusão de dados</span>
+        <span className="text-slate-600">›</span>
+      </button>
     </div>
   );
 }

@@ -19,6 +19,7 @@ import {
   ChevronDown,
   Music,
   Paperclip,
+  Play,
   Plus,
   Search,
   X,
@@ -35,10 +36,13 @@ import {
   PIECE_GENRES,
   normalizePieceSearch,
 } from "../data/pieceCatalog.js";
+import { getEruditeScore } from "../data/eruditeScores.js";
 import { LEVELS, pieceAttachments } from "../domain.js";
 import { attachmentsByCatalogId } from "../lib/repertoire.js";
 import { classNames } from "../lib/classNames.js";
 import { getCatalogPlayback } from "../lib/catalogPlayability.js";
+import { parseSmf } from "../lib/midiFile.js";
+import { midiToPattern } from "../lib/midiToPattern.js";
 
 const LEVEL_LABELS = Object.fromEntries(
   LEVELS.map((level) => [level.id, level.label]),
@@ -59,19 +63,48 @@ export function PieceCatalogScreen({
   onOpenCatalogPiece,
   onBack,
   onOpenPattern,
+  onOpenPatternDraft,
 }) {
   const [query, setQuery] = useState("");
   const [level, setLevel] = useState("");
   const [key, setKey] = useState("");
+  const [selectedGenre, setSelectedGenre] = useState("");
   const [onlyAttached, setOnlyAttached] = useState(false);
   const [attachTarget, setAttachTarget] = useState(null); // item | null
-  // Por padrão os gêneros ficam fechados ("menus que abrem"); com
-  // busca/filtro ativo, as seções abrem sozinhas para mostrar os resultados.
-  const [collapsed, setCollapsed] = useState(() =>
-    Object.fromEntries(GENRE_ORDER.map((genre) => [genre, true])),
-  ); // gênero -> bool
+  const [openingScoreId, setOpeningScoreId] = useState(null);
+  // Gêneros começam abertos para evitar cliques extras antes de ver as peças.
+  const [collapsed, setCollapsed] = useState({}); // gênero -> bool
   const [openCards, setOpenCards] = useState(() => new Set()); // "kind:id"
   const fileInputRef = useRef(null);
+
+  const handlePlayDirect = async (event, item, playback) => {
+    event.stopPropagation();
+    if (!playback) return;
+    if (playback.kind === "pattern") {
+      onOpenPattern?.(playback.patternId);
+      return;
+    }
+    const eruditeScore = getEruditeScore(playback.catalogId);
+    if (!eruditeScore || !onOpenPatternDraft) {
+      onOpenCatalogPiece?.(item);
+      return;
+    }
+    setOpeningScoreId(item.id);
+    try {
+      const response = await fetch(eruditeScore.src);
+      if (!response.ok) throw new Error("Falha ao abrir partitura.");
+      const parsed = parseSmf(new Uint8Array(await response.arrayBuffer()));
+      const pattern = midiToPattern(parsed, {
+        title: item.title,
+        ...eruditeScore,
+      });
+      setOpeningScoreId(null);
+      onOpenPatternDraft(pattern);
+    } catch {
+      setOpeningScoreId(null);
+      onOpenCatalogPiece?.(item);
+    }
+  };
 
   const catalogIds = useMemo(
     () => new Set(pieces.map((piece) => piece.catalogId).filter(Boolean)),
@@ -124,6 +157,7 @@ export function PieceCatalogScreen({
         );
         if (!haystack.includes(q)) return false;
       }
+      if (selectedGenre && item.genre !== selectedGenre) return false;
       if (level && item.level !== level) return false;
       if (key && item.key !== key) return false;
       if (onlyAttached && !hasAttachment(item)) return false;
@@ -136,7 +170,7 @@ export function PieceCatalogScreen({
 
     return base.filter(match);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cards, query, level, key, onlyAttached, attachmentByCatalogId, showOnlyRepertorio]);
+  }, [cards, query, selectedGenre, level, key, onlyAttached, attachmentByCatalogId, showOnlyRepertorio]);
 
   // Agrupa por gênero e mantém a ordem da trilha Brasil de Raiz.
   const sections = useMemo(() => {
@@ -209,7 +243,7 @@ export function PieceCatalogScreen({
         subtitle="As peças do catálogo e as suas, num só lugar — toque no gênero para abrir. O conteúdo protegido aparece como link para uma fonte legal."
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
+      <div className="mb-3 flex flex-wrap items-center gap-2">
         <ListChip
           active={!showOnlyRepertorio}
           onClick={() => setShowOnlyRepertorio(false)}
@@ -220,6 +254,36 @@ export function PieceCatalogScreen({
           onClick={() => setShowOnlyRepertorio(true)}
           label="Meu repertório"
         />
+      </div>
+
+      <div className="mb-4 flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrar por gênero">
+        <button
+          type="button"
+          onClick={() => setSelectedGenre("")}
+          className={classNames(
+            "min-h-9 rounded-full border px-3 text-xs font-semibold transition",
+            !selectedGenre
+              ? "border-amber-500/40 bg-amber-500/15 text-amber-300"
+              : "border-slate-800 bg-slate-900/70 text-slate-400 hover:text-slate-200",
+          )}
+        >
+          Todos os gêneros
+        </button>
+        {GENRE_ORDER.map((genre) => (
+          <button
+            key={genre}
+            type="button"
+            onClick={() => setSelectedGenre((prev) => (prev === genre ? "" : genre))}
+            className={classNames(
+              "min-h-9 rounded-full border px-3 text-xs font-semibold transition",
+              selectedGenre === genre
+                ? "border-amber-500/40 bg-amber-500/15 text-amber-300"
+                : "border-slate-800 bg-slate-900/70 text-slate-400 hover:text-slate-200",
+            )}
+          >
+            {genre}
+          </button>
+        ))}
       </div>
 
       <Card className="mb-4">
@@ -345,38 +409,66 @@ export function PieceCatalogScreen({
                           key={cardKey(item)}
                           className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/60"
                         >
-                          <button
-                            type="button"
-                            onClick={() => toggleCard(item)}
-                            aria-expanded={cardOpen}
-                            className="flex w-full items-center gap-2.5 px-3 py-2 text-left transition hover:bg-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60"
-                          >
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-sm font-semibold text-slate-100">
-                                {item.title}
+                          <div className="flex items-center gap-2 px-3 py-2 transition hover:bg-slate-900">
+                            <button
+                              type="button"
+                              onClick={() => toggleCard(item)}
+                              aria-expanded={cardOpen}
+                              className="flex min-w-0 flex-1 items-center gap-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60"
+                            >
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-sm font-semibold text-slate-100">
+                                  {item.title}
+                                </span>
+                                <span className="mt-0.5 block truncate text-xs text-slate-500">
+                                  {item.composer}
+                                </span>
                               </span>
-                              <span className="mt-0.5 block truncate text-xs text-slate-500">
-                                {item.composer}
-                              </span>
-                            </span>
+                              {attached ? (
+                                <Paperclip
+                                  className="h-4 w-4 shrink-0 text-amber-300"
+                                  aria-label="Partitura anexada"
+                                />
+                              ) : null}
+                            </button>
                             {playback ? (
-                              <Badge tone="green" className="shrink-0">
-                                Partitura tocável
-                              </Badge>
-                            ) : null}
-                            {attached ? (
-                              <Paperclip
-                                className="h-4 w-4 shrink-0 text-amber-300"
-                                aria-label="Partitura anexada"
+                              <Button
+                                variant="primary"
+                                className="min-h-9 shrink-0 px-3 text-xs"
+                                disabled={openingScoreId === item.id}
+                                onClick={(event) => handlePlayDirect(event, item, playback)}
+                              >
+                                <Play className="h-3.5 w-3.5" />
+                                {openingScoreId === item.id ? "Abrindo…" : "Tocar"}
+                              </Button>
+                            ) : (
+                              <Button
+                                variant="secondary"
+                                className="min-h-9 shrink-0 px-3 text-xs"
+                                onClick={() =>
+                                  item.kind === "own"
+                                    ? onOpenPiece?.(item.piece)
+                                    : onOpenCatalogPiece?.(item)
+                                }
+                              >
+                                Abrir
+                              </Button>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => toggleCard(item)}
+                              aria-expanded={cardOpen}
+                              aria-label={`Detalhes de ${item.title}`}
+                              className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-800 hover:text-slate-200"
+                            >
+                              <ChevronDown
+                                className={`h-4 w-4 transition-transform ${
+                                  cardOpen ? "rotate-180" : ""
+                                }`}
+                                aria-hidden="true"
                               />
-                            ) : null}
-                            <ChevronDown
-                              className={`h-4 w-4 shrink-0 text-slate-500 transition-transform ${
-                                cardOpen ? "rotate-180" : ""
-                              }`}
-                              aria-hidden="true"
-                            />
-                          </button>
+                            </button>
+                          </div>
 
                           {cardOpen ? (
                             <div className="border-t border-slate-800 px-3 py-2.5">

@@ -1074,3 +1074,88 @@ CREATE POLICY "professor remove arquivo da curadoria"
     bucket_id = 'curadoria'
     AND (storage.foldername(name))[1] = auth.uid()::text
   );
+
+-- ── Faixas de backing track compartilhadas pelo professor ─────────────────
+CREATE TABLE IF NOT EXISTS backing_tracks (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  professor_id UUID NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  original_bpm INTEGER NOT NULL,
+  time_signature TEXT NOT NULL DEFAULT '4/4',
+  mode TEXT NOT NULL DEFAULT 'original',
+  duration_sec INTEGER NOT NULL DEFAULT 0,
+  size BIGINT NOT NULL DEFAULT 0,
+  type TEXT NOT NULL DEFAULT '',
+  path TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (professor_id, id)
+);
+
+ALTER TABLE backing_tracks ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "professor lê próprias faixas" ON backing_tracks;
+CREATE POLICY "professor lê próprias faixas"
+  ON backing_tracks FOR SELECT USING (professor_id = auth.uid());
+
+DROP POLICY IF EXISTS "aluno lê faixas do professor" ON backing_tracks;
+CREATE POLICY "aluno lê faixas do professor"
+  ON backing_tracks FOR SELECT USING (
+    professor_id IN (
+      SELECT professor_id FROM professor_students WHERE student_id = auth.uid()
+    )
+  );
+
+DROP POLICY IF EXISTS "professor cria faixa" ON backing_tracks;
+CREATE POLICY "professor cria faixa"
+  ON backing_tracks FOR INSERT WITH CHECK (professor_id = auth.uid());
+
+DROP POLICY IF EXISTS "professor atualiza faixa" ON backing_tracks;
+CREATE POLICY "professor atualiza faixa"
+  ON backing_tracks FOR UPDATE
+  USING (professor_id = auth.uid())
+  WITH CHECK (professor_id = auth.uid());
+
+DROP POLICY IF EXISTS "professor remove faixa" ON backing_tracks;
+CREATE POLICY "professor remove faixa"
+  ON backing_tracks FOR DELETE USING (professor_id = auth.uid());
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE backing_tracks TO anon;
+
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('faixas', 'faixas', false)
+ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "professor lê arquivos de faixas" ON storage.objects;
+CREATE POLICY "professor lê arquivos de faixas"
+  ON storage.objects FOR SELECT
+  USING (
+    bucket_id = 'faixas'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+DROP POLICY IF EXISTS "aluno lê arquivos de faixas" ON storage.objects;
+CREATE POLICY "aluno lê arquivos de faixas"
+  ON storage.objects FOR SELECT
+  USING (
+    bucket_id = 'faixas'
+    AND (storage.foldername(name))[1] IN (
+      SELECT professor_id::text FROM professor_students WHERE student_id = auth.uid()
+    )
+  );
+
+DROP POLICY IF EXISTS "professor envia arquivo de faixa" ON storage.objects;
+CREATE POLICY "professor envia arquivo de faixa"
+  ON storage.objects FOR INSERT
+  WITH CHECK (
+    bucket_id = 'faixas'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+DROP POLICY IF EXISTS "professor remove arquivo de faixa" ON storage.objects;
+CREATE POLICY "professor remove arquivo de faixa"
+  ON storage.objects FOR DELETE
+  USING (
+    bucket_id = 'faixas'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );

@@ -111,3 +111,37 @@ test("schema.sql: bucket curadoria é privado e tem políticas de Storage", () =
     assert.match(schema, new RegExp(`CREATE POLICY "${nome}"\\s+ON storage\\.objects`));
   }
 });
+
+test("schema.sql: backing_tracks tem tabela e unicidade", () => {
+  assert.match(schema, /CREATE TABLE IF NOT EXISTS backing_tracks/);
+  assert.match(schema, /UNIQUE \(professor_id, id\)/);
+  assert.match(schema, /GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE backing_tracks TO anon/);
+});
+
+test("schema.sql: políticas de backing_tracks são reaplicáveis", () => {
+  const nomes = [
+    "professor lê próprias faixas",
+    "aluno lê faixas do professor",
+    "professor cria faixa",
+    "professor atualiza faixa",
+    "professor remove faixa",
+  ];
+  for (const nome of nomes) {
+    assert.match(schema, new RegExp(`DROP POLICY IF EXISTS "${nome}" ON backing_tracks`));
+    assert.match(schema, new RegExp(`CREATE POLICY "${nome}"\\s+ON backing_tracks`));
+  }
+});
+
+test("schema.sql: bucket faixas é privado e tem políticas de Storage", () => {
+  assert.match(schema, /VALUES \('faixas', 'faixas', false\)/);
+  const nomes = [
+    "professor lê arquivos de faixas",
+    "aluno lê arquivos de faixas",
+    "professor envia arquivo de faixa",
+    "professor remove arquivo de faixa",
+  ];
+  for (const nome of nomes) {
+    assert.match(schema, new RegExp(`DROP POLICY IF EXISTS "${nome}" ON storage\\.objects`));
+    assert.match(schema, new RegExp(`CREATE POLICY "${nome}"\\s+ON storage\\.objects`));
+  }
+});

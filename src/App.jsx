@@ -280,6 +280,18 @@ export default function App() {
     carregarCuradorias();
   }, [carregarCuradorias]);
 
+  // Quando o app volta ao foco (ex.: aluno trocou de app ou o professor
+  // acabou de reverter uma curadoria), re-puxa em segundo plano sem bloquear.
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") {
+        carregarCuradorias();
+      }
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => document.removeEventListener("visibilitychange", handleVisibility);
+  }, [carregarCuradorias]);
+
   /**
    * Nome da turma exibido na aba Escola.
    *
@@ -763,6 +775,10 @@ export default function App() {
   const openPiece = (piece) => {
     setViewingPiece(piece);
     pushTo("peca");
+    // Re-puxa as curadorias em segundo plano: o detalhe lê o cache de forma
+    // síncrona e só re-renderiza quando a sincronização terminar. Assim o
+    // aluno vê a curadoria (ou a sua remoção) sem bloquear a abertura.
+    carregarCuradorias();
   };
 
   const closePiece = () => {

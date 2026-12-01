@@ -405,17 +405,6 @@ export function PieceDetailScreen({
         </Button>
       ) : null}
 
-      {piece.notation ? (
-        <Card className="mb-4">
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
-            Notação em texto
-          </p>
-          <pre className="mt-2 whitespace-pre-wrap font-mono text-sm leading-relaxed text-slate-200">
-            {piece.notation}
-          </pre>
-        </Card>
-      ) : null}
-
       {piece.externalUrl ? (
         <Card className="mb-4">
           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">

@@ -126,11 +126,36 @@ CREATE TABLE IF NOT EXISTS classroom_members (
 
 ALTER TABLE classroom_members ENABLE ROW LEVEL SECURITY;
 
+-- Funções SECURITY DEFINER que quebram a recursão entre as políticas de
+-- `classrooms` e `classroom_members`: sem elas, a política de uma tabela
+-- consulta a outra, que consulta a primeira, e o Postgres acusa
+-- "infinite recursion detected in policy for relation classroom_members".
+CREATE OR REPLACE FUNCTION public.classrooms_owned_by_user(p_user_id uuid)
+RETURNS SETOF uuid
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT id FROM classrooms WHERE owner_id = p_user_id;
+$$;
+
+CREATE OR REPLACE FUNCTION public.classrooms_of_member(p_user_id uuid)
+RETURNS SETOF uuid
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT classroom_id FROM classroom_members WHERE user_id = p_user_id;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.classrooms_owned_by_user(uuid) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.classrooms_of_member(uuid) TO anon, authenticated;
+
 -- Professor vê membros da própria turma.
 DROP POLICY IF EXISTS "professor vê membros da turma" ON classroom_members;
 CREATE POLICY "professor vê membros da turma"
   ON classroom_members FOR SELECT
-  USING (classroom_id IN (SELECT id FROM classrooms WHERE owner_id = auth.uid()));
+  USING (classroom_id IN (SELECT public.classrooms_owned_by_user(auth.uid())));
 
 -- Aluno vê própria membresia.
 DROP POLICY IF EXISTS "aluno vê própria membresia" ON classroom_members;
@@ -154,7 +179,7 @@ CREATE POLICY "remover membro da turma"
 DROP POLICY IF EXISTS "aluno vê turmas em que está" ON classrooms;
 CREATE POLICY "aluno vê turmas em que está"
   ON classrooms FOR SELECT
-  USING (id IN (SELECT classroom_id FROM classroom_members WHERE user_id = auth.uid()));
+  USING (id IN (SELECT public.classrooms_of_member(auth.uid())));
 
 -- Convites (código de entrada na turma).
 CREATE TABLE IF NOT EXISTS invites (

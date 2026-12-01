@@ -7,6 +7,7 @@ import {
   clearCurationCache,
   curationForPiece,
   curationIsEmpty,
+  loadCurationFile,
   normalizeCurationRow,
   orderVideosWithMain,
   readCurationCache,
@@ -137,4 +138,10 @@ test("cache inválido ou corrompido é descartado", () => {
   assert.equal(readCurationCache(storage), null);
   clearCurationCache(storage);
   assert.equal(storage.getItem(CURATION_CACHE_KEY), null);
+});
+
+test("loadCurationFile recusa anexo sem caminho antes de tocar na rede", async () => {
+  const result = await loadCurationFile({ id: "att_1", name: "x.pdf" });
+  assert.equal(result.ok, false);
+  assert.match(result.error, /partitura/i);
 });

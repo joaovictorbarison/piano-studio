@@ -52,6 +52,13 @@ import {
   deleteAttachment,
   saveAttachment,
 } from "./lib/attachments.js";
+import {
+  cacheForStudent,
+  clearCurationCache,
+  listarCuradoriasDoAluno,
+  readCurationCache,
+  writeCurationCache,
+} from "./lib/curation.js";
 import { parseSmf } from "./lib/midiFile.js";
 import { midiToPattern } from "./lib/midiToPattern.js";
 import {
@@ -191,6 +198,7 @@ const CATALOG_PIECE_PATTERN_IDS = new Set(
 
 export default function App() {
   const [state, setState] = useState(() => loadState());
+  const [curadorias, setCuradorias] = useState(null);
 
   /**
    * Nome local mais recente, inclusive dentro de promessas iniciadas antes
@@ -239,6 +247,37 @@ export default function App() {
       ativo = false;
     };
   }, []);
+
+  /**
+   * Carrega as curadorias do professor do aluno e guarda no cache local.
+   *
+   * Só vale para aluno conectado; professor e sem sessão limpam o cache.
+   */
+  const carregarCuradorias = useCallback(async () => {
+    const userId = await cloudUserId();
+    if (!userId) {
+      clearCurationCache();
+      setCuradorias(null);
+      return;
+    }
+    const cached = cacheForStudent(readCurationCache(), userId);
+    if (cached) setCuradorias(cached);
+    if (cloud.status !== "conectado" || cloud.type === "professor") return;
+    const result = await listarCuradoriasDoAluno();
+    if (!result.ok) return;
+    const entry = {
+      studentId: userId,
+      professorId: result.professorId,
+      updatedAt: new Date().toISOString(),
+      byCatalogId: result.byCatalogId,
+    };
+    writeCurationCache(entry);
+    setCuradorias(entry);
+  }, [cloud.status, cloud.type]);
+
+  useEffect(() => {
+    carregarCuradorias();
+  }, [carregarCuradorias]);
 
   /**
    * Nome da turma exibido na aba Escola.
@@ -1341,6 +1380,8 @@ export default function App() {
     // substituído. O backup não carrega os arquivos, então limpamos o cofre
     // local antes de trocar.
     await clearAttachments();
+    clearCurationCache();
+    setCuradorias(null);
     await clearAudioTracks();
 
     setState(result.state);
@@ -1356,6 +1397,7 @@ export default function App() {
     });
     window.scrollTo(0, 0);
 
+    await carregarCuradorias();
     return result;
   };
 
@@ -1364,6 +1406,8 @@ export default function App() {
    * (mais novo ganha por entidade). O resultado mergeado se torna o estado.
    */
   const nuvemEntrar = useCallback(async (email, password) => {
+    clearCurationCache();
+    setCuradorias(null);
     setCloud((prev) => ({ ...prev, busy: true, error: "" }));
 
     const login = await cloudLogin(email, password);
@@ -1475,6 +1519,8 @@ export default function App() {
   /** F7A — Sair da nuvem: os dados locais continuam no aparelho. */
   const nuvemSair = useCallback(async () => {
     await cloudLogout();
+    clearCurationCache();
+    setCuradorias(null);
     setCloud({ status: "sem_conta", email: "", type: null, busy: false, error: "" });
     return { ok: true };
   }, []);
@@ -1502,6 +1548,8 @@ export default function App() {
     if (!resultado.ok) return resultado;
 
     await clearAttachments();
+    clearCurationCache();
+    setCuradorias(null);
     await clearAudioTracks();
     clearState();
     setState(createEmptyState());
@@ -1773,6 +1821,8 @@ export default function App() {
     // inteiro para que "Apagar tudo" não deixe arquivos do usuário no aparelho,
     // inclusive blobs órfãos de trocas ou importações anteriores.
     await clearAttachments();
+    clearCurationCache();
+    setCuradorias(null);
     await clearAudioTracks();
 
     clearState();
@@ -1993,6 +2043,11 @@ export default function App() {
             onDelete={deletePiece}
             onOpenPattern={openPattern}
             onOpenPatternDraft={openPatternDraft}
+            curation={
+              viewingPiece?.catalogId
+                ? curadorias?.byCatalogId?.[viewingPiece.catalogId] ?? null
+                : null
+            }
           />
         ) : null;
 

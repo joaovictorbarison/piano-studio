@@ -307,19 +307,23 @@ export function BackingTracksScreen({
                     <Button
                       variant="secondary"
                       onClick={async () => {
-                        if (track.origin === "professor") {
-                          const result = await baixarFaixaDoProfessor(track);
-                          if (!result.ok) {
-                            window.alert(result.error);
-                            return;
+                        try {
+                          if (track.origin === "professor") {
+                            const result = await baixarFaixaDoProfessor(track);
+                            if (!result.ok) {
+                              window.alert(result.error);
+                              return;
+                            }
+                            setMissingIds((prev) => {
+                              const next = new Set(prev);
+                              next.delete(track.id);
+                              return next;
+                            });
                           }
-                          setMissingIds((prev) => {
-                            const next = new Set(prev);
-                            next.delete(track.id);
-                            return next;
-                          });
+                          remountTransport(initialForTrack(track));
+                        } catch (err) {
+                          window.alert(err instanceof Error ? err.message : String(err));
                         }
-                        remountTransport(initialForTrack(track));
                       }}
                     >
                       <Disc3 className="h-4 w-4" />

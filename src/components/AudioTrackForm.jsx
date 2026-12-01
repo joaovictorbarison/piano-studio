@@ -24,7 +24,7 @@ function formatSize(bytes) {
   return `${(value / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export function AudioTrackForm({ onSubmit, onCancel }) {
+export function AudioTrackForm({ onSubmit, onCancel, shareEnabled = false, defaultShare = false }) {
   const fieldId = useId();
   const audioRef = useRef(null);
   const urlRef = useRef("");
@@ -34,6 +34,7 @@ export function AudioTrackForm({ onSubmit, onCancel }) {
   const [originalBpm, setOriginalBpm] = useState("100");
   const [timeSignature, setTimeSignature] = useState("4/4");
   const [mode, setMode] = useState("original");
+  const [share, setShare] = useState(defaultShare);
   const [durationSec, setDurationSec] = useState(0);
   const [fileError, setFileError] = useState("");
   const [nameError, setNameError] = useState("");
@@ -134,6 +135,7 @@ export function AudioTrackForm({ onSubmit, onCancel }) {
         timeSignature,
         mode,
         durationSec,
+        share: shareEnabled ? share : false,
       });
 
       if (result && result.ok === false) {
@@ -306,6 +308,17 @@ export function AudioTrackForm({ onSubmit, onCancel }) {
             ))}
           </div>
         </fieldset>
+
+        {shareEnabled && (
+          <label className="mt-3 flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2 text-[11px] text-slate-300">
+            <input
+              type="checkbox"
+              checked={share}
+              onChange={(e) => setShare(e.target.checked)}
+            />
+            Compartilhar com a escola
+          </label>
+        )}
 
         <p className="mt-3 rounded-lg border border-slate-800 bg-slate-950/50 px-3 py-2 text-[11px] leading-relaxed text-slate-500">
           O áudio fica neste aparelho e não entra no backup.

@@ -59,6 +59,15 @@ import {
   readCurationCache,
   writeCurationCache,
 } from "./lib/curation.js";
+import {
+  cacheForStudent as cacheFaixasForStudent,
+  clearBackingTracksCache,
+  enviarFaixaCompartilhada,
+  listarFaixasDoProfessor,
+  removerFaixaCompartilhada,
+  readBackingTracksCache,
+  writeBackingTracksCache,
+} from "./lib/backingTracksCloud.js";
 import { parseSmf } from "./lib/midiFile.js";
 import { midiToPattern } from "./lib/midiToPattern.js";
 import {
@@ -200,6 +209,7 @@ const CATALOG_PIECE_PATTERN_IDS = new Set(
 export default function App() {
   const [state, setState] = useState(() => loadState());
   const [curadorias, setCuradorias] = useState(null);
+  const [professorAudioTracks, setProfessorAudioTracks] = useState([]);
 
   /**
    * Nome local mais recente, inclusive dentro de promessas iniciadas antes
@@ -276,9 +286,32 @@ export default function App() {
     setCuradorias(entry);
   }, [cloud.status, cloud.type]);
 
+  const carregarFaixasProfessor = useCallback(async () => {
+    const userId = await cloudUserId();
+    if (!userId) {
+      clearBackingTracksCache();
+      setProfessorAudioTracks([]);
+      return;
+    }
+    const cached = cacheFaixasForStudent(readBackingTracksCache(), userId);
+    if (cached) setProfessorAudioTracks(cached.tracks ?? []);
+    if (cloud.status !== "conectado" || cloud.type === "professor") return;
+    const result = await listarFaixasDoProfessor();
+    if (!result.ok) return;
+    const entry = {
+      studentId: userId,
+      professorId: result.professorId,
+      updatedAt: new Date().toISOString(),
+      tracks: result.tracks,
+    };
+    writeBackingTracksCache(entry);
+    setProfessorAudioTracks(result.tracks);
+  }, [cloud.status, cloud.type]);
+
   useEffect(() => {
     carregarCuradorias();
-  }, [carregarCuradorias]);
+    carregarFaixasProfessor();
+  }, [carregarCuradorias, carregarFaixasProfessor]);
 
   // Quando o app volta ao foco (ex.: aluno trocou de app ou o professor
   // acabou de reverter uma curadoria), re-puxa em segundo plano sem bloquear.
@@ -286,6 +319,7 @@ export default function App() {
     const handleVisibility = () => {
       if (document.visibilityState === "visible") {
         carregarCuradorias();
+        carregarFaixasProfessor();
       }
     };
     document.addEventListener("visibilitychange", handleVisibility);
@@ -779,6 +813,7 @@ export default function App() {
     // síncrona e só re-renderiza quando a sincronização terminar. Assim o
     // aluno vê a curadoria (ou a sua remoção) sem bloquear a abertura.
     carregarCuradorias();
+    carregarFaixasProfessor();
   };
 
   const closePiece = () => {
@@ -1130,6 +1165,7 @@ export default function App() {
     timeSignature,
     mode,
     durationSec,
+    share = false,
   }) => {
     const metadata = validateAudioMetadata({ name, originalBpm });
     if (!metadata.ok) return metadata;
@@ -1160,6 +1196,31 @@ export default function App() {
     }
 
     setState(nextState);
+
+    if (share) {
+      const cloudResult = await enviarFaixaCompartilhada(file, {
+        name,
+        originalBpm,
+        timeSignature,
+        mode,
+        durationSec,
+      });
+      if (!cloudResult.ok) {
+        setToast({
+          type: "error",
+          title: "Faixa salva localmente",
+          message: `Não foi possível compartilhar: ${cloudResult.error}`,
+        });
+        return { ok: true, track };
+      }
+      setState((previous) => ({
+        ...previous,
+        audioTracks: previous.audioTracks.map((item) =>
+          item.id === track.id ? { ...item, shared: true } : item,
+        ),
+      }));
+    }
+
     setToast({
       type: "success",
       title: "Faixa salva",
@@ -1167,6 +1228,26 @@ export default function App() {
     });
 
     return { ok: true, track };
+  };
+
+  const addSharedAudioTrack = async (payload) => {
+    return addAudioTrack({ ...payload, share: true });
+  };
+
+  const removeSharedAudioTrack = async (id) => {
+    const result = await removerFaixaCompartilhada(id);
+    if (!result.ok) {
+      setToast({ type: "error", title: "Erro", message: result.error });
+      return result;
+    }
+    // Remove localmente também (mesmo id).
+    setState((previous) => ({
+      ...previous,
+      audioTracks: previous.audioTracks.filter((item) => item.id !== id),
+    }));
+    await deleteAudioTrack(id);
+    setToast({ type: "success", title: "Faixa removida", message: "O compartilhamento foi desfeito." });
+    return { ok: true };
   };
 
   const removeAudioTrack = async (track) => {
@@ -1410,6 +1491,8 @@ export default function App() {
     await clearAttachments();
     clearCurationCache();
     setCuradorias(null);
+    clearBackingTracksCache();
+    setProfessorAudioTracks([]);
     await clearAudioTracks();
 
     setState(result.state);
@@ -1426,6 +1509,7 @@ export default function App() {
     window.scrollTo(0, 0);
 
     await carregarCuradorias();
+    await carregarFaixasProfessor();
     return result;
   };
 
@@ -1436,6 +1520,8 @@ export default function App() {
   const nuvemEntrar = useCallback(async (email, password) => {
     clearCurationCache();
     setCuradorias(null);
+    clearBackingTracksCache();
+    setProfessorAudioTracks([]);
     setCloud((prev) => ({ ...prev, busy: true, error: "" }));
 
     const login = await cloudLogin(email, password);
@@ -1549,6 +1635,8 @@ export default function App() {
     await cloudLogout();
     clearCurationCache();
     setCuradorias(null);
+    clearBackingTracksCache();
+    setProfessorAudioTracks([]);
     setCloud({ status: "sem_conta", email: "", type: null, busy: false, error: "" });
     return { ok: true };
   }, []);
@@ -1578,6 +1666,8 @@ export default function App() {
     await clearAttachments();
     clearCurationCache();
     setCuradorias(null);
+    clearBackingTracksCache();
+    setProfessorAudioTracks([]);
     await clearAudioTracks();
     clearState();
     setState(createEmptyState());
@@ -1851,6 +1941,8 @@ export default function App() {
     await clearAttachments();
     clearCurationCache();
     setCuradorias(null);
+    clearBackingTracksCache();
+    setProfessorAudioTracks([]);
     await clearAudioTracks();
 
     clearState();
@@ -2022,6 +2114,8 @@ export default function App() {
         return (
           <BackingTracksScreen
             audioTracks={state.audioTracks}
+            professorTracks={professorAudioTracks}
+            isProfessor={cloud.type === "professor"}
             onAddTrack={addAudioTrack}
             onRemoveTrack={removeAudioTrack}
             onResendTrack={resendAudioTrack}
@@ -2171,6 +2265,7 @@ export default function App() {
             state={state}
             onBack={back}
             onOpenCuration={openCuration}
+            onAddSharedTrack={addSharedAudioTrack}
           />
         );
 

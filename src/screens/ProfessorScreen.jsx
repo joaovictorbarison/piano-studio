@@ -18,9 +18,11 @@ import {
   Music,
 } from "lucide-react";
 
+import { AudioTrackForm } from "../components/AudioTrackForm.jsx";
 import { Badge, Button, Card, PageHeader } from "../components/ui.jsx";
 import { PIECE_CATALOG, normalizePieceSearch } from "../data/pieceCatalog.js";
 import { listarMinhasCuradorias } from "../lib/curation.js";
+import { listarMinhasFaixas, removerFaixaCompartilhada } from "../lib/backingTracksCloud.js";
 import {
   atribuirRotinaDireto,
   buscarProgressoAluno,
@@ -37,7 +39,15 @@ import {
   removerMaterial,
 } from "../lib/cloudSync.js";
 
-export function ProfessorScreen({ cloud, state, onBack, onOpenCuration }) {
+export function ProfessorScreen({
+  cloud,
+  state,
+  onBack,
+  onOpenCuration,
+  sharedTracks = [],
+  onAddSharedTrack,
+  onRemoveSharedTrack,
+}) {
   const [alunos, setAlunos] = useState([]);
   const [convites, setConvites] = useState([]);
   const [atribuicoes, setAtribuicoes] = useState([]);
@@ -45,6 +55,8 @@ export function ProfessorScreen({ cloud, state, onBack, onOpenCuration }) {
   const [materiais, setMateriais] = useState([]);
   const [curadorias, setCuradorias] = useState([]);
   const [buscaCuradoria, setBuscaCuradoria] = useState("");
+  const [showFaixaForm, setShowFaixaForm] = useState(false);
+  const [sharedFaixas, setSharedFaixas] = useState([]);
   const [progressoPorAluno, setProgressoPorAluno] = useState({});
 
   const [carregando, setCarregando] = useState(true);
@@ -75,13 +87,14 @@ export function ProfessorScreen({ cloud, state, onBack, onOpenCuration }) {
   const carregar = useCallback(async () => {
     setCarregando(true);
     setErro("");
-    const [ra, rc, rattr, rfb, rmat, rcur] = await Promise.all([
+    const [ra, rc, rattr, rfb, rmat, rcur, rfx] = await Promise.all([
       listarAlunosDoProfessor(),
       listarConvitesProfessor(),
       listarAtribuicoesProfessorDireto(),
       listarFeedbacksProfessorDireto(),
       listarMateriaisProfessorDireto(),
       listarMinhasCuradorias(),
+      listarMinhasFaixas(),
     ]);
     if (ra.ok) setAlunos(ra.members ?? []);
     if (rc.ok) setConvites(rc.invites ?? []);
@@ -89,6 +102,7 @@ export function ProfessorScreen({ cloud, state, onBack, onOpenCuration }) {
     if (rfb.ok) setFeedbacks(rfb.feedbacks ?? []);
     if (rmat.ok) setMateriais(rmat.materials ?? []);
     if (rcur.ok) setCuradorias(rcur.curations ?? []);
+    if (rfx.ok) setSharedFaixas(rfx.tracks ?? []);
     setCarregando(false);
   }, []);
 
@@ -241,6 +255,7 @@ export function ProfessorScreen({ cloud, state, onBack, onOpenCuration }) {
           { id: "feedback", label: "Feedback", icon: MessageSquare },
           { id: "materiais", label: "Materiais", icon: FileText },
           { id: "curadoria", label: "Curadoria", icon: Music },
+          { id: "faixas", label: "Faixas", icon: Music },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -598,6 +613,75 @@ export function ProfessorScreen({ cloud, state, onBack, onOpenCuration }) {
                         </li>
                       );
                     })}
+                  </ul>
+                )}
+              </Card>
+            </div>
+          )}
+
+          {aba === "faixas" && (
+            <div className="space-y-3">
+              <Card>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-bold text-slate-100">
+                    Faixas compartilhadas ({sharedFaixas.length})
+                  </h2>
+                  <Button onClick={() => setShowFaixaForm((v) => !v)}>
+                    <Plus className="h-4 w-4" />
+                    Faixa
+                  </Button>
+                </div>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Faixas de áudio enviadas para a escola. Os alunos as veem em
+                  "Minhas faixas".
+                </p>
+              </Card>
+
+              {showFaixaForm && (
+                <AudioTrackForm
+                  onSubmit={async (payload) => {
+                    const result = await onAddSharedTrack?.(payload);
+                    if (result?.ok) setShowFaixaForm(false);
+                    return result;
+                  }}
+                  onCancel={() => setShowFaixaForm(false)}
+                  shareEnabled={true}
+                  defaultShare={true}
+                />
+              )}
+
+              <Card>
+                {sharedFaixas.length === 0 ? (
+                  <p className="text-xs text-slate-500">Nenhuma faixa compartilhada ainda.</p>
+                ) : (
+                  <ul className="space-y-2">
+                    {sharedFaixas.map((track) => (
+                      <li
+                        key={track.id}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/40 px-3 py-2"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium text-slate-200">{track.name}</p>
+                          <p className="text-[11px] text-slate-500">
+                            {track.originalBpm} BPM · {track.timeSignature}
+                          </p>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          onClick={async () => {
+                            const result = await removerFaixaCompartilhada(track.id);
+                            if (result.ok) {
+                              setSharedFaixas((prev) => prev.filter((t) => t.id !== track.id));
+                            } else {
+                              setErro(result.error);
+                            }
+                          }}
+                          className="shrink-0 text-red-300"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </li>
+                    ))}
                   </ul>
                 )}
               </Card>

@@ -22,6 +22,7 @@ import { Metronome } from "../components/Metronome.jsx";
 import { Badge, Button, Card, EmptyState, PageHeader } from "../components/ui.jsx";
 import { GROOVES } from "../data/grooveCatalog.js";
 import { loadAudioTrack } from "../lib/audioTracks.js";
+import { baixarFaixaDoProfessor } from "../lib/backingTracksCloud.js";
 import { formatSeconds } from "../lib/stats.js";
 
 const KIT_LABELS = {
@@ -59,6 +60,8 @@ function initialForTrack(track) {
 
 export function BackingTracksScreen({
   audioTracks = [],
+  professorTracks = [],
+  isProfessor = false,
   onAddTrack,
   onRemoveTrack,
   onResendTrack,
@@ -80,12 +83,18 @@ export function BackingTracksScreen({
    * O metadado pode ter vindo de um backup importado: o nome fica no JSON,
    * mas o áudio não viaja com ele. A tela mostra "Enviar novamente".
    */
+  const mergedTracks = [
+    ...audioTracks.map((track) => ({ ...track, origin: "aluno" })),
+    ...professorTracks.map((track) => ({ ...track, origin: "professor" })),
+  ];
+
   useEffect(() => {
     let cancelled = false;
 
     async function checkTracks() {
+      const studentTracks = mergedTracks.filter((track) => track.origin !== "professor");
       const results = await Promise.all(
-        audioTracks.map(async (track) => ({
+        studentTracks.map(async (track) => ({
           id: track.id,
           ok: (await loadAudioTrack(track.id)).ok,
         })),
@@ -103,7 +112,7 @@ export function BackingTracksScreen({
     return () => {
       cancelled = true;
     };
-  }, [audioTracks]);
+  }, [mergedTracks]);
 
   const remountTransport = (initial) => {
     setTransportInitial(initial);
@@ -180,7 +189,7 @@ export function BackingTracksScreen({
       />
 
       {showForm && (
-        <AudioTrackForm onSubmit={handleAdd} onCancel={() => setShowForm(false)} />
+        <AudioTrackForm onSubmit={handleAdd} onCancel={() => setShowForm(false)} shareEnabled={isProfessor} />
       )}
 
       {resendError && (
@@ -240,7 +249,7 @@ export function BackingTracksScreen({
           </h2>
         </div>
 
-        {audioTracks.length === 0 ? (
+        {mergedTracks.length === 0 ? (
           <div className="mt-3">
             <EmptyState
               icon={Disc3}
@@ -256,7 +265,7 @@ export function BackingTracksScreen({
           </div>
         ) : (
           <div className="mt-3 space-y-2.5">
-            {audioTracks.map((track) => {
+            {mergedTracks.map((track) => {
               const missing = missingIds.has(track.id);
 
               return (
@@ -265,6 +274,9 @@ export function BackingTracksScreen({
                     <h3 className="min-w-0 flex-1 truncate text-sm font-bold text-slate-100">
                       {track.name}
                     </h3>
+                    {track.origin === "professor" ? (
+                      <Badge tone="blue">Do professor</Badge>
+                    ) : null}
                     <Badge tone="slate">{track.originalBpm} BPM original</Badge>
                     <Badge tone="blue">{track.timeSignature}</Badge>
                   </div>
@@ -276,7 +288,7 @@ export function BackingTracksScreen({
                       : "tempo original"}
                   </p>
 
-                  {missing && (
+                  {missing && track.origin !== "professor" && (
                     <p
                       role="status"
                       className="mt-2 flex items-start gap-2 rounded-lg border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200"
@@ -290,13 +302,43 @@ export function BackingTracksScreen({
                   <div className="mt-3 flex flex-wrap gap-2">
                     <Button
                       variant="secondary"
-                      onClick={() => remountTransport(initialForTrack(track))}
+                      onClick={async () => {
+                        if (track.origin === "professor" && missingIds.has(track.id)) {
+                          const result = await baixarFaixaDoProfessor(track);
+                          if (!result.ok) return;
+                          setMissingIds((prev) => {
+                            const next = new Set(prev);
+                            next.delete(track.id);
+                            return next;
+                          });
+                        }
+                        remountTransport(initialForTrack(track));
+                      }}
                     >
                       <Disc3 className="h-4 w-4" />
                       Usar esta faixa
                     </Button>
 
-                    {missing && (
+                    {track.origin === "professor" && missing && (
+                      <Button
+                        variant="secondary"
+                        onClick={async () => {
+                          const result = await baixarFaixaDoProfessor(track);
+                          if (result.ok) {
+                            setMissingIds((prev) => {
+                              const next = new Set(prev);
+                              next.delete(track.id);
+                              return next;
+                            });
+                          }
+                        }}
+                      >
+                        <Upload className="h-4 w-4" />
+                        Baixar
+                      </Button>
+                    )}
+
+                    {track.origin !== "professor" && missing && (
                       <Button
                         variant="secondary"
                         onClick={() => handleResendClick(track.id)}
@@ -306,14 +348,16 @@ export function BackingTracksScreen({
                       </Button>
                     )}
 
-                    <Button
-                      variant="ghost"
-                      onClick={() => onRemoveTrack(track)}
-                      className="text-red-300 hover:bg-red-500/10"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      Remover
-                    </Button>
+                    {track.origin !== "professor" && (
+                      <Button
+                        variant="ghost"
+                        onClick={() => onRemoveTrack(track)}
+                        className="text-red-300 hover:bg-red-500/10"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        Remover
+                      </Button>
+                    )}
                   </div>
                 </Card>
               );

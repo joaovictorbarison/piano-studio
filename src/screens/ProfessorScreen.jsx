@@ -15,9 +15,14 @@ import {
   Trash2,
   Send,
   LogOut,
+  Music,
 } from "lucide-react";
 
 import { Badge, Button, Card, PageHeader } from "../components/ui.jsx";
+import { PIECE_CATALOG, normalizePieceSearch } from "../data/pieceCatalog.js";
+import { getCatalogPiece } from "../data/pieceCatalog.js";
+import { videoRefsForPiece } from "../data/videoRefs.js";
+import { listarMinhasCuradorias } from "../lib/curation.js";
 import {
   atribuirRotinaDireto,
   buscarProgressoAluno,
@@ -34,12 +39,14 @@ import {
   removerMaterial,
 } from "../lib/cloudSync.js";
 
-export function ProfessorScreen({ cloud, state, onBack }) {
+export function ProfessorScreen({ cloud, state, onBack, onOpenCuration }) {
   const [alunos, setAlunos] = useState([]);
   const [convites, setConvites] = useState([]);
   const [atribuicoes, setAtribuicoes] = useState([]);
   const [feedbacks, setFeedbacks] = useState([]);
   const [materiais, setMateriais] = useState([]);
+  const [curadorias, setCuradorias] = useState([]);
+  const [buscaCuradoria, setBuscaCuradoria] = useState("");
   const [progressoPorAluno, setProgressoPorAluno] = useState({});
 
   const [carregando, setCarregando] = useState(true);
@@ -70,18 +77,20 @@ export function ProfessorScreen({ cloud, state, onBack }) {
   const carregar = useCallback(async () => {
     setCarregando(true);
     setErro("");
-    const [ra, rc, rattr, rfb, rmat] = await Promise.all([
+    const [ra, rc, rattr, rfb, rmat, rcur] = await Promise.all([
       listarAlunosDoProfessor(),
       listarConvitesProfessor(),
       listarAtribuicoesProfessorDireto(),
       listarFeedbacksProfessorDireto(),
       listarMateriaisProfessorDireto(),
+      listarMinhasCuradorias(),
     ]);
     if (ra.ok) setAlunos(ra.members ?? []);
     if (rc.ok) setConvites(rc.invites ?? []);
     if (rattr.ok) setAtribuicoes(rattr.assignments ?? []);
     if (rfb.ok) setFeedbacks(rfb.feedbacks ?? []);
     if (rmat.ok) setMateriais(rmat.materials ?? []);
+    if (rcur.ok) setCuradorias(rcur.curations ?? []);
     setCarregando(false);
   }, []);
 
@@ -233,6 +242,7 @@ export function ProfessorScreen({ cloud, state, onBack }) {
           { id: "atribuicoes", label: "Tarefas", icon: BookOpen },
           { id: "feedback", label: "Feedback", icon: MessageSquare },
           { id: "materiais", label: "Materiais", icon: FileText },
+          { id: "curadoria", label: "Curadoria", icon: Music },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -526,6 +536,76 @@ export function ProfessorScreen({ cloud, state, onBack }) {
               </Card>
             </div>
           )}
+
+          {aba === "curadoria" && (
+            <div className="space-y-3">
+              <Card>
+                <h2 className="text-sm font-bold text-slate-100">
+                  Curadoria das peças ({curadorias.length} com alterações)
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Edite o texto, os vídeos e as partituras que os alunos veem em
+                  cada peça do catálogo.
+                </p>
+                <input
+                  type="search"
+                  value={buscaCuradoria}
+                  onChange={(e) => setBuscaCuradoria(e.target.value)}
+                  placeholder="Buscar peça…"
+                  aria-label="Buscar peça"
+                  className="mt-3 min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none"
+                />
+              </Card>
+
+              <Card>
+                {PIECE_CATALOG.filter((piece) =>
+                  normalizePieceSearch(
+                    `${piece.title ?? ""} ${piece.composer ?? ""}`,
+                  ).includes(normalizePieceSearch(buscaCuradoria)),
+                ).length === 0 ? (
+                  <p className="text-xs text-slate-500">Nenhuma peça encontrada.</p>
+                ) : (
+                  <ul className="space-y-2">
+                    {PIECE_CATALOG.filter((piece) =>
+                      normalizePieceSearch(
+                        `${piece.title ?? ""} ${piece.composer ?? ""}`,
+                      ).includes(normalizePieceSearch(buscaCuradoria)),
+                    ).map((piece) => {
+                      const temCuradoria = curadorias.some(
+                        (c) => c.catalogId === piece.id,
+                      );
+                      return (
+                        <li
+                          key={piece.id}
+                          className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/40 px-3 py-2"
+                        >
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-medium text-slate-200">
+                              {piece.title}
+                            </p>
+                            <p className="text-[11px] text-slate-500">
+                              {piece.composer}
+                            </p>
+                          </div>
+                          {temCuradoria ? (
+                            <Badge tone="blue">Com curadoria</Badge>
+                          ) : null}
+                          <Button
+                            variant="secondary"
+                            onClick={() => onOpenCuration?.(piece)}
+                            className="shrink-0"
+                          >
+                            Editar
+                          </Button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </Card>
+            </div>
+          )}
+
         </>
       )}
     </div>

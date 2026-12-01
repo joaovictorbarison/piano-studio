@@ -107,6 +107,7 @@ import {
 } from "./lib/cloudSync.js";
 import { AboutScreen } from "./screens/AboutScreen.jsx";
 import { AulasScreen } from "./screens/AulasScreen.jsx";
+import { CuradoriaEditorScreen } from "./screens/CuradoriaEditorScreen.jsx";
 import { ComunidadeScreen } from "./screens/ComunidadeScreen.jsx";
 import { BackingTracksScreen } from "./screens/BackingTracksScreen.jsx";
 import { HomeScreen } from "./screens/HomeScreen.jsx";
@@ -372,6 +373,7 @@ export default function App() {
   const [viewingSession, setViewingSession] = useState(null);
   const [viewingLevada, setViewingLevada] = useState(null);
   const [viewingPiece, setViewingPiece] = useState(null);
+  const [viewingCurationId, setViewingCurationId] = useState(null);
   const [viewingPattern, setViewingPattern] = useState(null);
   const [toast, setToast] = useState(null);
   const [saveError, setSaveError] = useState("");
@@ -765,6 +767,16 @@ export default function App() {
 
   const closePiece = () => {
     setViewingPiece(null);
+    back();
+  };
+
+  const openCuration = (piece) => {
+    setViewingCurationId(piece.id);
+    pushTo("curadoria-peca");
+  };
+
+  const closeCuration = () => {
+    setViewingCurationId(null);
     back();
   };
 
@@ -2051,6 +2063,15 @@ export default function App() {
           />
         ) : null;
 
+      case "curadoria-peca":
+        return viewingCurationId ? (
+          <CuradoriaEditorScreen
+            catalogId={viewingCurationId}
+            requestConfirm={requestConfirm}
+            onBack={closeCuration}
+          />
+        ) : null;
+
       case "partitura":
         return viewingPattern ? (
           <PartituraScreen
@@ -2133,6 +2154,7 @@ export default function App() {
             cloud={cloud}
             state={state}
             onBack={back}
+            onOpenCuration={openCuration}
           />
         );
 

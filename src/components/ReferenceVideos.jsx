@@ -14,10 +14,10 @@
 
 import { ExternalLink, Video } from "lucide-react";
 
-import { Card } from "../components/ui.jsx";
+import { Badge, Card } from "../components/ui.jsx";
 import { YouTubePlayer } from "../components/YouTubePlayer.jsx";
 
-export function ReferenceVideos({ videos }) {
+export function ReferenceVideos({ videos, origin = null }) {
   if (!videos || videos.length === 0) return null;
 
   return (
@@ -27,6 +27,7 @@ export function ReferenceVideos({ videos }) {
         <p className="text-sm font-semibold text-slate-300">
           Vídeos de referência
         </p>
+        {origin ? <Badge tone="blue">{origin}</Badge> : null}
       </div>
 
       <p className="mt-1 text-xs leading-relaxed text-slate-500">

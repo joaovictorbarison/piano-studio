@@ -98,7 +98,7 @@ function PdfPage({ doc, pageNumber, widthRef }) {
 }
 
 /** Um arquivo anexado: carrega e renderiza (imagem direta, PDF por páginas). */
-function AttachmentBlock({ attachment, caption }) {
+function AttachmentBlock({ attachment, caption, load = loadAttachment }) {
   const [imgUrl, setImgUrl] = useState(null);
   const [pdfDoc, setPdfDoc] = useState(null);
   const [numPages, setNumPages] = useState(0);
@@ -130,7 +130,7 @@ function AttachmentBlock({ attachment, caption }) {
         }
         arrayBuffer = await response.arrayBuffer();
       } else {
-        const result = await loadAttachment(attachmentId);
+        const result = await load(attachmentId);
         if (cancelledRef.current) return;
 
         if (!result.ok) {
@@ -234,6 +234,7 @@ export function ScoreViewer({
   pdfUrl = null,
   title,
   heightClassName = "h-[60vh]",
+  load = loadAttachment,
 }) {
   const fromAttachments = (Array.isArray(attachments) ? attachments : [attachments])
     .filter((attachment) => attachment && !isMidiAttachmentName(attachment.name));
@@ -274,6 +275,7 @@ export function ScoreViewer({
             key={attachment.id}
             attachment={attachment}
             caption={multi ? attachment.name : ""}
+            load={load}
           />
         ))}
       </div>

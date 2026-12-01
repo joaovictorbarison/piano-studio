@@ -9,7 +9,7 @@
  * o conteúdo do anexo.
  */
 
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import {
   ArrowLeft,
   Download,
@@ -41,7 +41,7 @@ import {
 } from "../lib/attachments.js";
 import { ScoreViewer } from "../components/ScoreViewer.jsx";
 import { ReferenceVideos } from "../components/ReferenceVideos.jsx";
-import { videoRefsForPiece } from "../data/videoRefs.js";
+import { curationForPiece, loadCurationFile } from "../lib/curation.js";
 import { getEruditeScore } from "../data/eruditeScores.js";
 import { parseSmf } from "../lib/midiFile.js";
 import { midiToPattern } from "../lib/midiToPattern.js";
@@ -74,12 +74,14 @@ export function PieceDetailScreen({
   onDelete,
   onOpenPattern,
   onOpenPatternDraft,
+  curation = null,
 }) {
   const [stage, setStage] = useState(piece.stage);
   const [notes, setNotes] = useState(piece.notes);
 
   const practiceSeconds = getPieceSeconds(sessions, piece.id);
-  const videoRefs = videoRefsForPiece(piece);
+  const merged = curationForPiece(piece, curation);
+  const videoRefs = merged.videos;
   const eruditeScore = getEruditeScore(piece.catalogId);
 
   const fileInputRef = useRef(null);
@@ -90,6 +92,14 @@ export function PieceDetailScreen({
   const storageAvailable = isAttachmentStorageAvailable();
   const attachments = pieceAttachments(piece);
   const hasAttachments = attachments.length > 0;
+
+  const loadTeacherFile = useCallback(
+    (id) => loadCurationFile(merged.attachments.find((a) => a.id === id)),
+    [merged.attachments],
+  );
+
+  const loadPieceFile = (attachment) =>
+    attachment?.path ? loadCurationFile(attachment) : loadAttachment(attachment.id);
   const readableAttachments = attachments.filter(isReadableAttachment);
   const midiAttachment = attachments.find((attachment) =>
     isMidiAttachmentName(attachment.name),
@@ -154,7 +164,7 @@ export function PieceDetailScreen({
     setAttachmentError("");
     setOpeningAttachment(true);
 
-    const result = await loadAttachment(attachment.id);
+    const result = await loadPieceFile(attachment);
 
     setOpeningAttachment(false);
 
@@ -178,13 +188,13 @@ export function PieceDetailScreen({
    * a tela de partitura. Erros são mostrados no cartão do anexo — nunca
    * manda para uma tela quebrada.
    */
-  const handlePlayMidi = async () => {
-    if (!midiAttachment || !onOpenPatternDraft) return;
+  const handlePlayMidi = async (attachment = midiAttachment) => {
+    if (!attachment || !onOpenPatternDraft) return;
 
     setAttachmentError("");
     setOpeningAttachment(true);
 
-    const result = await loadAttachment(midiAttachment.id);
+    const result = await loadPieceFile(attachment);
 
     if (!result.ok) {
       setOpeningAttachment(false);
@@ -350,15 +360,25 @@ export function PieceDetailScreen({
         </p>
       ) : null}
 
-      {piece.description ? (
+      {merged.description ? (
         <Card className="mb-4">
+          <div className="mb-2 flex items-center gap-2">
+            {merged.descriptionFromTeacher ? (
+              <Badge tone="blue">Do seu professor</Badge>
+            ) : null}
+          </div>
           <p className="text-sm leading-relaxed text-slate-300">
-            {piece.description}
+            {merged.description}
           </p>
         </Card>
       ) : null}
 
-      {videoRefs.length > 0 ? <ReferenceVideos videos={videoRefs} /> : null}
+      {videoRefs.length > 0 ? (
+        <ReferenceVideos
+          videos={videoRefs}
+          origin={merged.videosFromTeacher ? "Do seu professor" : null}
+        />
+      ) : null}
 
       {/* A partitura embutida da peça tem prioridade: baixa o MIDI do app e
           abre a tela de estudo. Sem ela, cai no botão antigo de `patternId`
@@ -463,6 +483,74 @@ export function PieceDetailScreen({
           Salvar alterações
         </Button>
       </Card>
+
+      {merged.attachments.length > 0 ? (
+        <Card className="mt-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 text-sm font-semibold text-slate-300">
+                <FileText className="h-4 w-4 shrink-0 text-slate-500" />
+                Partituras do professor
+              </p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                Arquivos enviados pelo seu professor.
+              </p>
+            </div>
+            <Badge tone="blue">Do seu professor</Badge>
+          </div>
+
+          <ul className="mt-3 space-y-2">
+            {merged.attachments.map((attachment) => (
+              <li
+                key={attachment.id}
+                className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2"
+              >
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-slate-200">
+                    {attachment.name}
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    {attachmentTypeLabel(attachment)}
+                    {formatAttachmentSize(attachment.size)
+                      ? ` · ${formatAttachmentSize(attachment.size)}`
+                      : ""}
+                  </p>
+                </div>
+                <Button
+                  variant="subtle"
+                  className="min-h-9 px-2"
+                  onClick={() => handleDownloadAttachment(attachment)}
+                  disabled={openingAttachment}
+                  aria-label={`Baixar ${attachment.name}`}
+                >
+                  <Download className="h-4 w-4" />
+                </Button>
+                {isMidiAttachmentName(attachment.name) ? (
+                  <Button
+                    variant="secondary"
+                    className="min-h-9 px-2"
+                    onClick={() => handlePlayMidi(attachment)}
+                    disabled={openingAttachment}
+                    aria-label={`Tocar ${attachment.name}`}
+                  >
+                    <Play className="h-4 w-4" />
+                  </Button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+
+          {merged.attachments.filter(isReadableAttachment).length > 0 ? (
+            <div className="mt-3">
+              <ScoreViewer
+                attachments={merged.attachments.filter(isReadableAttachment)}
+                title={piece.title}
+                load={loadTeacherFile}
+              />
+            </div>
+          ) : null}
+        </Card>
+      ) : null}
 
       <Card className="mt-4">
         <div className="flex items-start justify-between gap-3">

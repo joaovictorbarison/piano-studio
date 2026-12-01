@@ -276,6 +276,8 @@ export function BackingTracksScreen({
                     </h3>
                     {track.origin === "professor" ? (
                       <Badge tone="blue">Do professor</Badge>
+                    ) : track.shared ? (
+                      <Badge tone="green">Compartilhada</Badge>
                     ) : null}
                     <Badge tone="slate">{track.originalBpm} BPM original</Badge>
                     <Badge tone="blue">{track.timeSignature}</Badge>

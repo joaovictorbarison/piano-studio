@@ -499,7 +499,8 @@ export async function salvarCuradoria(catalogId, { description = "", videos = nu
     };
 
     if (curationIsEmpty(payload)) {
-      return removerCuradoria(catalogId, normalizedAttachments);
+      const removed = await removerCuradoria(catalogId, normalizedAttachments);
+      return removed.ok ? { ok: true, curation: null } : removed;
     }
 
     const { data, error } = await supabaseClient()

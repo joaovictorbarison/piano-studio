@@ -20,8 +20,6 @@ import {
 
 import { Badge, Button, Card, PageHeader } from "../components/ui.jsx";
 import { PIECE_CATALOG, normalizePieceSearch } from "../data/pieceCatalog.js";
-import { getCatalogPiece } from "../data/pieceCatalog.js";
-import { videoRefsForPiece } from "../data/videoRefs.js";
 import { listarMinhasCuradorias } from "../lib/curation.js";
 import {
   atribuirRotinaDireto,

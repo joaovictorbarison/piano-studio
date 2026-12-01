@@ -1,7 +1,18 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { curationForPiece, curationIsEmpty, normalizeCurationRow } from "./curation.js";
+import {
+  CURATION_CACHE_KEY,
+  cacheForStudent,
+  clearCurationCache,
+  curationForPiece,
+  curationIsEmpty,
+  normalizeCurationRow,
+  orderVideosWithMain,
+  readCurationCache,
+  videoFromUrl,
+  writeCurationCache,
+} from "./curation.js";
 
 const piece = {
   id: "pec_1",
@@ -75,4 +86,55 @@ test("curationIsEmpty distingue vazio de videos zerados", () => {
   assert.equal(curationIsEmpty({ description: " ", videos: null, attachments: [] }), true);
   assert.equal(curationIsEmpty({ description: "", videos: [], attachments: [] }), false);
   assert.equal(curationIsEmpty({ description: "", videos: null, attachments: [{ id: "a", path: "p" }] }), false);
+});
+
+function memoria() {
+  const dados = new Map();
+  return {
+    getItem: (chave) => (dados.has(chave) ? dados.get(chave) : null),
+    setItem: (chave, valor) => dados.set(chave, String(valor)),
+    removeItem: (chave) => dados.delete(chave),
+  };
+}
+
+test("videoFromUrl aceita YouTube e devolve formato do catálogo", () => {
+  const result = videoFromUrl("https://youtu.be/abc12345678", { title: "Aula", credit: "Canal" });
+  assert.equal(result.ok, true);
+  assert.equal(result.video.url, "https://www.youtube.com/watch?v=abc12345678");
+  assert.equal(result.video.source, "YouTube");
+  assert.equal(result.video.title, "Aula");
+});
+
+test("videoFromUrl recusa Instagram, link inválido e título vazio", () => {
+  assert.equal(videoFromUrl("https://www.instagram.com/reel/abc12345678/", { title: "X" }).ok, false);
+  assert.equal(videoFromUrl("nada", { title: "X" }).ok, false);
+  assert.equal(videoFromUrl("https://youtu.be/abc12345678", { title: "  " }).ok, false);
+});
+
+test("orderVideosWithMain põe o principal em primeiro sem mutar a lista", () => {
+  const videos = [{ id: "a" }, { id: "b" }, { id: "c" }];
+  const ordered = orderVideosWithMain(videos, "c");
+  assert.deepEqual(ordered.map((v) => v.id), ["c", "a", "b"]);
+  assert.deepEqual(videos.map((v) => v.id), ["a", "b", "c"]);
+  assert.deepEqual(orderVideosWithMain(videos, "nao-existe").map((v) => v.id), ["a", "b", "c"]);
+});
+
+test("cache de curadoria faz round-trip e ignora outro aluno", () => {
+  const storage = memoria();
+  const entry = { studentId: "aluno-1", professorId: "prof-1", updatedAt: "2026-11-30T10:00:00Z", byCatalogId: { x: { catalogId: "x" } } };
+  assert.equal(writeCurationCache(entry, storage), true);
+  assert.ok(storage.getItem(CURATION_CACHE_KEY));
+  assert.deepEqual(readCurationCache(storage), entry);
+  assert.deepEqual(cacheForStudent(readCurationCache(storage), "aluno-1"), entry);
+  assert.equal(cacheForStudent(readCurationCache(storage), "aluno-2"), null);
+});
+
+test("cache inválido ou corrompido é descartado", () => {
+  const storage = memoria();
+  storage.setItem(CURATION_CACHE_KEY, "{nao-e-json");
+  assert.equal(readCurationCache(storage), null);
+  writeCurationCache({ studentId: "a" }, storage);
+  assert.equal(readCurationCache(storage), null);
+  clearCurationCache(storage);
+  assert.equal(storage.getItem(CURATION_CACHE_KEY), null);
 });

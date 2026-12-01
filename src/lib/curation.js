@@ -3,11 +3,14 @@
  *
  * A escola pode sobrescrever o texto e os vídeos que vêm do catálogo e
  * anexar materiais próprios à peça. Este módulo concentra a regra pura de
- * mesclagem: nada aqui fala com banco, nuvem, cache ou arquivos — só decide
- * de onde vem cada campo e de quem é a autoria.
+ * mesclagem e o cache local: nada aqui fala com banco, nuvem ou arquivos —
+ * só decide de onde vem cada campo, de quem é a autoria e o que fica
+ * guardado no navegador.
  */
 
 import { videoRefsForPiece } from "../data/videoRefs.js";
+import { createId } from "../domain.js";
+import { normalizarLinkVideo } from "./videoLinks.js";
 
 /**
  * Mescla a curadoria do professor com o que o catálogo já oferece.
@@ -106,4 +109,169 @@ export function curationIsEmpty({ description = "", videos = null, attachments =
   const hasAttachments = Array.isArray(attachments) && attachments.length > 0;
 
   return !hasDescription && !hasVideos && !hasAttachments;
+}
+
+/**
+ * Converte um link colado pelo professor em um vídeo da curadoria.
+ *
+ * A curadoria só aceita YouTube: o player embutido do detalhe da peça é o do
+ * YouTube, então Instagram (aceito no repertório da comunidade) fica de fora.
+ * O vídeo nasce no mesmo formato dos vídeos do catálogo, trocando apenas a
+ * origem pela curadoria.
+ *
+ * @param {string} url
+ * @param {{ title?: string, credit?: string }} [options]
+ * @returns {{
+ *   ok: true,
+ *   video: { id: string, title: string, url: string, credit: string, source: "YouTube" }
+ * } | { ok: false, error: string }}
+ */
+export function videoFromUrl(url, { title, credit } = {}) {
+  const link = normalizarLinkVideo(url);
+
+  if (!link.ok || link.provider !== "youtube") {
+    return { ok: false, error: "Use um link do YouTube." };
+  }
+
+  const titulo = String(title ?? "").trim();
+
+  if (!titulo) {
+    return { ok: false, error: "Informe o título do vídeo." };
+  }
+
+  return {
+    ok: true,
+    video: {
+      id: createId("vid"),
+      title: titulo,
+      url: link.url,
+      credit: String(credit ?? "").trim(),
+      source: "YouTube",
+    },
+  };
+}
+
+/**
+ * Lista de vídeos com o principal na frente.
+ *
+ * Devolve sempre uma cópia: a lista original pode vir do estado do React e
+ * não deve ser reordenada no lugar. `mainId` desconhecido mantém a ordem.
+ *
+ * @param {Array<{ id?: string }>} videos
+ * @param {string|null|undefined} mainId
+ * @returns {Array}
+ */
+export function orderVideosWithMain(videos, mainId) {
+  const lista = Array.isArray(videos) ? [...videos] : [];
+  const indice = lista.findIndex((video) => video?.id === mainId);
+
+  if (indice <= 0) return lista;
+
+  const [principal] = lista.splice(indice, 1);
+  lista.unshift(principal);
+
+  return lista;
+}
+
+/** Chave do cache local da curadoria no `localStorage`. */
+export const CURATION_CACHE_KEY = "12notas:curadoria:v1";
+
+/**
+ * O cache tem o mínimo para ser confiável?
+ *
+ * Precisa saber de qual aluno é (para não mostrar a curadoria de outro) e
+ * ter o mapa por `catalogId`. Qualquer outra coisa é cache velho ou
+ * corrompido e é descartado.
+ *
+ * @param {unknown} entry
+ * @returns {boolean}
+ */
+function cacheEntryIsValid(entry) {
+  return Boolean(
+    entry &&
+      typeof entry.studentId === "string" &&
+      entry.studentId.length > 0 &&
+      entry.byCatalogId &&
+      typeof entry.byCatalogId === "object" &&
+      !Array.isArray(entry.byCatalogId),
+  );
+}
+
+/**
+ * Lê o cache local da curadoria.
+ *
+ * Sem `storage`, sem chave, JSON inválido ou entrada incompleta devolve
+ * `null`: o app segue como se nunca tivesse aberto offline.
+ *
+ * @param {Storage|undefined|null} [storage]
+ * @returns {Object|null}
+ */
+export function readCurationCache(storage = globalThis.localStorage) {
+  if (!storage) return null;
+
+  try {
+    const bruto = storage.getItem(CURATION_CACHE_KEY);
+
+    if (!bruto) return null;
+
+    const entrada = JSON.parse(bruto);
+
+    return cacheEntryIsValid(entrada) ? entrada : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Grava o cache local da curadoria.
+ *
+ * Entrada inválida ou `storage` indisponível devolve `false` sem lançar —
+ * cache é otimização, nunca motivo para quebrar a tela.
+ *
+ * @param {Object} entry
+ * @param {Storage|undefined|null} [storage]
+ * @returns {boolean}
+ */
+export function writeCurationCache(entry, storage = globalThis.localStorage) {
+  if (!storage || !cacheEntryIsValid(entry)) return false;
+
+  try {
+    storage.setItem(CURATION_CACHE_KEY, JSON.stringify(entry));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Apaga o cache local da curadoria, se houver.
+ *
+ * @param {Storage|undefined|null} [storage]
+ * @returns {void}
+ */
+export function clearCurationCache(storage = globalThis.localStorage) {
+  if (!storage) return;
+
+  try {
+    storage.removeItem(CURATION_CACHE_KEY);
+  } catch {
+    // Sem cache gravável não há nada a limpar.
+  }
+}
+
+/**
+ * O cache pertence ao aluno informado?
+ *
+ * Só devolve o cache quando os dois ids são strings não vazias e iguais;
+ * caso contrário, `null` — evita reaproveitar a curadoria de outra pessoa.
+ *
+ * @param {Object|null|undefined} cache
+ * @param {string|null|undefined} studentId
+ * @returns {Object|null}
+ */
+export function cacheForStudent(cache, studentId) {
+  const alvo = typeof studentId === "string" ? studentId.trim() : "";
+  const dono = typeof cache?.studentId === "string" ? cache.studentId.trim() : "";
+
+  return alvo && dono && alvo === dono ? cache : null;
 }

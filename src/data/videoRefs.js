@@ -435,6 +435,127 @@ export const VIDEO_REFERENCES_BY_PIECE = {
   "hino-nacional": HINO_VIDEOS,
   "lua-branca": LUA_VIDEOS,
   "o-abre-alas": ABREALAS_VIDEOS,
+  "preludio-em-do-bwv-846": [
+    {
+      id: "vprel1",
+      title: "The Well-Tempered Clavier, BWV 846: Prelude in C Major",
+      url: "https://www.youtube.com/watch?v=AbIq5S9NCL8",
+      credit: "Glenn Gould - Topic",
+      source: "YouTube",
+    },
+    {
+      id: "vprel2",
+      title:
+        "J. S. Bach: Prelude C Major, WTC 1, BWV 846 | Slow Piano Tutorial | Late Beginner",
+      url: "https://www.youtube.com/watch?v=4Xt3DSjdFxs",
+      credit: "Classical Piano Made Playable",
+      source: "YouTube",
+    },
+  ],
+  "traumerei": [
+    {
+      id: "vtraum1",
+      title:
+        'Schumann - Träumerei, "Kinderszenen" No. 7, Scenes from Childhood | Vladimir Horowitz',
+      url: "https://www.youtube.com/watch?v=6z82w0l6kwE",
+      credit: "Adagietto",
+      source: "YouTube",
+    },
+    {
+      id: "vtraum2",
+      title: "Schumann - Träumerei, Op. 15, No. 7 - Piano Tutorial with Sheet Music",
+      url: "https://www.youtube.com/watch?v=TRZ3pC_2Wx0",
+      credit: "TutorialsByHugo",
+      source: "YouTube",
+    },
+  ],
+  "gymnopedie-no-1": [
+    {
+      id: "vgym1",
+      title: "Satie - Gymnopédie No. 1 (Marnie Laird, Piano)",
+      url: "https://www.youtube.com/watch?v=_8GWv6mx1XM",
+      credit: "Brooklyn Duo",
+      source: "YouTube",
+    },
+    {
+      id: "vgym2",
+      title:
+        "How to Play Gymnopédie No. 1 by Erik Satie | Piano Tutorial + Sheet Music",
+      url: "https://www.youtube.com/watch?v=tKAio0_-vzg",
+      credit: "Hoffman Academy",
+      source: "YouTube",
+    },
+  ],
+  "cotovia-as-estacoes": [
+    {
+      id: "vcot1",
+      title:
+        '"March - Song of the Lark" from Tchaikovsky\'s "The Seasons" (Olga Scheps live)',
+      url: "https://www.youtube.com/watch?v=-IR9RobQqRU",
+      credit: "Olga Scheps",
+      source: "YouTube",
+    },
+    {
+      id: "vcot2",
+      title: "Quiet Hope - Tchaikovsky March Song of the Lark(with Sheet Music)",
+      url: "https://www.youtube.com/watch?v=hMXpoJmnmws",
+      credit: "Sonoro Piano",
+      source: "YouTube",
+    },
+  ],
+  "cancao-francesa-antiga": [
+    {
+      id: "vcfran1",
+      title: "Old French Song by Tchaikovsky, Op. 39 No. 16",
+      url: "https://www.youtube.com/watch?v=-E0vWaQ_ayc",
+      credit: "Beth Tomlin Piano",
+      source: "YouTube",
+    },
+    {
+      id: "vcfran2",
+      title:
+        "P. I. Tchaikovsky: „Old French Song“, Op. 39 No. 16 | Slow Piano Tutorial | Late Beginner",
+      url: "https://www.youtube.com/watch?v=xNC9Twzplis",
+      credit: "Classical Piano Made Playable",
+      source: "YouTube",
+    },
+  ],
+  "marcha-dos-soldados-op68": [
+    {
+      id: "vmarcha1",
+      title:
+        "Soldier's March, Op. 68, No. 2 (Album for the Young) by Schumann with Tutorial",
+      url: "https://www.youtube.com/watch?v=FGkVdQvugwY",
+      credit: "Tracy Xian",
+      source: "YouTube",
+    },
+    {
+      id: "vmarcha2",
+      title:
+        "Schumann “Soldier’s March” from Album für die Jugend, Op.68, No.2 Tutorial",
+      url: "https://www.youtube.com/watch?v=U4PC2Li1QRc",
+      credit: "Josh Wright",
+      source: "YouTube",
+    },
+  ],
+  "rondo-alla-turca": [
+    {
+      id: "vrondo1",
+      title:
+        'Lang Lang performs "Rondo alla turca" from Mozart\'s Piano Sonata No 11',
+      url: "https://www.youtube.com/watch?v=0HhBr0t4VJ0",
+      credit: "medici.tv",
+      source: "YouTube",
+    },
+    {
+      id: "vrondo2",
+      title:
+        'Mozart - Rondo Alla Turca "Turkish March" (Sonata No.11, 3) [Piano Tutorial]',
+      url: "https://www.youtube.com/watch?v=K8dSKNB8vSo",
+      credit: "Piano Music Bros.",
+      source: "YouTube",
+    },
+  ],
 };
 
 /** Sugestões por padrão do motor de partitura, keyada por `patternId`. */

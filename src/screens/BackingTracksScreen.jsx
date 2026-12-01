@@ -95,9 +95,8 @@ export function BackingTracksScreen({
     let cancelled = false;
 
     async function checkTracks() {
-      const studentTracks = mergedTracks.filter((track) => track.origin !== "professor");
       const results = await Promise.all(
-        studentTracks.map(async (track) => ({
+        mergedTracks.map(async (track) => ({
           id: track.id,
           ok: (await loadAudioTrack(track.id)).ok,
         })),
@@ -308,9 +307,12 @@ export function BackingTracksScreen({
                     <Button
                       variant="secondary"
                       onClick={async () => {
-                        if (track.origin === "professor" && missingIds.has(track.id)) {
+                        if (track.origin === "professor") {
                           const result = await baixarFaixaDoProfessor(track);
-                          if (!result.ok) return;
+                          if (!result.ok) {
+                            window.alert(result.error);
+                            return;
+                          }
                           setMissingIds((prev) => {
                             const next = new Set(prev);
                             next.delete(track.id);

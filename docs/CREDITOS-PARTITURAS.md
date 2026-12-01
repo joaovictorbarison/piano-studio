@@ -1,6 +1,6 @@
 # Créditos das partituras embutidas
 
-As treze partituras eruditas embutidas em `public/scores/` vêm de edições
+As quatorze partituras eruditas embutidas em `public/scores/` vêm de edições
 livres. Cada arquivo mantém o crédito e a licença da fonte original:
 
 | Peça | Arquivo | Crédito | Licença | Licença (URL) | Fonte |
@@ -18,6 +18,7 @@ livres. Cada arquivo mantém o crédito e a licença da fonte original:
 | Clair de Lune, L75 (Debussy) | `clair-de-lune.mid` | Mutopia Project (domínio público) | Domínio público | https://www.mutopiaproject.org/legal.html#publicdomain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=1778 |
 | The Entertainer (Joplin) | `the-entertainer.mid` | Mutopia Project (domínio público) | Domínio público | https://www.mutopiaproject.org/legal.html#publicdomain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=263 |
 | Brilha, Brilha, Estrelinha / Ah Vous Dirai-Je Maman (Mozart) | `brilha-brilha.mid` | Mutopia Project (domínio público) | Domínio público | https://www.mutopiaproject.org/legal.html#publicdomain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2236 |
+| Rondó alla turca, Sonata nº 11 K.331 (Mozart) | `rondo-alla-turca.mid` | Mutopia Project (domínio público) | Domínio público | https://www.mutopiaproject.org/legal.html#publicdomain | https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=108 |
 
 Os `Pattern`s gerados pelo app a partir desses arquivos são adaptações
 dessas edições e são redistribuídos sob a mesma licença da fonte original

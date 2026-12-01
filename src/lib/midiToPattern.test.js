@@ -1,7 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 import { midiToPattern } from "./midiToPattern.js";
+import { parseSmf } from "./midiFile.js";
 import { patternToEvents } from "./patternViews.js";
 import { ERUDITE_SCORES } from "../data/eruditeScores.js";
 
@@ -194,6 +197,28 @@ test("cada handMap das peças deixa as mãos mapeadas com notas", () => {
     if (score.catalogId === "greensleeves") continue;
     assert.ok(pattern.voices.find((v) => v.hand === "left")?.notes.length, score.catalogId);
   }
+});
+
+test("o MIDI real do Rondó alla turca mantém a faixa 1 na mão direita e a 2 na esquerda", () => {
+  const score = ERUDITE_SCORES.find((s) => s.catalogId === "rondo-alla-turca");
+  const bytes = new Uint8Array(
+    readFileSync(fileURLToPath(new URL(`../../public${score.src}`, import.meta.url))),
+  );
+  const parsed = parseSmf(bytes);
+  const notasPorFaixa = { 1: 0, 2: 0 };
+  for (const nota of parsed.notes) {
+    if (nota.track in notasPorFaixa) notasPorFaixa[nota.track] += 1;
+  }
+
+  assert.ok(notasPorFaixa[1] > 0, "faixa 1 sem notas");
+  assert.ok(notasPorFaixa[2] > 0, "faixa 2 sem notas");
+
+  const pattern = midiToPattern(parsed, { handMap: score.handMap });
+  const direita = pattern.voices.find((v) => v.hand === "right");
+  const esquerda = pattern.voices.find((v) => v.hand === "left");
+
+  assert.equal(direita.notes.length, notasPorFaixa[1]);
+  assert.equal(esquerda.notes.length, notasPorFaixa[2]);
 });
 
 test("bars é ceil(totalSteps / stepsPerBar) e respecta 1 compasso mínimo", () => {

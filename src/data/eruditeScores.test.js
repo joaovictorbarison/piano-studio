@@ -23,6 +23,7 @@ const ESPERADO = [
   ["clair-de-lune", "Db", "major", 66, { 1: "right", 2: "left" }],
   ["the-entertainer", "C", "major", 100, { 1: "right", 2: "left" }],
   ["brilha-brilha", "C", "major", 100, { 1: "right", 2: "left", 3: "ignore", 4: "ignore", 5: "ignore", 6: "ignore", 7: "ignore", 8: "ignore", 9: "ignore", 10: "ignore", 11: "ignore", 12: "ignore", 13: "ignore", 14: "ignore", 15: "ignore", 16: "ignore", 17: "ignore", 18: "ignore", 19: "ignore", 20: "ignore", 21: "ignore", 22: "ignore", 23: "ignore", 24: "ignore", 25: "ignore", 26: "ignore" }],
+  ["rondo-alla-turca", "A", "minor", 120, { 1: "right", 2: "left" }],
 ];
 
 const MUTOPIA_SOURCE_IDS = {
@@ -33,10 +34,11 @@ const MUTOPIA_SOURCE_IDS = {
   "clair-de-lune": 1778,
   "the-entertainer": 263,
   "brilha-brilha": 2236,
+  "rondo-alla-turca": 108,
 };
 
-test("treze partituras embutidas, com arquivo presente e metadados do catálogo", () => {
-  assert.equal(ERUDITE_SCORES.length, 13);
+test("quatorze partituras embutidas, com arquivo presente e metadados do catálogo", () => {
+  assert.equal(ERUDITE_SCORES.length, 14);
   for (const [id, tonic, mode, bpm, maos] of ESPERADO) {
     const score = getEruditeScore(id);
     assert.ok(score, id);

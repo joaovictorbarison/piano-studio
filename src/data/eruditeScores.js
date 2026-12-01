@@ -198,6 +198,18 @@ export const ERUDITE_SCORES = [
     licenseUrl: MUTOPIA_LICENSE_URL,
     sourceUrl: "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=2236",
   },
+  {
+    catalogId: "rondo-alla-turca",
+    src: "/scores/rondo-alla-turca.mid",
+    tonic: "A",
+    mode: "minor",
+    bpm: 120,
+    handMap: { 0: "ignore", 1: "right", 2: "left" },
+    credit: "Mutopia Project (domínio público)",
+    license: MUTOPIA_LICENSE,
+    licenseUrl: MUTOPIA_LICENSE_URL,
+    sourceUrl: "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=108",
+  },
 ];
 
 /**

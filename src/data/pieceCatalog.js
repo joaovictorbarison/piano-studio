@@ -492,6 +492,23 @@ export const PIECE_CATALOG = [
     description:
       "Peça curta do Álbum para a Juventude: pulso de marcha em Sol maior, ideal para firmar o compasso em 2/4.",
   },
+  {
+    id: "rondo-alla-turca",
+    title: "Rondó alla turca (Sonata nº 11, K.331)",
+    composer: "Wolfgang Amadeus Mozart",
+    genre: "Clássico",
+    level: "intermediario",
+    key: "Lá menor",
+    bpm: 120,
+    timeSignature: "2/4",
+    source: "public-domain",
+    externalUrl: "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=108",
+    externalLabel: "Mutopia Project — Rondó alla turca, KV 331 (PDF e MIDI)",
+    license: "Domínio público — Mozart (†1791); edição Mutopia/IMSLP em domínio público",
+    notation: "",
+    description:
+      "Terceiro movimento da Sonata nº 11 em Lá maior: marcha turca em Lá menor e 2/4, com passagens rápidas. Estude em trechos curtos e aumente o BPM aos poucos.",
+  },
 ];
 
 /**

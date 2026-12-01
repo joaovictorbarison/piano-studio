@@ -62,9 +62,9 @@ function withTrailFixtures(run) {
   }
 }
 
-test("catálogo tem 24 peças com ids únicos", () => {
-  assert.equal(PIECE_CATALOG.length, 24);
-  assert.equal(new Set(PIECE_CATALOG.map((p) => p.id)).size, 24);
+test("catálogo tem 25 peças com ids únicos", () => {
+  assert.equal(PIECE_CATALOG.length, 25);
+  assert.equal(new Set(PIECE_CATALOG.map((p) => p.id)).size, 25);
 });
 
 const ERUDITAS_ESPERADAS = [
@@ -140,9 +140,21 @@ const ERUDITAS_ESPERADAS = [
     externalLabel: "IMSLP — Álbum para a Juventude, Op.68 (partituras em domínio público)",
     license: "Domínio público — Schumann (†1856); edições antigas em domínio público na IMSLP",
   },
+  {
+    id: "rondo-alla-turca",
+    title: "Rondó alla turca (Sonata nº 11, K.331)",
+    composer: "Wolfgang Amadeus Mozart",
+    level: "intermediario",
+    key: "Lá menor",
+    bpm: 120,
+    timeSignature: "2/4",
+    externalUrl: "https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=108",
+    externalLabel: "Mutopia Project — Rondó alla turca, KV 331 (PDF e MIDI)",
+    license: "Domínio público — Mozart (†1791); edição Mutopia/IMSLP em domínio público",
+  },
 ];
 
-test("seis peças eruditas em domínio público têm fonte, tom e compasso conferidos", () => {
+test("sete peças eruditas em domínio público têm fonte, tom e compasso conferidos", () => {
   for (const esperada of ERUDITAS_ESPERADAS) {
     const piece = getCatalogPiece(esperada.id);
     assert.ok(piece, `peça ausente: ${esperada.id}`);

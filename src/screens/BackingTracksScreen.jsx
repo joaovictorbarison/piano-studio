@@ -6,7 +6,7 @@
  * neste aparelho; a tela avisa quando um arquivo não está mais disponível.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -83,10 +83,13 @@ export function BackingTracksScreen({
    * O metadado pode ter vindo de um backup importado: o nome fica no JSON,
    * mas o áudio não viaja com ele. A tela mostra "Enviar novamente".
    */
-  const mergedTracks = [
-    ...audioTracks.map((track) => ({ ...track, origin: "aluno" })),
-    ...professorTracks.map((track) => ({ ...track, origin: "professor" })),
-  ];
+  const mergedTracks = useMemo(
+    () => [
+      ...audioTracks.map((track) => ({ ...track, origin: "aluno" })),
+      ...professorTracks.map((track) => ({ ...track, origin: "professor" })),
+    ],
+    [audioTracks, professorTracks],
+  );
 
   useEffect(() => {
     let cancelled = false;

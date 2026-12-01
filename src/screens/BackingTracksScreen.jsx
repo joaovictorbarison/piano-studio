@@ -176,7 +176,7 @@ export function BackingTracksScreen({
       <Metronome
         key={transportKey}
         initial={transportInitial}
-        audioTracks={audioTracks}
+        audioTracks={mergedTracks}
         onChange={() => {}}
       />
 

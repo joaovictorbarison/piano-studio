@@ -967,3 +967,85 @@ $$;
 
 GRANT EXECUTE ON FUNCTION public.definir_meu_nome(TEXT) TO anon;
 GRANT EXECUTE ON FUNCTION public.tipo_da_conta(UUID) TO anon;
+
+-- ── Curadoria de peças pelo professor ─────────────────────────────────────
+CREATE TABLE IF NOT EXISTS piece_curations (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  professor_id UUID NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  catalog_id TEXT NOT NULL,
+  description TEXT,
+  videos JSONB,
+  attachments JSONB NOT NULL DEFAULT '[]'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (professor_id, catalog_id)
+);
+
+ALTER TABLE piece_curations ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "professor lê próprias curadorias" ON piece_curations;
+CREATE POLICY "professor lê próprias curadorias"
+  ON piece_curations FOR SELECT USING (professor_id = auth.uid());
+
+DROP POLICY IF EXISTS "aluno lê curadorias do professor" ON piece_curations;
+CREATE POLICY "aluno lê curadorias do professor"
+  ON piece_curations FOR SELECT USING (
+    professor_id IN (
+      SELECT professor_id FROM professor_students WHERE student_id = auth.uid()
+    )
+  );
+
+DROP POLICY IF EXISTS "professor cria curadoria" ON piece_curations;
+CREATE POLICY "professor cria curadoria"
+  ON piece_curations FOR INSERT WITH CHECK (professor_id = auth.uid());
+
+DROP POLICY IF EXISTS "professor atualiza curadoria" ON piece_curations;
+CREATE POLICY "professor atualiza curadoria"
+  ON piece_curations FOR UPDATE
+  USING (professor_id = auth.uid())
+  WITH CHECK (professor_id = auth.uid());
+
+DROP POLICY IF EXISTS "professor remove curadoria" ON piece_curations;
+CREATE POLICY "professor remove curadoria"
+  ON piece_curations FOR DELETE USING (professor_id = auth.uid());
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE piece_curations TO anon;
+
+-- Bucket privado dos arquivos da curadoria.
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('curadoria', 'curadoria', false)
+ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "professor lê arquivos da curadoria" ON storage.objects;
+CREATE POLICY "professor lê arquivos da curadoria"
+  ON storage.objects FOR SELECT
+  USING (
+    bucket_id = 'curadoria'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+DROP POLICY IF EXISTS "aluno lê arquivos da curadoria" ON storage.objects;
+CREATE POLICY "aluno lê arquivos da curadoria"
+  ON storage.objects FOR SELECT
+  USING (
+    bucket_id = 'curadoria'
+    AND (storage.foldername(name))[1] IN (
+      SELECT professor_id::text FROM professor_students WHERE student_id = auth.uid()
+    )
+  );
+
+DROP POLICY IF EXISTS "professor envia arquivo da curadoria" ON storage.objects;
+CREATE POLICY "professor envia arquivo da curadoria"
+  ON storage.objects FOR INSERT
+  WITH CHECK (
+    bucket_id = 'curadoria'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+DROP POLICY IF EXISTS "professor remove arquivo da curadoria" ON storage.objects;
+CREATE POLICY "professor remove arquivo da curadoria"
+  ON storage.objects FOR DELETE
+  USING (
+    bucket_id = 'curadoria'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );

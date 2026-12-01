@@ -75,3 +75,39 @@ test("schema.sql: RPCs de nome e tipo têm DROP prévio e grant", () => {
   assert.match(schema, /GRANT EXECUTE ON FUNCTION public\.tipo_da_conta\(UUID\) TO anon/);
   assert.match(schema, /char_length\(v_nome\) > 60/);
 });
+
+test("schema.sql: curadoria tem tabela, unicidade e coluna de vídeos anulável", () => {
+  assert.match(schema, /CREATE TABLE IF NOT EXISTS piece_curations/);
+  assert.match(schema, /UNIQUE \(professor_id, catalog_id\)/);
+  assert.match(schema, /videos JSONB,/);
+  assert.doesNotMatch(schema, /videos JSONB NOT NULL/);
+  assert.match(schema, /GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE piece_curations TO anon/);
+});
+
+test("schema.sql: políticas de curadoria são reaplicáveis", () => {
+  const nomes = [
+    "professor lê próprias curadorias",
+    "aluno lê curadorias do professor",
+    "professor cria curadoria",
+    "professor atualiza curadoria",
+    "professor remove curadoria",
+  ];
+  for (const nome of nomes) {
+    assert.match(schema, new RegExp(`DROP POLICY IF EXISTS "${nome}" ON piece_curations`));
+    assert.match(schema, new RegExp(`CREATE POLICY "${nome}"\\s+ON piece_curations`));
+  }
+});
+
+test("schema.sql: bucket curadoria é privado e tem políticas de Storage", () => {
+  assert.match(schema, /VALUES \('curadoria', 'curadoria', false\)/);
+  const nomes = [
+    "professor lê arquivos da curadoria",
+    "aluno lê arquivos da curadoria",
+    "professor envia arquivo da curadoria",
+    "professor remove arquivo da curadoria",
+  ];
+  for (const nome of nomes) {
+    assert.match(schema, new RegExp(`DROP POLICY IF EXISTS "${nome}" ON storage\\.objects`));
+    assert.match(schema, new RegExp(`CREATE POLICY "${nome}"\\s+ON storage\\.objects`));
+  }
+});

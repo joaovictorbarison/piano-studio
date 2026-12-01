@@ -1077,7 +1077,7 @@ CREATE POLICY "professor remove arquivo da curadoria"
 
 -- ── Faixas de backing track compartilhadas pelo professor ─────────────────
 CREATE TABLE IF NOT EXISTS backing_tracks (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  id TEXT PRIMARY KEY,
   professor_id UUID NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
   name TEXT NOT NULL,
   original_bpm INTEGER NOT NULL,

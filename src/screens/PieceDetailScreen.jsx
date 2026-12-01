@@ -392,7 +392,7 @@ export function PieceDetailScreen({
           disabled={openingAttachment}
         >
           <Music className="h-4 w-4" />
-          {openingAttachment ? "Abrindo partitura…" : "Ver partitura tocável"}
+          {openingAttachment ? "Abrindo partitura…" : "Tocar"}
         </Button>
       ) : piece.patternId && onOpenPattern ? (
         <Button
@@ -401,7 +401,7 @@ export function PieceDetailScreen({
           onClick={() => onOpenPattern(piece.patternId)}
         >
           <Music className="h-4 w-4" />
-          Ver partitura tocável
+          Tocar
         </Button>
       ) : null}
 

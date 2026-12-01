@@ -81,21 +81,21 @@ process.stdout.write(html);
   }
 }
 
-test("peça erudita mostra botão de partitura tocável e crédito da fonte", { timeout: 60000 }, () => {
+test("peça erudita mostra botão Tocar e crédito da fonte", { timeout: 60000 }, () => {
   const html = renderPiece({ catalogId: "traumerei" });
-  assert.match(html, /Ver partitura tocável/);
+  assert.match(html, /Tocar/);
   assert.match(html, /Partitura:/);
   assert.match(html, /Domínio público/);
 });
 
 test("peça com partitura embutida recém-adicionada mostra o botão e o crédito", { timeout: 60000 }, () => {
   const html = renderPiece({ catalogId: "minueto-em-sol" });
-  assert.match(html, /Ver partitura tocável/);
+  assert.match(html, /Tocar/);
   assert.match(html, /Partitura:/);
 });
 
 test("peça sem partitura embutida não mostra o botão nem o crédito", { timeout: 60000 }, () => {
   const html = renderPiece({ catalogId: "yesterday" });
-  assert.doesNotMatch(html, /Ver partitura tocável/);
+  assert.doesNotMatch(html, /Tocar/);
   assert.doesNotMatch(html, /Partitura:/);
 });

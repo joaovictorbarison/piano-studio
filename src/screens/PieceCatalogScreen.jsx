@@ -501,20 +501,6 @@ export function PieceCatalogScreen({
                               <div className="mt-2.5 flex flex-wrap items-center gap-2">
                                 {item.kind === "catalog" ? (
                                   <>
-                                    {playback ? (
-                                      <Button
-                                        variant="primary"
-                                        className="min-h-9 px-3 text-xs"
-                                        onClick={() =>
-                                          playback.kind === "pattern"
-                                            ? onOpenPattern?.(playback.patternId)
-                                            : onOpenCatalogPiece?.(item)
-                                        }
-                                      >
-                                        <Music className="h-4 w-4" />
-                                        Ver partitura
-                                      </Button>
-                                    ) : null}
                                     <Button
                                       variant="secondary"
                                       className="min-h-9 px-3 text-xs"

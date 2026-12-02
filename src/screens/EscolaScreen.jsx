@@ -5,7 +5,7 @@
  * a fiação (nome da turma, notificações, conexão) fica em App.jsx.
  */
 
-import { BookOpen, GraduationCap, LogIn, MessageCircle, Users } from "lucide-react";
+import { BookOpen, GraduationCap, LogIn, LogOut, MessageCircle, Users } from "lucide-react";
 
 import { Badge, Button, Card, PageHeader } from "../components/ui.jsx";
 
@@ -23,6 +23,12 @@ const ESCOLA_ITEMS = [
     icon: Users,
   },
   {
+    id: "chat",
+    title: "Chat",
+    description: "Conversa privada com seu professor ou aluno",
+    icon: MessageCircle,
+  },
+  {
     id: "professor",
     title: "Professor",
     description: "Alunos, rotinas e feedback",
@@ -35,10 +41,10 @@ const ESCOLA_ITEMS = [
     icon: LogIn,
   },
   {
-    id: "chat",
-    title: "Chat",
-    description: "Conversa privada com seu professor ou aluno",
-    icon: MessageCircle,
+    id: "sair-turma",
+    title: "Sair da turma",
+    description: "Desvincular do professor",
+    icon: LogOut,
   },
 ];
 
@@ -48,6 +54,8 @@ export function EscolaScreen({
   turmaNome = null,
   conectado = false,
   tipo = null, // "professor" | "aluno" | null
+  alunoVinculado = false,
+  onDesvincularTurma,
 }) {
   return (
     <div>
@@ -63,11 +71,19 @@ export function EscolaScreen({
           if (id === "professor" && tipo !== "professor") return null;
           // O card "Chat" só é exibido quando há sessão ativa na nuvem.
           if (id === "chat" && !conectado) return null;
+          // "Entrar em turma" só para aluno não vinculado.
+          if (id === "entrar-turma" && !(tipo === "aluno" && !alunoVinculado))
+            return null;
+          // "Sair da turma" só para aluno vinculado.
+          if (id === "sair-turma" && !(tipo === "aluno" && alunoVinculado))
+            return null;
           return (
             <button
               key={id}
               type="button"
-              onClick={() => onNavigate(id)}
+              onClick={
+                id === "sair-turma" ? onDesvincularTurma : () => onNavigate(id)
+              }
               aria-label={
                 id === "comunidade" && notificationCount > 0
                   ? `Comunidade, ${notificationCount} notificações não lidas`

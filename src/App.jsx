@@ -104,6 +104,7 @@ import {
   cloudUserId,
   cloudUserType,
   contarNotificacoesNaoLidas,
+  desvincularProfessor,
   definirNomeNuvem,
   ensureCloudProfile,
   listarAtribuicoesAluno,
@@ -243,6 +244,9 @@ export default function App() {
     busy: false,
     error: "",
   }));
+
+  /** O aluno logado está vinculado a um professor? */
+  const [alunoVinculado, setAlunoVinculado] = useState(false);
 
   /** No mount: ao abrir com sessão ativa, mostra "Conectado". */
   useEffect(() => {
@@ -387,6 +391,7 @@ export default function App() {
         const meu = await meuProfessorId();
         professorId = meu.ok ? meu.professorId : null;
       }
+      setAlunoVinculado(cloud.type === "aluno" && professorId !== null);
 
       const [rp, ra, rm] = await Promise.all([
         professorId ? listarPosts(professorId) : Promise.resolve({ ok: false }),
@@ -1659,6 +1664,27 @@ export default function App() {
   }, []);
 
   /**
+   * Desvincula o aluno do professor (sair da turma). A confirmação é feita
+   * através do diálogo global de confirmação do App.
+   */
+  const handleDesvincularTurma = useCallback(async () => {
+    const confirmado = await requestConfirm({
+      title: "Sair da turma?",
+      description:
+        "Você será desvinculado do seu professor e não verá mais os materiais, tarefas e avisos da turma. Essa ação não pode ser desfeita.",
+      confirmLabel: "Sair da turma",
+      cancelLabel: "Cancelar",
+      tone: "danger",
+    });
+    if (!confirmado) return;
+    const resultado = await desvincularProfessor();
+    if (resultado.ok) {
+      setAlunoVinculado(false);
+      back();
+    }
+  }, [desvincularProfessor, back]);
+
+  /**
    * F7C/LGPD — Apaga a conta na nuvem e os dados locais deste aparelho.
    * A confirmação acontece aqui para valer tanto em Configurações quanto em
    * Privacidade; a tela só recebe o resultado.
@@ -2235,6 +2261,8 @@ export default function App() {
             turmaNome={turmaNome}
             conectado={cloud.status === "conectado"}
             tipo={cloud.type}
+            alunoVinculado={alunoVinculado}
+            onDesvincularTurma={handleDesvincularTurma}
           />
         );
 

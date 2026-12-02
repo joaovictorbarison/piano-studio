@@ -74,7 +74,8 @@ process.stdout.write(html);
   assert.match(html, /Aulas/);
   assert.match(html, /Comunidade/);
   assert.match(html, /Professor/);
-  assert.match(html, /Entrar em turma/);
+  assert.match(html, /Chat/);
+  assert.doesNotMatch(html, /Entrar em turma/);
   assert.match(html, /aria-label="Comunidade, 2 notificações não lidas"/);
 });
 

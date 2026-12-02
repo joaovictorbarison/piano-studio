@@ -361,7 +361,12 @@ export function BackingTracksScreen({
             variant="secondary"
             onClick={handleUseNone}
             aria-label="Sem acompanhamento"
-            className="sm:ml-auto"
+            className={classNames(
+              "sm:ml-auto",
+              activeItem.kind === "none"
+                ? "border-amber-500 bg-amber-500/40 text-amber-100"
+                : "border-slate-800 text-slate-300 hover:bg-slate-800/60 hover:text-slate-200",
+            )}
           >
             <Disc3 className="h-4 w-4" />
             Nenhum
@@ -405,7 +410,7 @@ export function BackingTracksScreen({
                       className={classNames(
                         "w-full sm:w-auto",
                         isActive
-                          ? "border-amber-400 bg-amber-500/30 text-amber-200"
+                          ? "border-amber-500 bg-amber-500/40 text-amber-100"
                           : "border-slate-800 text-slate-300 hover:bg-slate-800/60 hover:text-slate-200",
                       )}
                     >
@@ -461,7 +466,7 @@ export function BackingTracksScreen({
                         className={classNames(
                           "flex-1 sm:flex-none",
                           isActive
-                            ? "border-amber-400 bg-amber-500/30 text-amber-200"
+                            ? "border-amber-500 bg-amber-500/40 text-amber-100"
                             : "border-slate-800 text-slate-300 hover:bg-slate-800/60 hover:text-slate-200",
                         )}
                       >

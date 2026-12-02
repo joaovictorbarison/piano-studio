@@ -1,0 +1,286 @@
+/**
+ * Tela de chat privado entre professor e aluno vinculado.
+ *
+ * - Aluno: conversa diretamente com seu professor.
+ * - Professor: escolhe um de seus alunos vinculados e conversa com ele.
+ * O histórico fica gravado no banco e ambos podem ler a qualquer momento.
+ */
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArrowLeft, MessageCircle, Send, User } from "lucide-react";
+
+import { Badge, Button, Card, PageHeader } from "../components/ui.jsx";
+import {
+  cloudUserId,
+  enviarChatMessage,
+  listarAlunosDoProfessor,
+  listarChatMessages,
+  meuProfessorId,
+} from "../lib/cloudSync.js";
+
+export function ChatScreen({ cloud, onBack }) {
+  const [tipo, setTipo] = useState(cloud?.type ?? null);
+  const [userId, setUserId] = useState(null);
+  const [professorId, setProfessorId] = useState(null);
+  const [studentId, setStudentId] = useState(null);
+  const [alunos, setAlunos] = useState([]);
+  const [erro, setErro] = useState("");
+  const [carregando, setCarregando] = useState(true);
+  const [selecionandoAluno, setSelecionandoAluno] = useState(false);
+  const [mensagens, setMensagens] = useState([]);
+  const [texto, setTexto] = useState("");
+  const [enviando, setEnviando] = useState(false);
+
+  const mensagensEndRef = useRef(null);
+
+  // Descobre quem é o usuário logado e define os IDs da conversa.
+  useEffect(() => {
+    let ativo = true;
+
+    const definirConversa = async () => {
+      if (!ativo) return;
+      const uid = await cloudUserId();
+      setUserId(uid);
+
+      if (tipo === "aluno") {
+        // Aluno: professor já é conhecido pelo vínculo.
+        const r = await meuProfessorId();
+        if (r.ok) {
+          setProfessorId(r.professorId ?? null);
+          setStudentId(uid ?? null);
+          setSelecionandoAluno(false);
+        }
+      } else if (tipo === "professor") {
+        // Professor: precisa escolher o aluno.
+        const r = await listarAlunosDoProfessor();
+        if (r.ok) setAlunos(r.members ?? []);
+        setSelecionandoAluno(true);
+      }
+      setCarregando(false);
+    };
+
+    definirConversa();
+    return () => {
+      ativo = false;
+    };
+  }, [tipo]);
+
+  const carregarMensagens = useCallback(async () => {
+    if (!professorId || !studentId) return;
+    const r = await listarChatMessages(professorId, studentId);
+    if (r.ok) setMensagens(r.messages ?? []);
+    else setErro(r.error);
+  }, [professorId, studentId]);
+
+  useEffect(() => {
+    if (professorId && studentId) carregarMensagens();
+  }, [professorId, studentId, carregarMensagens]);
+
+  // Scroll para o final quando as mensagens mudam.
+  useEffect(() => {
+    const el = mensagensEndRef.current;
+    if (el) el.scrollIntoView({ behavior: "smooth" });
+  }, [mensagens]);
+
+  const handleSelecionarAluno = (id) => {
+    setStudentId(id);
+    setSelecionandoAluno(false);
+    setErro("");
+  };
+
+  const handleEnviar = async () => {
+    if (!texto.trim() || !professorId || !studentId) return;
+    setEnviando(true);
+    setErro("");
+    const r = await enviarChatMessage(professorId, studentId, texto);
+    if (r.ok) {
+      setTexto("");
+      await carregarMensagens();
+    } else {
+      setErro(r.error);
+    }
+    setEnviando(false);
+  };
+
+  const nomeAluno = (id) =>
+    alunos.find((a) => a.student_id === id || a.user_id === id)?.display_name ||
+    id?.slice(0, 8) ||
+    "Aluno";
+
+  if (carregando) {
+    return (
+      <div>
+        <PageHeader
+          eyebrow="Chat"
+          title="Conversa"
+          action={
+            <Button variant="ghost" onClick={onBack} className="shrink-0">
+              <ArrowLeft className="h-4 w-4" />
+              Voltar
+            </Button>
+          }
+        />
+        <p className="text-xs text-slate-500">Carregando…</p>
+      </div>
+    );
+  }
+
+  // Professor ainda não escolheu o aluno.
+  if (tipo === "professor" && selecionandoAluno && !studentId) {
+    return (
+      <div>
+        <PageHeader
+          eyebrow="Chat"
+          title="Escolher aluno"
+          action={
+            <Button variant="ghost" onClick={onBack} className="shrink-0">
+              <ArrowLeft className="h-4 w-4" />
+              Voltar
+            </Button>
+          }
+        />
+        {alunos.length === 0 ? (
+          <Card className="mt-6 text-center">
+            <p className="text-sm text-slate-400">
+              Nenhum aluno vinculado ainda. Gere um convite na tela do
+              professor.
+            </p>
+          </Card>
+        ) : (
+          <div className="mt-4 space-y-2">
+            <h2 className="text-sm font-bold text-slate-100">Seus alunos</h2>
+            {alunos.map((a) => (
+              <Card
+                key={a.student_id || a.user_id}
+                className="flex items-center justify-between gap-2 px-3 py-2"
+              >
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <User className="h-4 w-4 shrink-0 text-slate-400" />
+                  <p className="text-sm font-medium text-slate-200 truncate">
+                    {nomeAluno(a.student_id || a.user_id)}
+                  </p>
+                </div>
+                <Button
+                  onClick={() => handleSelecionarAluno(a.student_id || a.user_id)}
+                  className="shrink-0"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  Conversar
+                </Button>
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  // Aluno sem professor vinculado.
+  if (tipo === "aluno" && !professorId) {
+    return (
+      <div>
+        <PageHeader
+          eyebrow="Chat"
+          title="Conversa"
+          action={
+            <Button variant="ghost" onClick={onBack} className="shrink-0">
+              <ArrowLeft className="h-4 w-4" />
+              Voltar
+            </Button>
+          }
+        />
+        <Card className="mt-6 text-center">
+          <p className="text-sm text-slate-400">
+            Você ainda não está vinculado a um professor. Use o código de
+            convite na tela "Entrar em turma".
+          </p>
+        </Card>
+      </div>
+    );
+  }
+
+  // Chat aberto.
+  const outroNome =
+    tipo === "aluno"
+      ? "Professor"
+      : alunos.find((a) => a.student_id === studentId || a.user_id === studentId)
+          ?.display_name || "Aluno";
+
+  return (
+    <div>
+      <PageHeader
+        eyebrow="Chat"
+        title={`Conversa com ${outroNome}`}
+        action={
+          <Button variant="ghost" onClick={onBack} className="shrink-0">
+            <ArrowLeft className="h-4 w-4" />
+            Voltar
+          </Button>
+        }
+      />
+
+      {erro && (
+        <p className="mb-4 rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-200" role="alert">
+          {erro}
+        </p>
+      )}
+
+      <div className="flex-1 min-h-0 overflow-y-auto py-2 space-y-2 px-3">
+        {mensagens.length === 0 ? (
+          <p className="text-center text-xs text-slate-500">
+            Nenhuma mensagem ainda. Inicie a conversa.
+          </p>
+)
+        : (
+          mensagens.map((m) => {
+            const meu = m.sender_id === userId;
+            return (
+              <div
+                key={m.id}
+                className={`flex ${meu ? "justify-end" : "justify-start"} mb-2`}
+              >
+                <div
+                  className={`max-w-[80%] rounded-xl px-3 py-2 text-sm ${
+                    meu
+                      ? "bg-amber-500 text-amber-900"
+                      : "bg-slate-800 text-slate-200"
+                  }`}
+                >
+                  <p className="whitespace-pre-wrap">{m.content}</p>
+                  <p className="mt-0.5 text-[10px] text-opacity-60">
+                    {meu ? "Você" : outroNome} ·
+                    {new Date(m.created_at).toLocaleTimeString("pt-BR", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                    })}
+                  </p>
+                </div>
+              </div>
+            );
+          })
+        )}
+        <div ref={mensagensEndRef} />
+      </div>
+
+      <div className="border-t border-slate-800 bg-slate-950 p-3">
+        <div className="flex gap-2">
+          <input
+            type="text"
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            placeholder="Escreva uma mensagem…"
+            disabled={enviando || !professorId || !studentId}
+            className="flex-1 min-h-11 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-amber-500"
+          />
+          <Button
+            onClick={handleEnviar}
+            disabled={enviando || !texto.trim() || !professorId || !studentId}
+            className="shrink-0"
+          >
+            {enviando ? "Enviando…" : <Send className="h-4 w-4" />}
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

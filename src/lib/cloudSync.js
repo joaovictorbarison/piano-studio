@@ -1238,6 +1238,40 @@ export async function listarMateriaisAlunoDireto() {
   }
 }
 
+// ── Chat privado professor–aluno ──────────────────────────────────────────
+
+export async function listarChatMessages(professorId, studentId) {
+  if (!professorId || !studentId) return failure("Dados incompletos.");
+  try {
+    const { data, error } = await supabaseClient()
+      .from("chat_messages")
+      .select("id, sender_id, content, read_at, created_at")
+      .eq("professor_id", professorId)
+      .eq("student_id", studentId)
+      .order("created_at", { ascending: true });
+    return error ? failure(error.message) : { ok: true, messages: data ?? [] };
+  } catch (error) {
+    return failure(error?.message ?? "Não foi possível carregar o chat.");
+  }
+}
+
+export async function enviarChatMessage(professorId, studentId, content) {
+  if (!professorId || !studentId || !content?.trim()) return failure("Dados incompletos.");
+  try {
+    const { data, error } = await supabaseClient().rpc("enviar_chat_message", {
+      p_professor_id: professorId,
+      p_student_id: studentId,
+      p_content: content.trim(),
+    });
+    if (error) return failure(error.message);
+    const result = typeof data === "string" ? JSON.parse(data) : data;
+    if (!result?.ok) return failure(result?.error ?? "Não foi possível enviar.");
+    return { ok: true };
+  } catch (error) {
+    return failure(error?.message ?? "Não foi possível enviar.");
+  }
+}
+
 // ── F7C — Comunidade ──────────────────────────────────────────────────────
 
 /**

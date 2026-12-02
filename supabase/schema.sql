@@ -455,10 +455,55 @@ CREATE TABLE IF NOT EXISTS professor_invites (
   code TEXT PRIMARY KEY,
   professor_id UUID NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  expires_at TIMESTAMPTZ,
+  expires_at TIMESTAMPICTZ,
   max_uses INTEGER,
   uses INTEGER NOT NULL DEFAULT 0
 );
+
+-- Chat privado entre professor e aluno vinculado.
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  professor_id UUID NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  sender_id UUID NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  content TEXT NOT NULL,
+  read_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE chat_messages ENABLE ROW LEVEL SECURITY;
+
+-- Somente professor e aluno da conversa veem as mensagens.
+DROP POLICY IF EXISTS "participantes veem mensagens do chat" ON chat_messages;
+CREATE POLICY "participantes veem mensagens do chat" ON chat_messages FOR SELECT
+USING (professor_id = auth.uid() OR student_id = auth.uid());
+
+-- Somente o remetente envia mensagens na conversa em que participa.
+DROP POLICY IF EXISTS "remetente envia mensagem de chat" ON chat_messages;
+CREATE POLICY "remetente envia mensagem de chat" ON chat_messages FOR INSERT
+WITH CHECK (
+  sender_id = auth.uid()
+  AND (
+    professor_id = auth.uid()
+    OR student_id = auth.uid()
+  )
+  AND EXISTS (
+    SELECT 1 FROM professor_students
+    WHERE professor_id = chat_messages.professor_id
+      AND student_id = chat_messages.student_id
+  )
+);
+
+-- Somente o remetente edita/apaga sua própria mensagem.
+DROP POLICY IF EXISTS "remetente edita própria mensagem de chat" ON chat_messages;
+CREATE POLICY "remetente edita própria mensagem de chat" ON chat_messages FOR UPDATE
+USING (sender_id = auth.uid());
+
+DROP POLICY IF EXISTS "remetente apaga própria mensagem de chat" ON chat_messages;
+CREATE POLICY "remetente apaga própria mensagem de chat" ON chat_messages FOR DELETE
+USING (sender_id = auth.uid());
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE chat_messages TO anon;
 
 ALTER TABLE professor_students ENABLE ROW LEVEL SECURITY;
 ALTER TABLE professor_invites ENABLE ROW LEVEL SECURITY;
@@ -701,6 +746,38 @@ GRANT EXECUTE ON FUNCTION public.remover_aluno_professor(UUID) TO anon;
 GRANT EXECUTE ON FUNCTION public.atribuir_rotina_direto(UUID, TEXT, JSONB) TO anon;
 GRANT EXECUTE ON FUNCTION public.enviar_feedback_direto(UUID, TEXT, TEXT) TO anon;
 GRANT EXECUTE ON FUNCTION public.criar_material_direto(UUID, TEXT, TEXT, TEXT, TEXT) TO anon;
+
+-- Envia mensagem no chat privado professor–aluno.
+-- SECURITY DEFINER porque valida o vínculo professor_students antes de inserir.
+CREATE OR REPLACE FUNCTION public.enviar_chat_message(
+  p_professor_id UUID, p_student_id UUID, p_content TEXT
+) RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'Sem sessão ativa.');
+  END IF;
+
+  -- Somente o professor ou o aluno vinculado podem enviar.
+  IF NOT EXISTS (
+    SELECT 1 FROM professor_students
+    WHERE professor_id = p_professor_id AND student_id = p_student_id
+  ) THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'Vínculo professor–aluno não existe.');
+  END IF;
+
+  IF auth.uid() <> p_professor_id AND auth.uid() <> p_student_id THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'Você não participa dessa conversa.');
+  END IF;
+
+  INSERT INTO chat_messages (professor_id, student_id, sender_id, content)
+  VALUES (p_professor_id, p_student_id, auth.uid(), p_content);
+
+  RETURN jsonb_build_object('ok', true);
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.enviar_chat_message(UUID, UUID, TEXT) TO anon, authenticated;
 
 -- Aluno entra numa turma por código de convite.
 -- SECURITY DEFINER porque o aluno não tem SELECT livre em invites/classrooms;

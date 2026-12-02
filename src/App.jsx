@@ -128,6 +128,7 @@ import { ProfessorScreen } from "./screens/ProfessorScreen.jsx";
 import { OnboardingScreen } from "./screens/OnboardingScreen.jsx";
 import { PartituraScreen } from "./screens/PartituraScreen.jsx";
 import { EscolaScreen } from "./screens/EscolaScreen.jsx";
+import { ChatScreen } from "./screens/ChatScreen.jsx";
 import { ExerciseScreen } from "./screens/ExerciseScreen.jsx";
 import { PieceCatalogScreen } from "./screens/PieceCatalogScreen.jsx";
 import { PieceDetailScreen } from "./screens/PieceDetailScreen.jsx";
@@ -2236,6 +2237,9 @@ export default function App() {
             tipo={cloud.type}
           />
         );
+
+      case "chat":
+        return <ChatScreen cloud={cloud} onBack={back} />;
 
       case "aulas":
         return <AulasScreen cloud={cloud} onBack={back} />;

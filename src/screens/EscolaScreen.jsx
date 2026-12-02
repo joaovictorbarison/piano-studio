@@ -5,7 +5,7 @@
  * a fiação (nome da turma, notificações, conexão) fica em App.jsx.
  */
 
-import { BookOpen, GraduationCap, LogIn, Users } from "lucide-react";
+import { BookOpen, GraduationCap, LogIn, MessageCircle, Users } from "lucide-react";
 
 import { Badge, Button, Card, PageHeader } from "../components/ui.jsx";
 
@@ -34,6 +34,12 @@ const ESCOLA_ITEMS = [
     description: "Use o código de convite do seu professor",
     icon: LogIn,
   },
+  {
+    id: "chat",
+    title: "Chat",
+    description: "Conversa privada com seu professor ou aluno",
+    icon: MessageCircle,
+  },
 ];
 
 export function EscolaScreen({
@@ -55,6 +61,8 @@ export function EscolaScreen({
         {ESCOLA_ITEMS.map(({ id, title, description, icon: Icon }) => {
           // O card "Professor" só é exibido para quem é professor.
           if (id === "professor" && tipo !== "professor") return null;
+          // O card "Chat" só é exibido quando há sessão ativa na nuvem.
+          if (id === "chat" && !conectado) return null;
           return (
             <button
               key={id}

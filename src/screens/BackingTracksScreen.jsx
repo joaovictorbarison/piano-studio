@@ -358,15 +358,10 @@ export function BackingTracksScreen({
             Faixa
           </Button>
           <Button
-            variant="secondary"
+            variant={activeItem.kind === "none" ? "selected" : "secondary"}
             onClick={handleUseNone}
             aria-label="Sem acompanhamento"
-            className={classNames(
-              "sm:ml-auto",
-              activeItem.kind === "none"
-                ? "border-amber-500 bg-amber-500/40 text-amber-100"
-                : "border-slate-800 text-slate-300 hover:bg-slate-800/60 hover:text-slate-200",
-            )}
+            className="sm:ml-auto"
           >
             <Disc3 className="h-4 w-4" />
             Nenhum
@@ -405,14 +400,9 @@ export function BackingTracksScreen({
                     </div>
 
                     <Button
-                      variant="secondary"
+                      variant={isActive ? "selected" : "secondary"}
                       onClick={() => handleUseGroove(groove)}
-                      className={classNames(
-                        "w-full sm:w-auto",
-                        isActive
-                          ? "border-amber-500 bg-amber-500/40 text-amber-100"
-                          : "border-slate-800 text-slate-300 hover:bg-slate-800/60 hover:text-slate-200",
-                      )}
+                      className="w-full sm:w-auto"
                     >
                       <Play className="h-4 w-4" />
                       {isActive ? "Em uso" : "Usar"}
@@ -461,14 +451,9 @@ export function BackingTracksScreen({
 
                     <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                       <Button
-                        variant="secondary"
+                        variant={isActive ? "selected" : "secondary"}
                         onClick={() => handleUseTrack(track)}
-                        className={classNames(
-                          "flex-1 sm:flex-none",
-                          isActive
-                            ? "border-amber-500 bg-amber-500/40 text-amber-100"
-                            : "border-slate-800 text-slate-300 hover:bg-slate-800/60 hover:text-slate-200",
-                        )}
+                        className="flex-1 sm:flex-none"
                       >
                         <Play className="h-4 w-4" />
                         {isActive ? "Em uso" : "Usar"}

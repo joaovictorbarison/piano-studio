@@ -2266,6 +2266,7 @@ export default function App() {
             onBack={back}
             onOpenCuration={openCuration}
             onAddSharedTrack={addSharedAudioTrack}
+            onRemoveSharedTrack={removeSharedAudioTrack}
           />
         );
 

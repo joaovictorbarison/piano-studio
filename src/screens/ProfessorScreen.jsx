@@ -641,7 +641,11 @@ export function ProfessorScreen({
                 <AudioTrackForm
                   onSubmit={async (payload) => {
                     const result = await onAddSharedTrack?.(payload);
-                    if (result?.ok) setShowFaixaForm(false);
+                    if (result?.ok) {
+                      setShowFaixaForm(false);
+                      const refreshed = await listarMinhasFaixas();
+                      if (refreshed.ok) setSharedFaixas(refreshed.tracks ?? []);
+                    }
                     return result;
                   }}
                   onCancel={() => setShowFaixaForm(false)}
@@ -669,7 +673,7 @@ export function ProfessorScreen({
                         <Button
                           variant="ghost"
                           onClick={async () => {
-                            const result = await removerFaixaCompartilhada(track.id);
+                            const result = await onRemoveSharedTrack?.(track.id);
                             if (result.ok) {
                               setSharedFaixas((prev) => prev.filter((t) => t.id !== track.id));
                             } else {

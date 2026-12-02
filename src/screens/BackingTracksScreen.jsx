@@ -271,6 +271,7 @@ export function BackingTracksScreen({
         initial={transportInitial}
         audioTracks={mergedTracks}
         onChange={handleTransportChange}
+        backingSelectorDisabled={true}
       />
 
       <input

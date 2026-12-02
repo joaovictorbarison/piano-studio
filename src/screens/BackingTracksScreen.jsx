@@ -513,7 +513,7 @@ export function BackingTracksScreen({
             <EmptyState
               icon={Disc3}
               title="Nenhuma faixa enviada"
-              description="Envie um MP3, M4A, WAV, OGG, AAC ou FLAC. O áudio fica neste aparelho e não entra no backup JSON."
+              description="Envie um MP3, M4A, WAV, OGG, AAC ou FLAC. O áudio fica neste aparelho e não entra no backup JSON. Limite na nuvem: 25 MB por arquivo."
               action={
                 <Button onClick={() => setShowForm(true)}>
                   <Upload className="h-4 w-4" />

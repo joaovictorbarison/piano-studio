@@ -560,7 +560,8 @@ export function PieceDetailScreen({
 
         <p className="mt-1 text-xs leading-relaxed text-slate-500">
           PDF ou fotos, um ou mais arquivos, de até 10 MB cada. Ficam só
-          neste aparelho e não entram no backup JSON.
+          neste aparelho e não entram no backup JSON. Limite na nuvem: 25 MB
+          por arquivo.
         </p>
 
         {!storageAvailable ? (

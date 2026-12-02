@@ -540,7 +540,8 @@ export function PieceCatalogScreen({
                                   variant="ghost"
                                   className="min-h-9 px-3 text-xs"
                                   onClick={() => pickFilesFor(item)}
-                                  aria-label={`Anexar partitura a ${item.title}`}
+                                  aria-label={`Anexar partitura a ${item.title} (limite na nuvem: 25 MB por arquivo)`}
+                                  title="Limite na nuvem: 25 MB por arquivo"
                                 >
                                   <Paperclip className="h-3.5 w-3.5" />
                                   Anexar

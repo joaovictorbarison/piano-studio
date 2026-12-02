@@ -197,6 +197,7 @@ export function BackingTracksScreen({
 
   const handleUseGroove = (groove) => {
     remountTransport(initialForGroove(groove));
+    setActiveItem({ kind: "groove", id: groove.id });
   };
 
   const handleUseTrack = async (track) => {
@@ -212,6 +213,7 @@ export function BackingTracksScreen({
       }
 
       remountTransport(initialForTrack(track));
+      setActiveItem({ kind: "track", id: track.id });
     } catch (err) {
       window.alert(err instanceof Error ? err.message : String(err));
     }

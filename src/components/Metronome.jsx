@@ -731,7 +731,7 @@ export function Metronome({
           )}
         </div>
 
-        {activeGrooveId && (
+        {(activeGrooveId || activeAudioTrackId) && (
           <div>
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
               Entrada

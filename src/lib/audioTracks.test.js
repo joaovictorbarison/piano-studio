@@ -70,7 +70,7 @@ test("followRate limita a taxa entre 0,5 e 2 e avisa fora da faixa segura", () =
   assert.match(getRateWarning(0.6), /fora da faixa/);
 });
 
-test("getPlaybackPlan cai para o tempo original sem preservação de tom", () => {
+test("getPlaybackPlan aplica taxa mesmo sem preservação de tom", () => {
   const plan = getPlaybackPlan({
     mode: "follow",
     originalBpm: 96,
@@ -78,12 +78,9 @@ test("getPlaybackPlan cai para o tempo original sem preservação de tom", () =>
     pitchSupported: false,
   });
 
-  assert.deepEqual(plan, {
-    rate: 1,
-    preservesPitch: false,
-    warning:
-      "Este navegador não preserva o tom; a faixa vai tocar no tempo original.",
-  });
+  assert.equal(plan.rate, 120 / 96);
+  assert.equal(plan.preservesPitch, false);
+  assert.match(plan.warning, /não preserva o tom/);
 });
 
 test("getPlaybackPlan segue o metrônomo com tom preservado", () => {
@@ -136,7 +133,7 @@ test("sem IndexedDB, guardar e ler faixa devolvem erro claro", async () => {
   assert.deepEqual(await clearAudioTracks(), { ok: false });
 });
 
-test("applyPlaybackPlan não contamina a detecção de tom sem suporte", () => {
+test("applyPlaybackPlan aplica taxa sem contaminação de tom sem suporte", () => {
   const audio = { playbackRate: 1 };
 
   const plan = getPlaybackPlan({
@@ -148,9 +145,9 @@ test("applyPlaybackPlan não contamina a detecção de tom sem suporte", () => {
 
   applyPlaybackPlan(audio, plan);
 
-  // Sem suporte, a faixa toca no tempo original e a propriedade não é criada:
-  // criá-la faria a próxima detecção pensar que o navegador a suporta.
-  assert.equal(audio.playbackRate, 1);
+  // Sem suporte, a taxa ainda é aplicada e a propriedade preservesPitch não é
+  // criada: criá-la faria a próxima detecção pensar que o navegador a suporta.
+  assert.equal(audio.playbackRate, 120 / 100);
   assert.equal("preservesPitch" in audio, false);
   assert.equal(supportsPitchPreservation(audio), false);
   assert.match(plan.warning, /não preserva o tom/);

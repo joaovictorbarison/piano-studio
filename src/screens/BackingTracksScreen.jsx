@@ -398,12 +398,12 @@ export function BackingTracksScreen({
                     </div>
 
                     <Button
-                      variant={isActive ? "secondary" : "secondary"}
+                      variant="secondary"
                       onClick={() => handleUseGroove(groove)}
                       className={classNames(
                         "w-full sm:w-auto",
                         isActive
-                          ? "border-amber-500 bg-amber-500/20 text-amber-300"
+                          ? "border-amber-400 bg-amber-500/30 text-amber-200"
                           : "border-slate-800 text-slate-300 hover:bg-slate-800/60 hover:text-slate-200",
                       )}
                     >
@@ -459,7 +459,7 @@ export function BackingTracksScreen({
                         className={classNames(
                           "flex-1 sm:flex-none",
                           isActive
-                            ? "border-amber-500 bg-amber-500/20 text-amber-300"
+                            ? "border-amber-400 bg-amber-500/30 text-amber-200"
                             : "border-slate-800 text-slate-300 hover:bg-slate-800/60 hover:text-slate-200",
                         )}
                       >

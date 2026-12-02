@@ -270,17 +270,18 @@ export function getPlaybackPlan({
     return { rate: 1, preservesPitch: false, warning: null };
   }
 
+  const rate = followRate(originalBpm, targetBpm);
+  const preservesPitch = pitchSupported;
+
+  let warning = null;
   if (!pitchSupported) {
-    return {
-      rate: 1,
-      preservesPitch: false,
-      warning:
-        "Este navegador não preserva o tom; a faixa vai tocar no tempo original.",
-    };
+    warning =
+      "Este navegador não preserva o tom; a faixa pode soar estranha em velocidades diferentes.";
+  } else {
+    warning = getRateWarning(rate);
   }
 
-  const rate = followRate(originalBpm, targetBpm);
-  return { rate, preservesPitch: true, warning: getRateWarning(rate) };
+  return { rate, preservesPitch, warning };
 }
 
 /**

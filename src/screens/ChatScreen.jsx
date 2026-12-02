@@ -82,7 +82,9 @@ export function ChatScreen({ cloud, onBack }) {
     if (el) el.scrollIntoView({ behavior: "smooth" });
   }, [mensagens]);
 
-  const handleSelecionarAluno = (id) => {
+  const handleSelecionarAluno = async (id) => {
+    const uid = await cloudUserId();
+    setProfessorId(uid ?? null);
     setStudentId(id);
     setSelecionandoAluno(false);
     setErro("");

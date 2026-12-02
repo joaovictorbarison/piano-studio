@@ -13,6 +13,7 @@ import {
   parametrosCriarPost,
   parametrosDefinirNome,
   resolverNomeDoResultado,
+  resultadoDeSignup,
 } from "./cloudSync.js";
 
 test("mergeEntityLists: mais novo vence; só-remote vem; empate vai pra remote", () => {
@@ -97,6 +98,32 @@ test("contagensDoFeed: posts sem curtidas nem comentários permanecem zerados", 
   assert.deepEqual(contagensDoFeed([{ id: "p1" }], null, null), [
     { id: "p1", likesCount: 0, commentsCount: 0 },
   ]);
+});
+
+test("resultadoDeSignup: sem sessão pede confirmação do e-mail", () => {
+  const resultado = resultadoDeSignup({
+    user: { id: "u1", email: "aluno@exemplo.com" },
+    session: null,
+  });
+
+  assert.equal(resultado.ok, false);
+  assert.equal(resultado.needsConfirmation, true);
+  assert.equal(resultado.session, null);
+  assert.equal(resultado.userId, "u1");
+  assert.match(resultado.error, /aluno@exemplo\.com/);
+  assert.match(resultado.error, /confirm/i);
+});
+
+test("resultadoDeSignup: com sessão segue conectado", () => {
+  const session = { access_token: "token", user: { id: "u1" } };
+  const resultado = resultadoDeSignup({
+    user: { id: "u1", email: "aluno@exemplo.com" },
+    session,
+  });
+
+  assert.equal(resultado.ok, true);
+  assert.equal(resultado.needsConfirmation, false);
+  assert.equal(resultado.session, session);
 });
 
 test("apagarMinhaConta: sem sessão não tenta apagar nada", async () => {

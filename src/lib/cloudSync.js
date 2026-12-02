@@ -248,13 +248,50 @@ export async function cloudLogin(email, password) {
 }
 
 /**
+ * Interpreta a resposta de `auth.signUp`.
+ *
+ * Com a confirmação de e-mail ligada no Supabase, o cadastro cria o usuário
+ * mas não devolve sessão. Sem sessão não dá para sincronizar nem apagar a
+ * conta; o app precisa pedir a confirmação em vez de fingir que entrou.
+ *
+ * @param {{ user?: { id?: string, email?: string }, session?: object | null } | null | undefined} data
+ * @returns {{
+ *   ok: boolean,
+ *   needsConfirmation: boolean,
+ *   email: string,
+ *   userId: string | null,
+ *   session: object | null,
+ *   error?: string
+ * }}
+ */
+export function resultadoDeSignup(data) {
+  const email = data?.user?.email ?? "";
+  const userId = data?.user?.id ?? null;
+  const session = data?.session ?? null;
+
+  if (!session) {
+    const destino = email || "seu e-mail";
+    return {
+      ok: false,
+      needsConfirmation: true,
+      email,
+      userId,
+      session: null,
+      error: `Conta criada, mas falta confirmar o e-mail. Abra o link enviado para ${destino} e depois toque em Entrar.`,
+    };
+  }
+
+  return { ok: true, needsConfirmation: false, email, userId, session };
+}
+
+/**
  * Cria a conta (aluno por padrão). O perfil (aluno/professor) é
  * inserido ao entrar com sessão ativa — o RLS só permite inserir a si mesmo.
  *
  * @param {string} email
  * @param {string} password
  * @param {"aluno" | "professor"} type
- * @returns {Promise<{ ok: true, email: string } | { ok: false, error: string }>}
+ * @returns {Promise<ReturnType<typeof resultadoDeSignup> | { ok: false, needsConfirmation?: false, error: string }>}
  */
 export async function cloudSignup(email, password, type = "aluno") {
   try {
@@ -270,12 +307,7 @@ export async function cloudSignup(email, password, type = "aluno") {
     if (data.session) {
       await supabaseClient().auth.setSession(data.session);
     }
-    return {
-      ok: true,
-      email: data.user.email,
-      userId: data.user.id,
-      session: data.session,
-    };
+    return resultadoDeSignup(data);
   } catch (error) {
     return failure(error?.message ?? "Não foi possível criar a conta.");
   }

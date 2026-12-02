@@ -1570,8 +1570,22 @@ export default function App() {
 
     const signup = await cloudSignup(email, password, type);
     if (!signup.ok) {
-      setCloud((prev) => ({ ...prev, busy: false, error: signup.error }));
-      return { ok: false, error: signup.error };
+      // Sem sessão (e-mail ainda não confirmado), a conta existe na nuvem
+      // mas não pode sincronizar nem ser apagada pelo app: não marcamos
+      // "conectado" para não prometer uma sessão que não existe.
+      setCloud((prev) => ({
+        ...prev,
+        busy: false,
+        error: signup.error,
+        ...(signup.needsConfirmation
+          ? { status: "sem_conta", email: "", type: null }
+          : {}),
+      }));
+      return {
+        ok: false,
+        needsConfirmation: Boolean(signup.needsConfirmation),
+        error: signup.error,
+      };
     }
 
     const userId = signup.userId ?? (await cloudUserId());

@@ -491,6 +491,8 @@ export default function App() {
 
   const navigate = (nextScreen) => {
     if (nextScreen === "sessao") return;
+    // A tela do professor só é acessível para quem está logado como professor.
+    if (nextScreen === "professor" && cloud.type !== "professor") return;
     pushTo(nextScreen);
     if (nextScreen !== "editor") {
       setEditingRoutine(null);
@@ -2231,6 +2233,7 @@ export default function App() {
             notificationCount={notificationCount}
             turmaNome={turmaNome}
             conectado={cloud.status === "conectado"}
+            tipo={cloud.type}
           />
         );
 

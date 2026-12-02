@@ -61,6 +61,7 @@ const html = renderToString(React.createElement(EscolaScreen, {
   notificationCount: 2,
   turmaNome: "Turma 7A",
   conectado: true,
+  tipo: "professor",
 }));
 
 process.stdout.write(html);

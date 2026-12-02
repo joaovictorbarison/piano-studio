@@ -41,6 +41,7 @@ export function EscolaScreen({
   notificationCount = 0,
   turmaNome = null,
   conectado = false,
+  tipo = null, // "professor" | "aluno" | null
 }) {
   return (
     <div>
@@ -51,33 +52,37 @@ export function EscolaScreen({
       />
 
       <div className="space-y-2">
-        {ESCOLA_ITEMS.map(({ id, title, description, icon: Icon }) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => onNavigate(id)}
-            aria-label={
-              id === "comunidade" && notificationCount > 0
-                ? `Comunidade, ${notificationCount} notificações não lidas`
-                : title
-            }
-            className="group flex min-h-11 w-full items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 text-left transition hover:border-slate-700 hover:bg-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60"
-          >
-            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-700 bg-slate-800/70 text-slate-300 group-hover:text-amber-300">
-              <Icon className="h-4 w-4" />
-            </div>
-
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-sm font-bold text-slate-100">{title}</h2>
-                {id === "comunidade" && notificationCount > 0 ? (
-                  <Badge tone="red">{notificationCount}</Badge>
-                ) : null}
+        {ESCOLA_ITEMS.map(({ id, title, description, icon: Icon }) => {
+          // O card "Professor" só é exibido para quem é professor.
+          if (id === "professor" && tipo !== "professor") return null;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => onNavigate(id)}
+              aria-label={
+                id === "comunidade" && notificationCount > 0
+                  ? `Comunidade, ${notificationCount} notificações não lidas`
+                  : title
+              }
+              className="group flex min-h-11 w-full items-center gap-3 rounded-2xl border border-slate-800 bg-slate-900/70 p-4 text-left transition hover:border-slate-700 hover:bg-slate-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/60"
+            >
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-slate-700 bg-slate-800/70 text-slate-300 group-hover:text-amber-300">
+                <Icon className="h-4 w-4" />
               </div>
-              <p className="mt-0.5 text-xs text-slate-500">{description}</p>
-            </div>
-          </button>
-        ))}
+
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-sm font-bold text-slate-100">{title}</h2>
+                  {id === "comunidade" && notificationCount > 0 ? (
+                    <Badge tone="red">{notificationCount}</Badge>
+                  ) : null}
+                </div>
+                <p className="mt-0.5 text-xs text-slate-500">{description}</p>
+              </div>
+            </button>
+          );
+        })}
       </div>
 
       {!conectado && (

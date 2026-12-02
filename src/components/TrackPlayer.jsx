@@ -54,6 +54,13 @@ export function TrackPlayer({
 
   const trackId = track?.id ?? "";
 
+  // O aluno pode sobrescrever o modo salvo pelo professor na hora de tocar:
+  // "Seguir metrônomo" acelera/retarda com o BPM; "Tempo original" mantém a
+  // gravação. O modo salvo no banco é o inicial, mas não é persistido aqui.
+  const [localMode, setLocalMode] = useState(track?.mode ?? "original");
+
+  const planMode = localMode;
+
   useEffect(() => {
     let cancelled = false;
     // O elemento existe depois da primeira renderização; guardamos a
@@ -111,7 +118,7 @@ export function TrackPlayer({
     }
 
     const nextPlan = getPlaybackPlan({
-      mode: track.mode,
+      mode: planMode,
       originalBpm: track.originalBpm,
       targetBpm: nextBpm,
       pitchSupported: pitchSupportedRef.current,
@@ -162,7 +169,7 @@ export function TrackPlayer({
   }, [loop]);
 
   const modeLabel =
-    track?.mode === "follow" ? "Segue o metrônomo" : "Tempo original";
+    localMode === "follow" ? "Segue o metrônomo" : "Tempo original";
 
   return (
     <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-3">
@@ -189,6 +196,25 @@ export function TrackPlayer({
         <span className="ml-auto shrink-0 rounded-full border border-slate-700 px-2 py-0.5 text-[10px] font-semibold text-slate-400">
           {modeLabel}
         </span>
+        <button
+          type="button"
+          onClick={() =>
+            setLocalMode((previous) => (previous === "follow" ? "original" : "follow"))
+          }
+          aria-pressed={localMode === "follow"}
+          className={`min-h-11 min-w-11 rounded-full border px-2 py-1 text-[10px] font-semibold transition ${
+            localMode === "follow"
+              ? "border-amber-500/40 bg-amber-500/10 text-amber-300"
+              : "border-slate-800 text-slate-400 hover:bg-slate-800/60 hover:text-slate-200"
+          }`}
+          title={
+            localMode === "follow"
+              ? "Desligar: tocar no tempo original"
+              : "Ligar: seguir o metrônomo"
+          }
+        >
+          {localMode === "follow" ? "Seguir" : "Original"}
+        </button>
       </div>
 
       {missing ? (

@@ -167,6 +167,21 @@ export function BackingTracksScreen({
     );
   }, []);
 
+  const handleUseNone = () => {
+    remountTransport({
+      bpm: transportInitial.bpm,
+      signature: transportInitial.signature,
+      volume: transportInitial.volume,
+      grooveId: null,
+      drumVolume: transportInitial.drumVolume,
+      countInBars: transportInitial.countInBars,
+      audioTrackId: null,
+      audioTrackName: "",
+      audioTrackMode: "original",
+    });
+    setActiveItem({ kind: "none", id: null });
+  };
+
   const remountTransport = (initial) => {
     setTransportInitial(initial);
     setTransportKey((previous) => previous + 1);
@@ -340,6 +355,15 @@ export function BackingTracksScreen({
             <Plus className="h-4 w-4" />
             Faixa
           </Button>
+          <Button
+            variant="secondary"
+            onClick={handleUseNone}
+            aria-label="Sem acompanhamento"
+            className="sm:ml-auto"
+          >
+            <Disc3 className="h-4 w-4" />
+            Nenhum
+          </Button>
         </div>
 
         <div className="mt-3 space-y-2.5">
@@ -363,7 +387,6 @@ export function BackingTracksScreen({
                         <Badge tone="slate">
                           {KIT_LABELS[groove.kit] ?? groove.kit}
                         </Badge>
-                        {isActive && <Badge tone="amber">Em uso</Badge>}
                       </div>
                       <p className="mt-1 text-xs leading-relaxed text-slate-400">
                         {groove.description}
@@ -375,12 +398,17 @@ export function BackingTracksScreen({
                     </div>
 
                     <Button
-                      variant="secondary"
+                      variant={isActive ? "secondary" : "secondary"}
                       onClick={() => handleUseGroove(groove)}
-                      className="w-full sm:w-auto"
+                      className={classNames(
+                        "w-full sm:w-auto",
+                        isActive
+                          ? "border-amber-500 bg-amber-500/20 text-amber-300"
+                          : "border-slate-800 text-slate-300 hover:bg-slate-800/60 hover:text-slate-200",
+                      )}
                     >
                       <Play className="h-4 w-4" />
-                      Usar
+                      {isActive ? "Em uso" : "Usar"}
                     </Button>
                   </div>
                 </Card>
@@ -411,7 +439,6 @@ export function BackingTracksScreen({
                         ) : track.shared ? (
                           <Badge tone="green">Compartilhada</Badge>
                         ) : null}
-                        {isActive && <Badge tone="amber">Em uso</Badge>}
                       </div>
                       <p className="mt-1 text-[11px] text-slate-500">
                         {track.originalBpm} BPM original ·{" "}
@@ -429,10 +456,15 @@ export function BackingTracksScreen({
                       <Button
                         variant="secondary"
                         onClick={() => handleUseTrack(track)}
-                        className="flex-1 sm:flex-none"
+                        className={classNames(
+                          "flex-1 sm:flex-none",
+                          isActive
+                            ? "border-amber-500 bg-amber-500/20 text-amber-300"
+                            : "border-slate-800 text-slate-300 hover:bg-slate-800/60 hover:text-slate-200",
+                        )}
                       >
                         <Play className="h-4 w-4" />
-                        Usar
+                        {isActive ? "Em uso" : "Usar"}
                       </Button>
 
                       {isProfessorTrack && missing && (

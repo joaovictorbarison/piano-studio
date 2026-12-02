@@ -23,6 +23,31 @@ export function urlDoOEmbed(url) {
 }
 
 /**
+ * Extrai o shortcode de uma URL do Instagram (p, reel ou tv).
+ *
+ * @param {string} url URL canônica do post/reel.
+ * @returns {string | null}
+ */
+export function extrairShortcode(url) {
+  const match = String(url).match(
+    /instagram\.com\/(?:p|reel|tv)\/([A-Za-z0-9_-]{11,})/,
+  );
+  return match ? match[1] : null;
+}
+
+/**
+ * URL do embed do Instagram em iframe (sem injetar HTML externo).
+ *
+ * @param {string} url URL canônica do post/reel.
+ * @returns {string | null}
+ */
+export function urlDoEmbedIframe(url) {
+  const shortcode = extrairShortcode(url);
+  if (!shortcode) return null;
+  return `https://www.instagram.com/p/${shortcode}/embed/`;
+}
+
+/**
  * Só deixa passar HTML que realmente parece um embed do Instagram, sem
  * nenhum `<script>` (o script de embed é carregado pelo próprio componente).
  *

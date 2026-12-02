@@ -145,3 +145,64 @@ test("schema.sql: bucket faixas é privado e tem políticas de Storage", () => {
     assert.match(schema, new RegExp(`CREATE POLICY "${nome}"\\s+ON storage\\.objects`));
   }
 });
+
+test("schema.sql: nenhuma política usa USING (true) (acesso irrestrito)", () => {
+  const permissivas = [...schema.matchAll(
+    /CREATE POLICY\s+"([^"]+)"\s+ON\s+(\w+)\s+FOR\s+(SELECT|INSERT|UPDATE|DELETE|ALL)\s+USING\s*\(\s*true\s*\)/gi,
+  )];
+
+  assert.deepEqual(
+    permissivas.map((m) => `${m[2]}: ${m[1]} (${m[3]})`),
+    [],
+    "políticas com USING (true) liberam acesso irrestrito à tabela",
+  );
+});
+
+test("schema.sql: convites só são lidos pelo dono da turma/professor", () => {
+  assert.match(schema, /DROP POLICY IF EXISTS "ler convite por código" ON invites/);
+  assert.match(
+    schema,
+    /CREATE POLICY "dono lê convites da própria turma" ON invites FOR SELECT/,
+  );
+  assert.match(schema, /DROP POLICY IF EXISTS "ler convite professor por código" ON professor_invites/);
+  assert.match(
+    schema,
+    /CREATE POLICY "professor lê próprios convites" ON professor_invites FOR SELECT/,
+  );
+  assert.doesNotMatch(schema, /USING\s*\(\s*true\s*\)/);
+});
+
+test("schema.sql: posts e comentários só em comunidades acessíveis", () => {
+  assert.match(
+    schema,
+    /CREATE POLICY "autor cria post" ON posts FOR INSERT[\s\S]*WITH CHECK[\s\S]*professor_students/,
+  );
+  assert.match(
+    schema,
+    /CREATE POLICY "autor cria comentário" ON post_comments FOR INSERT[\s\S]*professor_students/,
+  );
+});
+
+test("schema.sql: bucket faixas tem limite de tamanho e tipos de áudio", () => {
+  assert.match(schema, /WHERE id = 'faixas'/);
+  assert.match(schema, /file_size_limit = 26214400/);
+  assert.match(schema, /audio\/mpeg/);
+  assert.match(schema, /audio\/wav/);
+  assert.match(schema, /audio\/flac/);
+});
+
+test("schema.sql: função entrar_na_turma existe como SECURITY DEFINER", () => {
+  assert.match(
+    schema,
+    /CREATE OR REPLACE FUNCTION public\.entrar_na_turma\(/,
+  );
+  assert.match(
+    schema,
+    /public\.entrar_na_turma\s*\(\s*p_code TEXT, p_user_id UUID, p_display_name TEXT\s*\)/,
+  );
+  assert.match(
+    schema,
+    /entrar_na_turma[\s\S]*?LANGUAGE plpgsql SECURITY DEFINER/,
+  );
+  assert.match(schema, /GRANT EXECUTE ON FUNCTION public\.entrar_na_turma\(TEXT, UUID, TEXT\)/);
+});

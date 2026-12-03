@@ -21,6 +21,9 @@ import { supabaseClient } from "./supabase.js";
 /** Limite por arquivo: 10 MB. */
 export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
 
+/** Extensões de imagem aceitas como material. */
+const IMAGE_MATERIAL_EXTENSIONS = [".jpg", ".jpeg", ".png", ".gif", ".webp"];
+
 export { isMediaStorageAvailable as isAttachmentStorageAvailable } from "./mediaDb.js";
 
 /**
@@ -45,8 +48,34 @@ export function isReadableAttachment(attachment) {
   if (!attachment) return false;
   if (isMidiAttachmentName(attachment.name)) return false;
 
-  const type = String(attachment.type ?? "").toLowerCase();
-  return type === "application/pdf" || type.startsWith("image/");
+  // Fonte única de verdade: o helper decide pdf/imagem por MIME ou extensão.
+  const tipo = detectarTipoMaterial(attachment);
+  return tipo === "pdf" || tipo === "image";
+}
+
+/**
+ * Tipo do material: "pdf" | "image" | "outro".
+ *
+ * Detecta por MIME ou por extensão do nome. PDF: MIME `application/pdf` ou
+ * extensão `.pdf`. Imagem: MIME `image/*` ou extensão de imagem. Senão: "outro".
+ * A extensão (nome) é a fonte quando o MIME vem vazio/ausente.
+ *
+ * @param {{ blob?: Blob, type?: string, name?: string }|null|undefined} material
+ * @returns {"pdf" | "image" | "outro"}
+ */
+export function detectarTipoMaterial(material = {}) {
+  if (!material) return "outro";
+  const { blob, type, name } = material;
+  const typeStr = String(type ?? blob?.type ?? "").toLowerCase();
+  const nameStr = String(name ?? "").toLowerCase();
+  const dotIndex = nameStr.lastIndexOf(".");
+  const ext = dotIndex === -1 ? "" : nameStr.slice(dotIndex);
+
+  if (typeStr === "application/pdf" || ext === ".pdf") return "pdf";
+  if (typeStr.startsWith("image/") || IMAGE_MATERIAL_EXTENSIONS.includes(ext)) {
+    return "image";
+  }
+  return "outro";
 }
 
 /**
@@ -103,8 +132,8 @@ export function validateAttachmentFile(file) {
     type === "audio/mid" ||
     type === "audio/x-step";
 
-  const isPdfOrImage =
-    type === "application/pdf" || type.startsWith("image/");
+  const materialTipo = detectarTipoMaterial(file);
+  const isPdfOrImage = materialTipo === "pdf" || materialTipo === "image";
 
   if (!isMidi && !isPdfOrImage) {
     return { ok: false, error: "Use um MIDI, um PDF ou uma imagem." };

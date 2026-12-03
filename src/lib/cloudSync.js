@@ -637,6 +637,27 @@ export async function listarTurmasDoAluno() {
 }
 
 /**
+ * Atualiza o nome da turma (escola) do professor.
+ *
+ * @param {string} nome
+ * @returns {Promise<{ ok: true } | { ok: false, error: string }>}
+ */
+export async function atualizarNomeDaTurma(nome) {
+  if (!nome?.trim()) return failure("Nome não informado.");
+  try {
+    const { data, error } = await supabaseClient().rpc("atualizar_nome_da_turma", {
+      p_nome: nome.trim(),
+    });
+    if (error) return failure(error.message);
+    const result = typeof data === "string" ? JSON.parse(data) : data;
+    if (!result?.ok) return failure(result?.error ?? "Não foi possível atualizar.");
+    return { ok: true };
+  } catch (error) {
+    return failure(error?.message ?? "Não foi possível atualizar o nome da turma.");
+  }
+}
+
+/**
  * Gera um novo convite para uma turma do professor (se o professor for o dono).
  *
  * @param {string} classroomId

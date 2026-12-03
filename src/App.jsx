@@ -113,6 +113,7 @@ import {
   listarTurmasDoAluno,
   listarTurmasDoProfessor,
   marcarAtribuicaoConcluida,
+  atualizarNomeDaTurma,
   meuProfessorId,
 } from "./lib/cloudSync.js";
 import { AboutScreen } from "./screens/AboutScreen.jsx";
@@ -338,28 +339,6 @@ export default function App() {
    * offline ou sem turma fica vazio.
    */
   const [turmaNome, setTurmaNome] = useState("");
-
-  /**
-   * Nome da escola definido pelo professor, exibido na aba Escola.
-   * Persistido no localStorage (sem migration no Supabase).
-   */
-  const [nomeEscola, setNomeEscola] = useState(() => {
-    try {
-      return localStorage.getItem("12notas:nomeEscola") ?? "";
-    } catch {
-      return "";
-    }
-  });
-
-  useEffect(() => {
-    try {
-      if (nomeEscola) {
-        localStorage.setItem("12notas:nomeEscola", nomeEscola);
-      }
-    } catch {
-      // sem storage: ignora
-    }
-  }, [nomeEscola]);
 
   useEffect(() => {
     if (cloud.status !== "conectado") {
@@ -1707,6 +1686,18 @@ export default function App() {
   }, [desvincularProfessor, back]);
 
   /**
+   * Atualiza o nome da turma (escola) do professor e reflete imediatamente
+   * no estado local para que a tela Escola mostre o novo nome sem recarregar.
+   */
+  const handleAtualizarNomeDaTurma = useCallback(async (nome) => {
+    if (!nome?.trim()) return;
+    const resultado = await atualizarNomeDaTurma(nome.trim());
+    if (resultado.ok) {
+      setTurmaNome(nome.trim());
+    }
+  }, [atualizarNomeDaTurma, setTurmaNome]);
+
+  /**
    * F7C/LGPD — Apaga a conta na nuvem e os dados locais deste aparelho.
    * A confirmação acontece aqui para valer tanto em Configurações quanto em
    * Privacidade; a tela só recebe o resultado.
@@ -2281,7 +2272,7 @@ export default function App() {
             onNavigate={navigate}
             notificationCount={notificationCount}
             turmaNome={turmaNome}
-            nomeEscola={nomeEscola}
+            nomeEscola={turmaNome}
             conectado={cloud.status === "conectado"}
             tipo={cloud.type}
             alunoVinculado={alunoVinculado}
@@ -2335,8 +2326,8 @@ export default function App() {
             key={state.settings.userName}
             cloud={cloud}
             state={state}
-            nomeEscola={nomeEscola}
-            setNomeEscola={setNomeEscola}
+            nomeEscola={turmaNome}
+            setNomeEscola={handleAtualizarNomeDaTurma}
             onBack={back}
             onOpenCuration={openCuration}
             onAddSharedTrack={addSharedAudioTrack}

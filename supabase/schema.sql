@@ -1304,3 +1304,27 @@ CREATE POLICY "professor remove arquivo de faixa"
     bucket_id = 'faixas'
     AND (storage.foldername(name))[1] = auth.uid()::text
   );
+
+-- Atualiza o nome da turma (escola) do professor.
+-- SECURITY DEFINER porque valida que o dono da turma é quem está atualizando.
+CREATE OR REPLACE FUNCTION public.atualizar_nome_da_turma(p_nome TEXT) RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'Sem sessão ativa.');
+  END IF;
+
+  UPDATE classrooms
+  SET name = p_nome
+  WHERE owner_id = auth.uid()
+    AND id = (SELECT id FROM classrooms WHERE owner_id = auth.uid() ORDER BY created_at DESC LIMIT 1);
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'Turma não encontrada.');
+  END IF;
+
+  RETURN jsonb_build_object('ok', true);
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.atualizar_nome_da_turma(TEXT) TO anon;

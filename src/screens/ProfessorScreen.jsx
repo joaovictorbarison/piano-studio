@@ -35,6 +35,7 @@ import {
   removerAtribuicao,
   removerMaterial,
   uploadMaterialFile,
+  atualizarNomeDaTurma,
 } from "../lib/cloudSync.js";
 
 export function ProfessorScreen({
@@ -59,6 +60,7 @@ export function ProfessorScreen({
   const [progressoPorAluno, setProgressoPorAluno] = useState({});
 
   const [nomeEscolaInput, setNomeEscolaInput] = useState(nomeEscola ?? "");
+  const [salvandoNomeEscola, setSalvandoNomeEscola] = useState(false);
 
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
@@ -104,12 +106,19 @@ export function ProfessorScreen({
     carregar();
   }, [carregar]);
 
-  // Persiste o nome da escola à medida que o professor digita.
-  useEffect(() => {
-    if (nomeEscolaInput.trim()) {
-      setNomeEscola(nomeEscolaInput.trim());
+  const handleSalvarNomeEscola = useCallback(async () => {
+    const nome = nomeEscolaInput.trim();
+    if (!nome) return;
+    setSalvandoNomeEscola(true);
+    setErro("");
+    const result = await atualizarNomeDaTurma(nome);
+    if (!result.ok) {
+      setSalvandoNomeEscola(false);
+      setErro(result.error);
+      return;
     }
-  }, [nomeEscolaInput, setNomeEscola]);
+    setSalvandoNomeEscola(false);
+  }, [nomeEscolaInput, atualizarNomeDaTurma]);
 
   const handleGerarConvite = useCallback(async () => {
     setErro("");
@@ -244,22 +253,29 @@ export function ProfessorScreen({
 
       {/* Nome da escola (exibido na tela Escola para alunos e professor) */}
       <Card className="mb-4">
-        <div className="flex items-center justify-between gap-3 px-4 py-3">
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-              Nome da escola
-            </p>
+        <div className="px-4 py-3">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+            Nome da escola
+          </p>
+          <div className="flex items-end gap-2">
             <input
               value={nomeEscolaInput}
               onChange={(e) => setNomeEscolaInput(e.target.value)}
               placeholder="Ex.: Escola de Piano da Silva"
               aria-label="Nome da escola"
-              className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-amber-500"
+              className="min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-amber-500"
             />
-            <p className="mt-1 text-[10px] text-slate-500">
-              Aparece para os alunos na tela "Escola".
-            </p>
+            <Button
+              onClick={handleSalvarNomeEscola}
+              disabled={salvandoNomeEscola || !nomeEscolaInput.trim()}
+              className="shrink-0"
+            >
+              {salvandoNomeEscola ? "Salvando…" : "Salvar"}
+            </Button>
           </div>
+          <p className="mt-1 text-[10px] text-slate-500">
+            Aparece para os alunos na tela "Escola".
+          </p>
         </div>
       </Card>
 

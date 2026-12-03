@@ -3,12 +3,15 @@
  *
  * Lista apenas linhas reais da tabela `materials` (título, descrição,
  * data de publicação e link externo quando houver). Sem upload, sem player e sem posts —
- * vídeos por link continuam na Comunidade (decisão da spec).
+ * vídeos por link continuam na Comunidade (decisão da spec). Material com
+ * `storage_path` ganha "Baixar arquivo" e "Ver" (visualizador via ScoreViewer).
  */
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Link2 } from "lucide-react";
 
 import { Badge, Button, Card, PageHeader } from "../components/ui.jsx";
+import { ScoreViewer } from "../components/ScoreViewer.jsx";
+import { detectarTipoMaterial } from "../lib/attachments.js";
 import { downloadCurationFile } from "../lib/curation.js";
 import {
   listarMateriaisAlunoDireto,
@@ -44,6 +47,40 @@ async function baixarMaterialArquivo(storagePath, title) {
 }
 
 export function MaterialCard({ material }) {
+  const [abrirVer, setAbrirVer] = useState(false);
+  const [attachment, setAttachment] = useState(null);
+
+  // Loader do ScoreViewer: recebe o storage_path e devolve o blob via download.
+  const loadMaterial = useCallback(
+    async (attachmentId) => downloadCurationFile({ path: attachmentId }),
+    [],
+  );
+
+  const abrirNoVisualizador = useCallback(async () => {
+    const result = await downloadCurationFile({ path: material.storage_path });
+    if (!result.ok || !result.blob) return;
+
+    const tipo = detectarTipoMaterial({
+      blob: result.blob,
+      type: result.blob.type,
+      name: material.title,
+    });
+
+    // Só abre o visualizador para PDF e imagem; outros tipos ficam de fora.
+    if (tipo !== "pdf" && tipo !== "image") {
+      setAbrirVer(false);
+      return;
+    }
+
+    setAttachment({
+      id: material.storage_path,
+      name: material.title,
+      type: String(result.blob.type ?? ""),
+      size: Number(result.blob.size ?? 0),
+    });
+    setAbrirVer(true);
+  }, [material.storage_path, material.title]);
+
   return (
     <Card>
       <p className="text-sm font-semibold text-slate-100">{material.title}</p>
@@ -67,9 +104,27 @@ export function MaterialCard({ material }) {
         </a>
       ) : null}
       {material.storage_path ? (
-        <Button variant="secondary" onClick={() => baixarMaterialArquivo(material.storage_path, material.title)} className="mt-2">
-          Baixar arquivo
-        </Button>
+        <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+          <Button
+            variant="secondary"
+            onClick={() => baixarMaterialArquivo(material.storage_path, material.title)}
+            className="min-h-11"
+          >
+            Baixar arquivo
+          </Button>
+          <Button variant="secondary" onClick={abrirNoVisualizador} className="min-h-11">
+            Ver
+          </Button>
+        </div>
+      ) : null}
+      {abrirVer && attachment ? (
+        <div className="mt-3">
+          <ScoreViewer
+            attachments={[attachment]}
+            load={loadMaterial}
+            heightClassName="h-[60vh]"
+          />
+        </div>
       ) : null}
     </Card>
   );

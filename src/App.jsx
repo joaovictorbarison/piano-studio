@@ -1690,11 +1690,13 @@ export default function App() {
    * no estado local para que a tela Escola mostre o novo nome sem recarregar.
    */
   const handleAtualizarNomeDaTurma = useCallback(async (nome) => {
-    if (!nome?.trim()) return;
+    if (!nome?.trim()) return { ok: false, error: "Nome não informado." };
     const resultado = await atualizarNomeDaTurma(nome.trim());
     if (resultado.ok) {
       setTurmaNome(nome.trim());
+      return { ok: true };
     }
+    return { ok: false, error: resultado.error };
   }, [atualizarNomeDaTurma, setTurmaNome]);
 
   /**

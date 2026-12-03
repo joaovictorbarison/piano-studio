@@ -35,7 +35,6 @@ import {
   removerAtribuicao,
   removerMaterial,
   uploadMaterialFile,
-  atualizarNomeDaTurma,
 } from "../lib/cloudSync.js";
 
 export function ProfessorScreen({
@@ -111,14 +110,12 @@ export function ProfessorScreen({
     if (!nome) return;
     setSalvandoNomeEscola(true);
     setErro("");
-    const result = await atualizarNomeDaTurma(nome);
-    if (!result.ok) {
-      setSalvandoNomeEscola(false);
-      setErro(result.error);
-      return;
-    }
+    const result = await setNomeEscola(nome);
     setSalvandoNomeEscola(false);
-  }, [nomeEscolaInput, atualizarNomeDaTurma]);
+    if (!result.ok) {
+      setErro(result.error);
+    }
+  }, [nomeEscolaInput, setNomeEscola]);
 
   const handleGerarConvite = useCallback(async () => {
     setErro("");

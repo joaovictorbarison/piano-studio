@@ -80,6 +80,9 @@ export function ChatScreen({ cloud, onBack }) {
   // Recebe novas mensagens em tempo real (Supabase Realtime).
   const canalRef = useRef(null);
 
+  // Fallback: polling periódico caso o Realtime não esteja configurado no banco.
+  const pollingRef = useRef(null);
+
   useEffect(() => {
     if (!professorId || !studentId) return undefined;
 
@@ -113,13 +116,22 @@ export function ChatScreen({ cloud, onBack }) {
 
     canalRef.current = canal;
 
+    // Polling de segurança: recarrega mensagens a cada 5 segundos.
+    pollingRef.current = setInterval(() => {
+      carregarMensagens();
+    }, 5000);
+
     return () => {
       if (canalRef.current) {
         supabaseClient().removeChannel(canalRef.current);
         canalRef.current = null;
       }
+      if (pollingRef.current) {
+        clearInterval(pollingRef.current);
+        pollingRef.current = null;
+      }
     };
-  }, [professorId, studentId]);
+  }, [professorId, studentId, carregarMensagens]);
 
   // Scroll para o final quando as mensagens mudam.
   useEffect(() => {

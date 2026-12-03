@@ -494,6 +494,9 @@ WITH CHECK (
   )
 );
 
+-- Necessário para o Supabase Realtime (postgres_changes) capturar INSERTs.
+ALTER TABLE chat_messages REPLICA IDENTITY FULL;
+
 -- Somente o remetente edita/apaga sua própria mensagem.
 DROP POLICY IF EXISTS "remetente edita própria mensagem de chat" ON chat_messages;
 CREATE POLICY "remetente edita própria mensagem de chat" ON chat_messages FOR UPDATE

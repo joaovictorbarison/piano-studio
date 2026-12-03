@@ -9,7 +9,6 @@ import {
   Plus,
   Users,
   BookOpen,
-  MessageSquare,
   FileText,
   Link2,
   Trash2,
@@ -27,12 +26,10 @@ import {
   atribuirRotinaDireto,
   buscarProgressoAluno,
   criarMaterialDireto,
-  enviarFeedbackDireto,
   gerarConviteProfessor,
   listarAlunosDoProfessor,
   listarAtribuicoesProfessorDireto,
   listarConvitesProfessor,
-  listarFeedbacksProfessorDireto,
   listarMateriaisProfessorDireto,
   removerAlunoDoProfessor,
   removerAtribuicao,
@@ -51,7 +48,6 @@ export function ProfessorScreen({
   const [alunos, setAlunos] = useState([]);
   const [convites, setConvites] = useState([]);
   const [atribuicoes, setAtribuicoes] = useState([]);
-  const [feedbacks, setFeedbacks] = useState([]);
   const [materiais, setMateriais] = useState([]);
   const [curadorias, setCuradorias] = useState([]);
   const [buscaCuradoria, setBuscaCuradoria] = useState("");
@@ -69,12 +65,6 @@ export function ProfessorScreen({
   const [alunoSelecionadoId, setAlunoSelecionadoId] = useState("");
   const [atribuindo, setAtribuindo] = useState(false);
 
-  // Feedback
-  const [feedbackAlunoId, setFeedbackAlunoId] = useState("");
-  const [feedbackSessaoId, setFeedbackSessaoId] = useState("");
-  const [feedbackTexto, setFeedbackTexto] = useState("");
-  const [enviandoFeedback, setEnviandoFeedback] = useState(false);
-
   // Material
   const [materialTitulo, setMaterialTitulo] = useState("");
   const [materialDesc, setMaterialDesc] = useState("");
@@ -87,11 +77,10 @@ export function ProfessorScreen({
   const carregar = useCallback(async () => {
     setCarregando(true);
     setErro("");
-    const [ra, rc, rattr, rfb, rmat, rcur, rfx] = await Promise.all([
+    const [ra, rc, rattr, rmat, rcur, rfx] = await Promise.all([
       listarAlunosDoProfessor(),
       listarConvitesProfessor(),
       listarAtribuicoesProfessorDireto(),
-      listarFeedbacksProfessorDireto(),
       listarMateriaisProfessorDireto(),
       listarMinhasCuradorias(),
       listarMinhasFaixas(),
@@ -99,7 +88,6 @@ export function ProfessorScreen({
     if (ra.ok) setAlunos(ra.members ?? []);
     if (rc.ok) setConvites(rc.invites ?? []);
     if (rattr.ok) setAtribuicoes(rattr.assignments ?? []);
-    if (rfb.ok) setFeedbacks(rfb.feedbacks ?? []);
     if (rmat.ok) setMateriais(rmat.materials ?? []);
     if (rcur.ok) setCuradorias(rcur.curations ?? []);
     if (rfx.ok) setSharedFaixas(rfx.tracks ?? []);
@@ -164,22 +152,6 @@ export function ProfessorScreen({
     setAtribuindo(false);
   }, [rotinaSelecionadaId, alunoSelecionadoId, rotinas, carregar]);
 
-  const handleEnviarFeedback = useCallback(async () => {
-    if (!feedbackAlunoId || !feedbackTexto.trim()) return;
-    setEnviandoFeedback(true);
-    setErro("");
-    const result = await enviarFeedbackDireto(feedbackAlunoId, feedbackSessaoId, feedbackTexto);
-    if (!result.ok) {
-      setErro(result.error);
-      setEnviandoFeedback(false);
-      return;
-    }
-    setFeedbackTexto("");
-    setFeedbackSessaoId("");
-    await carregar();
-    setEnviandoFeedback(false);
-  }, [feedbackAlunoId, feedbackSessaoId, feedbackTexto, carregar]);
-
   const handleCriarMaterial = useCallback(async () => {
     if (!materialTitulo.trim()) return;
     setCriandoMaterial(true);
@@ -231,7 +203,7 @@ export function ProfessorScreen({
       <PageHeader
         eyebrow="Professor"
         title="Meus alunos"
-        subtitle="Gerencie alunos, tarefas, feedback e materiais."
+        subtitle="Gerencie alunos, tarefas e materiais."
         action={
           <Button variant="ghost" onClick={onBack} className="shrink-0">
             <ArrowLeft className="h-4 w-4" />
@@ -252,7 +224,6 @@ export function ProfessorScreen({
           { id: "alunos", label: "Alunos", icon: Users },
           { id: "convites", label: "Convites", icon: Plus },
           { id: "atribuicoes", label: "Tarefas", icon: BookOpen },
-          { id: "feedback", label: "Feedback", icon: MessageSquare },
           { id: "materiais", label: "Materiais", icon: FileText },
           { id: "curadoria", label: "Curadoria", icon: Music },
           { id: "faixas", label: "Faixas", icon: Music },
@@ -397,69 +368,6 @@ export function ProfessorScreen({
                         <Button variant="ghost" onClick={() => handleRemoverAtribuicao(a.id)} className="shrink-0 text-red-300">
                           <Trash2 className="h-4 w-4" />
                         </Button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </Card>
-            </div>
-          )}
-
-          {aba === "feedback" && (
-            <div className="space-y-3">
-              <Card>
-                <h2 className="text-sm font-bold text-slate-100">Enviar feedback</h2>
-                <div className="mt-3 grid gap-2">
-                  <select
-                    value={feedbackAlunoId}
-                    onChange={(e) => setFeedbackAlunoId(e.target.value)}
-                    aria-label="Aluno"
-                    className="min-h-11 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none"
-                  >
-                    <option value="">Selecione o aluno</option>
-                    {alunos.map((a) => (
-                      <option key={a.user_id} value={a.user_id}>{a.display_name || "Aluno"}</option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    value={feedbackSessaoId}
-                    onChange={(e) => setFeedbackSessaoId(e.target.value)}
-                    placeholder="ID da sessão (opcional)"
-                    aria-label="ID da sessão"
-                    className="min-h-11 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none"
-                  />
-                  <textarea
-                    value={feedbackTexto}
-                    onChange={(e) => setFeedbackTexto(e.target.value)}
-                    placeholder="Comentário para o aluno…"
-                    aria-label="Comentário"
-                    rows={3}
-                    className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none"
-                  />
-                  <Button
-                    onClick={handleEnviarFeedback}
-                    disabled={enviandoFeedback || !feedbackAlunoId || !feedbackTexto.trim()}
-                    className="shrink-0"
-                  >
-                    <Send className="h-4 w-4" />
-                    {enviandoFeedback ? "Enviando…" : "Enviar"}
-                  </Button>
-                </div>
-              </Card>
-
-              <Card>
-                <h2 className="text-sm font-bold text-slate-100">Feedbacks enviados ({feedbacks.length})</h2>
-                {feedbacks.length === 0 ? (
-                  <p className="mt-2 text-xs text-slate-500">Nenhum feedback enviado ainda.</p>
-                ) : (
-                  <ul className="mt-3 space-y-2">
-                    {feedbacks.map((f) => (
-                      <li key={f.id} className="rounded-xl border border-slate-800 bg-slate-950/40 px-3 py-2">
-                        <p className="text-sm text-slate-200">{f.comment}</p>
-                        <p className="mt-0.5 text-[11px] text-slate-500">
-                          Aluno: {nomeAluno(f.student_id)} · {new Date(f.created_at).toLocaleDateString("pt-BR")}
-                        </p>
                       </li>
                     ))}
                   </ul>

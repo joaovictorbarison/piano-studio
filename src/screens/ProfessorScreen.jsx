@@ -34,6 +34,7 @@ import {
   removerAlunoDoProfessor,
   removerAtribuicao,
   removerMaterial,
+  uploadMaterialFile,
 } from "../lib/cloudSync.js";
 
 export function ProfessorScreen({
@@ -70,6 +71,7 @@ export function ProfessorScreen({
   const [materialDesc, setMaterialDesc] = useState("");
   const [materialUrl, setMaterialUrl] = useState("");
   const [materialAlunoId, setMaterialAlunoId] = useState("");
+  const [materialFile, setMaterialFile] = useState(null);
   const [criandoMaterial, setCriandoMaterial] = useState(false);
 
   const rotinas = state?.routines ?? [];
@@ -156,12 +158,22 @@ export function ProfessorScreen({
     if (!materialTitulo.trim()) return;
     setCriandoMaterial(true);
     setErro("");
+    let storagePath = null;
+    if (materialFile) {
+      const upload = await uploadMaterialFile(materialFile);
+      if (!upload.ok) {
+        setCriandoMaterial(false);
+        setErro(upload.error ?? "Falha no upload do arquivo.");
+        return;
+      }
+      storagePath = upload.path;
+    }
     const result = await criarMaterialDireto(
       materialAlunoId || null,
       materialTitulo,
       materialDesc || null,
       materialUrl || null,
-      null,
+      storagePath,
     );
     if (!result.ok) {
       setErro(result.error);
@@ -172,9 +184,10 @@ export function ProfessorScreen({
     setMaterialDesc("");
     setMaterialUrl("");
     setMaterialAlunoId("");
+    setMaterialFile(null);
     await carregar();
     setCriandoMaterial(false);
-  }, [materialTitulo, materialDesc, materialUrl, materialAlunoId, carregar]);
+  }, [materialTitulo, materialDesc, materialUrl, materialAlunoId, materialFile, carregar]);
 
   const handleRemoverMaterial = useCallback(async (id) => {
     setErro("");
@@ -405,6 +418,21 @@ export function ProfessorScreen({
                     aria-label="Link"
                     className="min-h-11 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none"
                   />
+                  <div>
+                    <label
+                      htmlFor="material-arquivo"
+                      className="text-[10px] font-bold uppercase tracking-wider text-slate-500"
+                    >
+                      Anexo (opcional)
+                    </label>
+                    <input
+                      id="material-arquivo"
+                      type="file"
+                      accept="application/pdf,image/*,.mid,.midi,audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac,video/*,.mp4,.mov,.avi"
+                      onChange={(e) => setMaterialFile(e.target.files?.[0] ?? null)}
+                      className="mt-1.5 block min-h-11 w-full cursor-pointer rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-800 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-slate-200"
+                    />
+                  </div>
                   <select
                     value={materialAlunoId}
                     onChange={(e) => setMaterialAlunoId(e.target.value)}

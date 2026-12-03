@@ -8,7 +8,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Link2 } from "lucide-react";
 
-import { Button, Card, PageHeader } from "../components/ui.jsx";
+import { Badge, Button, Card, PageHeader } from "../components/ui.jsx";
+import { downloadCurationFile } from "../lib/curation.js";
 import {
   listarMateriaisAlunoDireto,
   listarMateriaisProfessorDireto,
@@ -24,6 +25,21 @@ function formatarDataMaterial(createdAt) {
     return new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" }).format(data);
   } catch {
     return DATA_INDISPONIVEL;
+  }
+}
+
+async function baixarMaterialArquivo(storagePath, title) {
+  if (!storagePath) return;
+  const r = await downloadCurationFile({ path: storagePath });
+  if (r.ok && r.blob) {
+    const url = URL.createObjectURL(r.blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = title ? `${title}` : "material";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   }
 }
 
@@ -49,6 +65,11 @@ export function MaterialCard({ material }) {
           <Link2 className="h-3.5 w-3.5 shrink-0" />
           {material.url}
         </a>
+      ) : null}
+      {material.storage_path ? (
+        <Button variant="secondary" onClick={() => baixarMaterialArquivo(material.storage_path, material.title)} className="mt-2">
+          Baixar arquivo
+        </Button>
       ) : null}
     </Card>
   );

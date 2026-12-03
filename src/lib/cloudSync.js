@@ -11,6 +11,7 @@
  */
 
 import { createBackupPayload } from "./backup.js";
+import { createId } from "../domain.js";
 import { supabaseClient } from "./supabase.js";
 
 /**
@@ -1235,6 +1236,22 @@ export async function listarMateriaisAlunoDireto() {
     return error ? failure(error.message) : { ok: true, materials: data ?? [] };
   } catch (error) {
     return failure(error?.message ?? "Não foi possível listar materiais.");
+  }
+}
+
+// Envia um arquivo de material (áudio, vídeo, docx, PDF) do professor para o
+// Storage privado e devolve o caminho para o registro do material.
+export async function uploadMaterialFile(file) {
+  const userId = await cloudUserId();
+  if (!userId) return { ok: false, error: "Sem sessão ativa." };
+  try {
+    const id = createId("mat");
+    const path = `${userId}/materiais/${id}`;
+    const { error } = await supabaseClient().storage.from("curadoria").upload(path, file, { upsert: false });
+    if (error) return { ok: false, error: error?.message ?? "Falha no upload." };
+    return { ok: true, path };
+  } catch (error) {
+    return { ok: false, error: error?.message ?? "Falha no upload." };
   }
 }
 

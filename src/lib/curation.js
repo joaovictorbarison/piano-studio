@@ -667,3 +667,25 @@ export async function loadCurationFile(attachment) {
     return { ok: false, error: "Conecte-se para baixar a partitura do professor." };
   }
 }
+
+/**
+ * Baixa um arquivo (partitura, anexo, material) do Storage privado.
+ *
+ * @param {{ path?: string, name?: string, type?: string }} attachment
+ * @returns {Promise<{ ok: true, blob: Blob } | { ok: false, error: string }>}
+ */
+export async function downloadCurationFile(attachment) {
+  const path = String(attachment?.path ?? "").trim();
+  if (!path) {
+    return { ok: false, error: "Conecte-se para baixar o arquivo." };
+  }
+  try {
+    const { data, error } = await supabaseClient().storage.from(CURATION_BUCKET).download(path);
+    if (error || !data) {
+      return { ok: false, error: "Conecte-se para baixar o arquivo." };
+    }
+    return { ok: true, blob: data };
+  } catch {
+    return { ok: false, error: "Conecte-se para baixar o arquivo." };
+  }
+}

@@ -19,19 +19,19 @@ const ESCOLA_ITEMS = [
   {
     id: "comunidade",
     title: "Comunidade",
-    description: "Feed da turma do professor",
+    description: "Compartilhamento de mensagens, vídeos e materiais entre a turma da escola.",
     icon: Users,
   },
   {
     id: "chat",
     title: "Chat",
-    description: "Conversa privada com seu professor ou aluno",
+    description: "Conversa privada entre professor e aluno.",
     icon: MessageCircle,
   },
   {
     id: "professor",
     title: "Professor",
-    description: "Alunos, rotinas e feedback",
+    description: "Gestão de sua escola: alunos, tarefas, aulas, curadoria de materiais, backing tracks.",
     icon: GraduationCap,
   },
   {
@@ -52,6 +52,7 @@ export function EscolaScreen({
   onNavigate,
   notificationCount = 0,
   turmaNome = null,
+  nomeEscola = null,
   conectado = false,
   tipo = null, // "professor" | "aluno" | null
   alunoVinculado = false,
@@ -61,8 +62,12 @@ export function EscolaScreen({
     <div>
       <PageHeader
         eyebrow="Escola"
-        title={turmaNome || "Minha escola"}
-        subtitle="Atalhos da sua turma: aulas, avisos e pessoas."
+        title={
+          tipo === "aluno" && !alunoVinculado
+            ? "Vincule-se a um professor"
+            : nomeEscola || turmaNome || "Minha escola"
+        }
+        subtitle="Atalhos da sua turma: aulas, materiais, comunidade e chat."
       />
 
       <div className="space-y-2">

@@ -40,6 +40,8 @@ import {
 export function ProfessorScreen({
   cloud,
   state,
+  nomeEscola,
+  setNomeEscola,
   onBack,
   onOpenCuration,
   sharedTracks = [],
@@ -55,6 +57,8 @@ export function ProfessorScreen({
   const [showFaixaForm, setShowFaixaForm] = useState(false);
   const [sharedFaixas, setSharedFaixas] = useState([]);
   const [progressoPorAluno, setProgressoPorAluno] = useState({});
+
+  const [nomeEscolaInput, setNomeEscolaInput] = useState(nomeEscola ?? "");
 
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
@@ -99,6 +103,13 @@ export function ProfessorScreen({
   useEffect(() => {
     carregar();
   }, [carregar]);
+
+  // Persiste o nome da escola à medida que o professor digita.
+  useEffect(() => {
+    if (nomeEscolaInput.trim()) {
+      setNomeEscola(nomeEscolaInput.trim());
+    }
+  }, [nomeEscolaInput, setNomeEscola]);
 
   const handleGerarConvite = useCallback(async () => {
     setErro("");
@@ -230,6 +241,27 @@ export function ProfessorScreen({
           {erro}
         </p>
       )}
+
+      {/* Nome da escola (exibido na tela Escola para alunos e professor) */}
+      <Card className="mb-4">
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+              Nome da escola
+            </p>
+            <input
+              value={nomeEscolaInput}
+              onChange={(e) => setNomeEscolaInput(e.target.value)}
+              placeholder="Ex.: Escola de Piano da Silva"
+              aria-label="Nome da escola"
+              className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-amber-500"
+            />
+            <p className="mt-1 text-[10px] text-slate-500">
+              Aparece para os alunos na tela "Escola".
+            </p>
+          </div>
+        </div>
+      </Card>
 
       {/* Abas */}
       <div className="mb-4 flex flex-wrap gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1">

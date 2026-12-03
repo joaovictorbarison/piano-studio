@@ -339,6 +339,28 @@ export default function App() {
    */
   const [turmaNome, setTurmaNome] = useState("");
 
+  /**
+   * Nome da escola definido pelo professor, exibido na aba Escola.
+   * Persistido no localStorage (sem migration no Supabase).
+   */
+  const [nomeEscola, setNomeEscola] = useState(() => {
+    try {
+      return localStorage.getItem("12notas:nomeEscola") ?? "";
+    } catch {
+      return "";
+    }
+  });
+
+  useEffect(() => {
+    try {
+      if (nomeEscola) {
+        localStorage.setItem("12notas:nomeEscola", nomeEscola);
+      }
+    } catch {
+      // sem storage: ignora
+    }
+  }, [nomeEscola]);
+
   useEffect(() => {
     if (cloud.status !== "conectado") {
       setTurmaNome("");
@@ -2259,6 +2281,7 @@ export default function App() {
             onNavigate={navigate}
             notificationCount={notificationCount}
             turmaNome={turmaNome}
+            nomeEscola={nomeEscola}
             conectado={cloud.status === "conectado"}
             tipo={cloud.type}
             alunoVinculado={alunoVinculado}
@@ -2312,6 +2335,8 @@ export default function App() {
             key={state.settings.userName}
             cloud={cloud}
             state={state}
+            nomeEscola={nomeEscola}
+            setNomeEscola={setNomeEscola}
             onBack={back}
             onOpenCuration={openCuration}
             onAddSharedTrack={addSharedAudioTrack}

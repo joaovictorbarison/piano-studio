@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, MessageCircle, Send, User } from "lucide-react";
 
 import { Badge, Button, Card, PageHeader } from "../components/ui.jsx";
+import { supabaseClient } from "../lib/supabase.js";
 import {
   cloudUserId,
   enviarChatMessage,
@@ -75,6 +76,50 @@ export function ChatScreen({ cloud, onBack }) {
   useEffect(() => {
     if (professorId && studentId) carregarMensagens();
   }, [professorId, studentId, carregarMensagens]);
+
+  // Recebe novas mensagens em tempo real (Supabase Realtime).
+  const canalRef = useRef(null);
+
+  useEffect(() => {
+    if (!professorId || !studentId) return undefined;
+
+    // Cancela a inscrição anterior, se houver.
+    if (canalRef.current) {
+      supabaseClient().removeChannel(canalRef.current);
+      canalRef.current = null;
+    }
+
+    const canal = supabaseClient()
+      .channel(`chat:${professorId}:${studentId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "chat_messages",
+          filter: `professor_id=eq.${professorId},student_id=eq.${studentId}`,
+        },
+        (payload) => {
+          const nova = payload.new;
+          if (!nova) return;
+          setMensagens((prev) => {
+            const jaExiste = prev.some((m) => m.id === nova.id);
+            if (jaExiste) return prev;
+            return [...prev, nova];
+          });
+        },
+      )
+      .subscribe();
+
+    canalRef.current = canal;
+
+    return () => {
+      if (canalRef.current) {
+        supabaseClient().removeChannel(canalRef.current);
+        canalRef.current = null;
+      }
+    };
+  }, [professorId, studentId]);
 
   // Scroll para o final quando as mensagens mudam.
   useEffect(() => {

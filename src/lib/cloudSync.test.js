@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   alunosComNome,
   apagarMinhaConta,
+  atualizarNomeDaTurma,
   contagensDoFeed,
   extrairResultadoRpc,
   gerarCodigoConvite,
@@ -227,4 +228,24 @@ test("resolverNomeDoResultado: resultado com display_name e sem ok explícito é
     resolverNomeDoResultado({ display_name: "Ana" }, "  Ana "),
     { ok: true, nome: "Ana" },
   );
+});
+
+test("atualizarNomeDaTurma recusa nome vazio", async () => {
+  const r = await atualizarNomeDaTurma("");
+  assert.equal(r.ok, false);
+  assert.match(r.error, /Nome/);
+});
+
+test("atualizarNomeDaTurma recusa nome só com espaços", async () => {
+  const r = await atualizarNomeDaTurma("   ");
+  assert.equal(r.ok, false);
+  assert.match(r.error, /Nome/);
+});
+
+test("atualizarNomeDaTurma aceita nome válido (sem erro de validação)", async () => {
+  const r = await atualizarNomeDaTurma("Escola de Piano Silva");
+  // Sem Supabase configurado, a RPC falha, mas a validação de entrada passa.
+  // O erro esperado é de rede/RPC, não de validação.
+  assert.equal(r.ok, false);
+  assert.ok(!r.error || !r.error.match(/Nome/));
 });

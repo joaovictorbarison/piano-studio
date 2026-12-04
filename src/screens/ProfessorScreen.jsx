@@ -117,6 +117,12 @@ export function ProfessorScreen({
     }
   }, [nomeEscolaInput, setNomeEscola]);
 
+  // Re-sync do input quando o nome da escola muda externamente (ex.: outro
+  // dispositivo salvou um nome diferente).
+  useEffect(() => {
+    setNomeEscolaInput(nomeEscola ?? "");
+  }, [nomeEscola]);
+
   const handleGerarConvite = useCallback(async () => {
     setErro("");
     const result = await gerarConviteProfessor();

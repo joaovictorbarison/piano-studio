@@ -82,7 +82,8 @@ export function ChatScreen({ cloud, onBack }) {
 
   const carregarMensagens = useCallback(async () => {
     if (!professorId || !studentId) return;
-    const r = await listarChatMessages(professorId, studentId, mensagensPagina, 0);
+    // Sempre lê as MENSAGENS_POR_PAGINA mais recentes (offset 0).
+    const r = await listarChatMessages(professorId, studentId, MENSAGENS_POR_PAGINA, 0);
     if (r.ok) {
       // O servidor retorna do mais novo para o mais velho; inverte para exibir
       // do mais antigo para o mais novo (topo para baixo).
@@ -91,7 +92,7 @@ export function ChatScreen({ cloud, onBack }) {
     } else {
       setErro(r.error);
     }
-  }, [professorId, studentId, mensagensPagina]);
+  }, [professorId, studentId]);
 
   const carregarMaisMensagens = useCallback(async () => {
     if (!professorId || !studentId) return;
@@ -115,6 +116,7 @@ export function ChatScreen({ cloud, onBack }) {
     setCarregandoMais(false);
   }, [professorId, studentId, mensagensPagina]);
 
+  // Carrega o histórico inicial (sempre as mais recentes) quando a conversa muda.
   useEffect(() => {
     if (professorId && studentId) carregarMensagens();
   }, [professorId, studentId, carregarMensagens]);
@@ -160,9 +162,10 @@ export function ChatScreen({ cloud, onBack }) {
     canalRef.current = canal;
 
     // Polling de segurança: recarrega as mais recentes e faz merge (não apaga
-    // mensagens que chegaram pelo Realtime).
+    // mensagens que chegaram pelo Realtime). Busca sempre as MENSAGENS_POR_PAGINA
+    // mais recentes (offset 0), independente da página de "Ver mais".
     pollingRef.current = setInterval(async () => {
-      const r = await listarChatMessages(professorId, studentId, mensagensPagina, 0);
+      const r = await listarChatMessages(professorId, studentId, MENSAGENS_POR_PAGINA, 0);
       if (!r.ok) return;
       const novas = [...r.messages].reverse(); // mais antigo -> mais novo
       setMensagens((prev) => {
@@ -184,7 +187,7 @@ export function ChatScreen({ cloud, onBack }) {
         pollingRef.current = null;
       }
     };
-  }, [professorId, studentId, carregarMensagens]);
+  }, [professorId, studentId, mensagensPagina]);
 
   // Scroll para o final quando as mensagens mudam.
   useEffect(() => {
@@ -208,7 +211,8 @@ export function ChatScreen({ cloud, onBack }) {
     const r = await enviarChatMessage(professorId, studentId, texto);
     if (r.ok) {
       setTexto("");
-      await carregarMensagens();
+      // Não reseta o histórico: mantém as mensagens carregadas via "Ver mais".
+      // A mensagem enviada aparece pelo Realtime ou no próximo polling.
     } else {
       setErro(r.error);
     }
@@ -408,7 +412,7 @@ export function ChatScreen({ cloud, onBack }) {
             type="text"
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
-            onKeyPress={handleKeyPress}
+            onKeyDown={handleKeyPress}
             placeholder="Escreva uma mensagem…"
             disabled={enviando || !professorId || !studentId}
             className="flex-1 min-h-11 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-amber-500"

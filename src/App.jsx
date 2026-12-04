@@ -2274,7 +2274,6 @@ export default function App() {
             onNavigate={navigate}
             notificationCount={notificationCount}
             turmaNome={turmaNome}
-            nomeEscola={turmaNome}
             conectado={cloud.status === "conectado"}
             tipo={cloud.type}
             alunoVinculado={alunoVinculado}

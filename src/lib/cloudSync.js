@@ -1278,16 +1278,19 @@ export async function uploadMaterialFile(file) {
 
 // ── Chat privado professor–aluno ──────────────────────────────────────────
 
-export async function listarChatMessages(professorId, studentId) {
+export async function listarChatMessages(professorId, studentId, limite = 50, deslocamento = 0) {
   if (!professorId || !studentId) return failure("Dados incompletos.");
   try {
-    const { data, error } = await supabaseClient()
+    const { data, error, count } = await supabaseClient()
       .from("chat_messages")
-      .select("id, sender_id, content, read_at, created_at")
+      .select("id, sender_id, content, read_at, created_at", { count: "exact" })
       .eq("professor_id", professorId)
       .eq("student_id", studentId)
-      .order("created_at", { ascending: true });
-    return error ? failure(error.message) : { ok: true, messages: data ?? [] };
+      .order("created_at", { ascending: true })
+      .range(deslocamento, deslocamento + limite - 1);
+    return error
+      ? failure(error.message)
+      : { ok: true, messages: data ?? [], total: count ?? 0 };
   } catch (error) {
     return failure(error?.message ?? "Não foi possível carregar o chat.");
   }

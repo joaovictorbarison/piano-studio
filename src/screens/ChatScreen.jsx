@@ -4,6 +4,13 @@
  * - Aluno: conversa diretamente com seu professor.
  * - Professor: escolhe um de seus alunos vinculados e conversa com ele.
  * O histórico fica gravado no banco e ambos podem ler a qualquer momento.
+ *
+ * Melhorias de UX:
+ * - Janela de chat com altura limitada e barras de rolagem (a tela não cresce
+ *   indefinidamente com muitas mensagens).
+ * - Carrega até 50 mensagens de histórico ao abrir; um botão "Ver mais"
+ *   carrega as próximas 50, e assim por diante.
+ * - Tecla Enter envia a mensagem.
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -19,6 +26,8 @@ import {
   meuProfessorId,
 } from "../lib/cloudSync.js";
 
+const MENSAGENS_POR_PAGINA = 50;
+
 export function ChatScreen({ cloud, onBack }) {
   const [tipo, setTipo] = useState(cloud?.type ?? null);
   const [userId, setUserId] = useState(null);
@@ -31,7 +40,10 @@ export function ChatScreen({ cloud, onBack }) {
   const [mensagens, setMensagens] = useState([]);
   const [texto, setTexto] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [mensagensPagina, setMensagensPagina] = useState(MENSAGENS_POR_PAGINA);
+  const [carregandoMais, setCarregandoMais] = useState(false);
 
+  const mensagensContainerRef = useRef(null);
   const mensagensEndRef = useRef(null);
 
   // Descobre quem é o usuário logado e define os IDs da conversa.
@@ -50,6 +62,7 @@ export function ChatScreen({ cloud, onBack }) {
           setProfessorId(r.professorId ?? null);
           setStudentId(uid ?? null);
           setSelecionandoAluno(false);
+          setMensagensPagina(MENSAGENS_POR_PAGINA);
         }
       } else if (tipo === "professor") {
         // Professor: precisa escolher o aluno.
@@ -68,10 +81,28 @@ export function ChatScreen({ cloud, onBack }) {
 
   const carregarMensagens = useCallback(async () => {
     if (!professorId || !studentId) return;
-    const r = await listarChatMessages(professorId, studentId);
+    const r = await listarChatMessages(professorId, studentId, mensagensPagina, 0);
     if (r.ok) setMensagens(r.messages ?? []);
     else setErro(r.error);
-  }, [professorId, studentId]);
+  }, [professorId, studentId, mensagensPagina]);
+
+  const carregarMaisMensagens = useCallback(async () => {
+    if (!professorId || !studentId) return;
+    setCarregandoMais(true);
+    const r = await listarChatMessages(
+      professorId,
+      studentId,
+      mensagensPagina + MENSAGENS_POR_PAGINA,
+      0,
+    );
+    if (r.ok) {
+      setMensagens(r.messages ?? []);
+      setMensagensPagina(mensagensPagina + MENSAGENS_POR_PAGINA);
+    } else {
+      setErro(r.error);
+    }
+    setCarregandoMais(false);
+  }, [professorId, studentId, mensagensPagina]);
 
   useEffect(() => {
     if (professorId && studentId) carregarMensagens();
@@ -145,6 +176,7 @@ export function ChatScreen({ cloud, onBack }) {
     setStudentId(id);
     setSelecionandoAluno(false);
     setErro("");
+    setMensagensPagina(MENSAGENS_POR_PAGINA);
   };
 
   const handleEnviar = async () => {
@@ -159,6 +191,12 @@ export function ChatScreen({ cloud, onBack }) {
       setErro(r.error);
     }
     setEnviando(false);
+  };
+
+  const handleKeyPress = (e) => {
+    if (e.key === "Enter") {
+      handleEnviar();
+    }
   };
 
   const nomeAluno = (id) =>
@@ -265,6 +303,9 @@ export function ChatScreen({ cloud, onBack }) {
       : alunos.find((a) => a.student_id === studentId || a.user_id === studentId)
           ?.display_name || "Aluno";
 
+  const temMaisMensagens =
+    mensagens.length > 0 && mensagens.length === mensagensPagina;
+
   return (
     <div>
       <PageHeader
@@ -284,41 +325,60 @@ export function ChatScreen({ cloud, onBack }) {
         </p>
       )}
 
-      <div className="flex-1 min-h-0 overflow-y-auto py-2 space-y-2 px-3">
+      {/* Janela de chat com altura limitada e barras de rolagem */}
+      <div
+        ref={mensagensContainerRef}
+        className="max-h-[60vh] overflow-y-auto py-2 space-y-2 px-3 border-t border-b border-slate-800 bg-slate-950/50"
+      >
         {mensagens.length === 0 ? (
           <p className="text-center text-xs text-slate-500">
             Nenhuma mensagem ainda. Inicie a conversa.
           </p>
-)
-        : (
-          mensagens.map((m) => {
-            const meu = m.sender_id === userId;
-            return (
-              <div
-                key={m.id}
-                className={`flex ${meu ? "justify-end" : "justify-start"} mb-2`}
-              >
+        ) : (
+          <>
+            {mensagens.map((m) => {
+              const meu = m.sender_id === userId;
+              return (
                 <div
-                  className={`max-w-[80%] rounded-xl px-3 py-2 text-sm ${
-                    meu
-                      ? "bg-amber-500 text-amber-900"
-                      : "bg-slate-800 text-slate-200"
-                  }`}
+                  key={m.id}
+                  className={`flex ${meu ? "justify-end" : "justify-start"} mb-2`}
                 >
-                  <p className="whitespace-pre-wrap">{m.content}</p>
-                  <p className="mt-0.5 text-[10px] text-opacity-60">
-                    {meu ? "Você" : outroNome} ·
-                    {new Date(m.created_at).toLocaleTimeString("pt-BR", {
-                      hour: "2-digit",
-                      minute: "2-digit",
-                    })}
-                  </p>
+                  <div
+                    className={`max-w-[80%] rounded-xl px-3 py-2 text-sm ${
+                      meu
+                        ? "bg-amber-500 text-amber-900"
+                        : "bg-slate-800 text-slate-200"
+                    }`}
+                  >
+                    <p className="whitespace-pre-wrap">{m.content}</p>
+                    <p className="mt-0.5 text-[10px] text-opacity-60">
+                      {meu ? "Você" : outroNome} ·
+                      {new Date(m.created_at).toLocaleTimeString("pt-BR", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </p>
+                  </div>
                 </div>
+              );
+            })}
+            {temMaisMensagens && (
+              <div className="flex justify-center my-2">
+                <Button
+                  variant="ghost"
+                  onClick={carregarMaisMensagens}
+                  disabled={carregandoMais}
+                  className="text-xs text-amber-300 hover:text-amber-200"
+                >
+                  {carregandoMais
+                    ? "Carregando…"
+                    : `Ver mais mensagens (${MENSAGENS_POR_PAGINA} mais)`}
+                </Button>
               </div>
-            );
-          })
+            )}
+            <div ref={mensagensEndRef} />
+          </>
         )}
-        <div ref={mensagensEndRef} />
       </div>
 
       <div className="border-t border-slate-800 bg-slate-950 p-3">
@@ -327,6 +387,7 @@ export function ChatScreen({ cloud, onBack }) {
             type="text"
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
+            onKeyPress={handleKeyPress}
             placeholder="Escreva uma mensagem…"
             disabled={enviando || !professorId || !studentId}
             className="flex-1 min-h-11 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-sm text-slate-100 outline-none focus:border-amber-500"

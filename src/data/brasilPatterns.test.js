@@ -22,16 +22,32 @@ import {
  * Lua Branca e Ó Abre Alas NÃO estão aqui: as duas abrem com anacruse
  * sobre pausa (a voz entra depois da pausa), então não têm "abertura
  * em step 0" para conferir — as notas iniciais foram medidas nota a nota
- * contra a fonte (Fase 2, 18/11/2026). Atraente não entrou (sem PDF
- * utilizável — o dono escolheu o Ó Abre Alas como substituta).
+ * contra a fonte (Fase 2, 18/11/2026). As 14 peças do Módulo B abrem em
+ * step 0; as cantigas são arranjos próprios em Dó maior (ritmo aproximado,
+ * tradição oral) e as de autor seguem o tom da fonte citada no cabeçalho de
+ * `brasil.js`.
  */
 const EXPECTED_OPENERS = {
   "pat-brasil-ciranda": 60,
   "pat-brasil-atirei-pau-no-gato": 67,
   "pat-brasil-hino-nacional": 60,
+  "pat-brasil-brejeiro": 69,
+  "pat-brasil-tico-tico-no-fuba": 65,
+  "pat-brasil-jura": 60,
+  "pat-brasil-com-que-roupa": 65,
+  "pat-brasil-peixe-vivo": 60,
+  "pat-brasil-o-cravo-e-a-rosa": 60,
+  "pat-brasil-se-esta-rua-fosse-minha": 60,
+  "pat-brasil-terezinha-de-jesus": 60,
+  "pat-brasil-a-canoa-virou": 60,
+  "pat-brasil-fui-no-tororo": 60,
+  "pat-brasil-sapo-cururu": 60,
+  "pat-brasil-cai-cai-balao": 60,
+  "pat-brasil-marcha-soldado": 60,
+  "pat-brasil-a-barata-diz-que-tem": 60,
 };
 
-test("cada peça do Módulo A é um Pattern válido com notas", () => {
+test("cada peça dos Módulos A e B é um Pattern válido com notas", () => {
   assert.ok(BRASIL_PATTERNS.length >= 1);
 
   for (const pattern of BRASIL_PATTERNS) {

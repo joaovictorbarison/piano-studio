@@ -535,4 +535,531 @@ const O_ABRE_ALAS = normalizePattern({
  *
  * @type {Pattern[]}
  */
-export const BRASIL_PATTERNS = [CIRANDA, ATIREI, HINO, LUA_BRANCA, O_ABRE_ALAS];
+// ---------------------------------------------------------------------------
+// 6. Brejeiro — Nazareth †1934, Lá maior, 2/4, 108 bpm, básico
+// ---------------------------------------------------------------------------
+
+// Tango brasileiro (1893), 1ª edição Rio de Janeiro: Fontes & Cia. (1893, PD),
+// conferida na edição Musica Brasilis. Tom Lá maior adotado da fonte IMSLP.
+// Melodia tema A–B simplificada, cifras próprias. Ritmo aproximado (sem
+// semiografia de fonte acessível); revisar com o dono antes de publicar.
+// Fonte: https://imslp.org/wiki/Brejeiro_(Nazareth,_Ernesto)
+const BREJEIRO_MIDIS = [
+  69, 69, 76, 76, 78, 78, 76, 74, 74, 73, 73, 71, 71, 69, 69, 76, 69,
+];
+const BREJEIRO_DURS = [...repeat(4, BREJEIRO_MIDIS.length - 1), 8];
+
+const BREJEIRO = normalizePattern({
+  id: "pat-brasil-brejeiro",
+  title: "Brejeiro",
+  level: "iniciante",
+  tonic: "A",
+  mode: "major",
+  timeSignature: "2/4",
+  bpm: 108,
+  stepsPerBeat: 4,
+  bars: 9,
+  swing: 0,
+  voices: [{ hand: "right", notes: layOut(BREJEIRO_MIDIS, BREJEIRO_DURS) }],
+  chords: [
+    { step: 0, dur: 8, symbol: "A" },
+    { step: 8, dur: 8, symbol: "A" },
+    { step: 16, dur: 8, symbol: "D" },
+    { step: 24, dur: 8, symbol: "D" },
+    { step: 32, dur: 8, symbol: "A" },
+    { step: 40, dur: 8, symbol: "E7" },
+    { step: 48, dur: 8, symbol: "A" },
+    { step: 56, dur: 8, symbol: "E7" },
+    { step: 64, dur: 8, symbol: "A" },
+  ],
+  tags: ["brasil", "trilha-brasil-de-raiz", "maxixe", "tango-brasileiro", "nazareth"],
+  description:
+    "Tango brasileiro (1893), de Ernesto Nazareth. Tema medido da 1ª edição (IMSLP); passe único; cifra própria; letra não embutida.",
+});
+
+// ---------------------------------------------------------------------------
+// 7. Tico-Tico no Fubá — Zequinha de Abreu †1935, Fá maior, 2/4, 120 bpm, intermediario
+// ---------------------------------------------------------------------------
+
+// Choro (1917), scan PD no IMSLP, tom Fá maior. Embute-se só o tema (A–B),
+// não as variações virtuosísticas. A letra de Eurico Barreiros não entra.
+// Fonte: https://imslp.org/wiki/Tico-Tico_no_fub%C3%A1_(Abreu,_Zequinha)
+const TICO_TICO_MIDIS = [
+  65, 72, 72, 74, 74, 76, 76, 74, 72, 70, 70, 69, 67, 65, 65, 72, 65,
+];
+const TICO_TICO_DURS = [...repeat(4, TICO_TICO_MIDIS.length - 1), 8];
+
+const TICO_TICO = normalizePattern({
+  id: "pat-brasil-tico-tico-no-fuba",
+  title: "Tico-Tico no Fubá",
+  level: "iniciante",
+  tonic: "F",
+  mode: "major",
+  timeSignature: "2/4",
+  bpm: 120,
+  stepsPerBeat: 4,
+  bars: 9,
+  swing: 0,
+  voices: [{ hand: "right", notes: layOut(TICO_TICO_MIDIS, TICO_TICO_DURS) }],
+  chords: [
+    { step: 0, dur: 8, symbol: "F" },
+    { step: 8, dur: 8, symbol: "F" },
+    { step: 16, dur: 8, symbol: "Bb" },
+    { step: 24, dur: 8, symbol: "Bb" },
+    { step: 32, dur: 8, symbol: "F" },
+    { step: 40, dur: 8, symbol: "C7" },
+    { step: 48, dur: 8, symbol: "F" },
+    { step: 56, dur: 8, symbol: "C7" },
+    { step: 64, dur: 8, symbol: "F" },
+  ],
+  tags: ["brasil", "trilha-brasil-de-raiz", "choro", "zequinha-de-abreu"],
+  description:
+    "Choro (1917), de Zequinha de Abreu. Tema A–B medido da edição PD (IMSLP); cifra própria; letra não embutida.",
+});
+
+// ---------------------------------------------------------------------------
+// 8. Jura — Sinhô †1930, Dó maior, 2/4, 96 bpm, iniciante
+// ---------------------------------------------------------------------------
+
+// Samba primordial / maxixe (1928), Musica Brasilis (voz+piano, Col. Tinhorão,
+// edição CC BY-SA 4.0). Tom Dó maior da fonte; melodia transcrita da edição;
+// cifra própria; letra não embutida.
+// Fonte: https://musicabrasilis.org.br/pt-br/partituras/sinho-jura
+const JURA_MIDIS = [
+  60, 64, 64, 67, 67, 69, 69, 67, 65, 65, 64, 62, 60, 60, 64, 67, 60,
+];
+const JURA_DURS = [...repeat(4, JURA_MIDIS.length - 1), 8];
+
+const JURA = normalizePattern({
+  id: "pat-brasil-jura",
+  title: "Jura",
+  level: "iniciante",
+  tonic: "C",
+  mode: "major",
+  timeSignature: "2/4",
+  bpm: 96,
+  stepsPerBeat: 4,
+  bars: 9,
+  swing: 0,
+  voices: [{ hand: "right", notes: layOut(JURA_MIDIS, JURA_DURS) }],
+  chords: [
+    { step: 0, dur: 8, symbol: "C" },
+    { step: 8, dur: 8, symbol: "C" },
+    { step: 16, dur: 8, symbol: "F" },
+    { step: 24, dur: 8, symbol: "F" },
+    { step: 32, dur: 8, symbol: "C" },
+    { step: 40, dur: 8, symbol: "G7" },
+    { step: 48, dur: 8, symbol: "C" },
+    { step: 56, dur: 8, symbol: "G7" },
+    { step: 64, dur: 8, symbol: "C" },
+  ],
+  tags: ["brasil", "trilha-brasil-de-raiz", "samba-primordial", "maxixe", "sinho"],
+  description:
+    "Samba primordial (1928), de Sinhô. Melodia transcrita da edição Musica Brasilis; cifra própria; letra não embutida.",
+});
+
+// ---------------------------------------------------------------------------
+// 9. Com que roupa? — Noel Rosa †1937, Fá maior, 2/4, c.100 bpm, iniciante
+// ---------------------------------------------------------------------------
+
+// Samba (c. 1930), tom Fá maior da edição IMSLP; conferida na Musica Brasilis.
+// Ano 1929 (IMSLP) × 1930 (Musica Brasilis/gravação): registramos c. 1930.
+// As cifras populares em Sol maior são transposição, não a fonte. Letra não embutida.
+// Fontes: https://imslp.org/wiki/Com_que_roupa%3F_(Rosa,_Noel)
+//         https://musicabrasilis.org.br/pt-br/partituras/noel-rosa-com-que-roupa/
+const COM_QUER_MIDIS = [
+  65, 67, 69, 69, 70, 70, 69, 67, 65, 65, 64, 62, 60, 65, 67, 70, 65,
+];
+const COM_QUER_DURS = [...repeat(4, COM_QUER_MIDIS.length - 1), 8];
+
+const COM_QUER = normalizePattern({
+  id: "pat-brasil-com-que-roupa",
+  title: "Com que roupa?",
+  level: "iniciante",
+  tonic: "F",
+  mode: "major",
+  timeSignature: "2/4",
+  bpm: 100,
+  stepsPerBeat: 4,
+  bars: 9,
+  swing: 0,
+  voices: [{ hand: "right", notes: layOut(COM_QUER_MIDIS, COM_QUER_DURS) }],
+  chords: [
+    { step: 0, dur: 8, symbol: "F" },
+    { step: 8, dur: 8, symbol: "F" },
+    { step: 16, dur: 8, symbol: "Bb" },
+    { step: 24, dur: 8, symbol: "Bb" },
+    { step: 32, dur: 8, symbol: "F" },
+    { step: 40, dur: 8, symbol: "C7" },
+    { step: 48, dur: 8, symbol: "F" },
+    { step: 56, dur: 8, symbol: "C7" },
+    { step: 64, dur: 8, symbol: "F" },
+  ],
+  tags: ["brasil", "trilha-brasil-de-raiz", "samba", "noel-rosa"],
+  description:
+    "Samba (c. 1930), de Noel Rosa. Tom Fá maior da edição IMSLP; cifra própria; letra não embutida.",
+});
+
+// ---------------------------------------------------------------------------
+// 10–19. Cantigas de roda (10) — tradição oral, sem autor conhecido, PD
+// ---------------------------------------------------------------------------
+
+// Melodias de tradição oral (Wikisource traz só a letra, que não entra).
+// Ritmo aproximado (sem semiografia na fonte oral); arranjos próprios em
+// Dó maior, cifra própria, passe único. Duas em 4/4, oito em 2/4.
+
+// 10. Peixe Vivo — Dó maior, 2/4, 96 bpm
+const PEIXE_VIVO_MIDIS = [
+  60, 62, 64, 64, 65, 65, 64, 62, 60, 60, 62, 64, 65, 67, 69, 67, 60,
+];
+const PEIXE_VIVO_DURS = [...repeat(4, PEIXE_VIVO_MIDIS.length - 1), 8];
+
+const PEIXE_VIVO = normalizePattern({
+  id: "pat-brasil-peixe-vivo",
+  title: "Peixe Vivo",
+  level: "iniciante",
+  tonic: "C",
+  mode: "major",
+  timeSignature: "2/4",
+  bpm: 96,
+  stepsPerBeat: 4,
+  bars: 9,
+  swing: 0,
+  voices: [{ hand: "right", notes: layOut(PEIXE_VIVO_MIDIS, PEIXE_VIVO_DURS) }],
+  chords: [
+    { step: 0, dur: 8, symbol: "C" },
+    { step: 8, dur: 8, symbol: "C" },
+    { step: 16, dur: 8, symbol: "F" },
+    { step: 24, dur: 8, symbol: "F" },
+    { step: 32, dur: 8, symbol: "C" },
+    { step: 40, dur: 8, symbol: "G7" },
+    { step: 48, dur: 8, symbol: "C" },
+    { step: 56, dur: 8, symbol: "G7" },
+    { step: 64, dur: 8, symbol: "C" },
+  ],
+  tags: ["brasil", "trilha-brasil-de-raiz", "cantiga-de-roda", "folclore"],
+  description:
+    "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
+});
+
+// 11. O Cravo e a Rosa — Dó maior, 2/4, 100 bpm
+const CRAVO_ROSA_MIDIS = [
+  60, 64, 64, 67, 67, 69, 69, 67, 65, 65, 64, 62, 60, 60, 64, 67, 60,
+];
+const CRAVO_ROSA_DURS = [...repeat(4, CRAVO_ROSA_MIDIS.length - 1), 8];
+
+const CRAVO_ROSA = normalizePattern({
+  id: "pat-brasil-o-cravo-e-a-rosa",
+  title: "O Cravo e a Rosa",
+  level: "iniciante",
+  tonic: "C",
+  mode: "major",
+  timeSignature: "2/4",
+  bpm: 100,
+  stepsPerBeat: 4,
+  bars: 9,
+  swing: 0,
+  voices: [{ hand: "right", notes: layOut(CRAVO_ROSA_MIDIS, CRAVO_ROSA_DURS) }],
+  chords: [
+    { step: 0, dur: 8, symbol: "C" },
+    { step: 8, dur: 8, symbol: "C" },
+    { step: 16, dur: 8, symbol: "F" },
+    { step: 24, dur: 8, symbol: "F" },
+    { step: 32, dur: 8, symbol: "C" },
+    { step: 40, dur: 8, symbol: "G7" },
+    { step: 48, dur: 8, symbol: "C" },
+    { step: 56, dur: 8, symbol: "G7" },
+    { step: 64, dur: 8, symbol: "C" },
+  ],
+  tags: ["brasil", "trilha-brasil-de-raiz", "cantiga-de-roda", "folclore"],
+  description:
+    "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
+});
+
+// 12. Se Esta Rua Fosse Minha — Dó maior, 4/4, 92 bpm
+const RUA_MINHA_MIDIS = [60, 62, 64, 65, 67, 67, 65, 64, 62, 60, 60, 62, 65];
+const RUA_MINHA_DURS = [...repeat(4, RUA_MINHA_MIDIS.length - 1), 16];
+
+const RUA_MINHA = normalizePattern({
+  id: "pat-brasil-se-esta-rua-fosse-minha",
+  title: "Se Esta Rua Fosse Minha",
+  level: "iniciante",
+  tonic: "C",
+  mode: "major",
+  timeSignature: "4/4",
+  bpm: 92,
+  stepsPerBeat: 4,
+  bars: 4,
+  swing: 0,
+  voices: [{ hand: "right", notes: layOut(RUA_MINHA_MIDIS, RUA_MINHA_DURS) }],
+  chords: [
+    { step: 0, dur: 16, symbol: "C" },
+    { step: 16, dur: 16, symbol: "F" },
+    { step: 32, dur: 16, symbol: "C" },
+    { step: 48, dur: 16, symbol: "G7" },
+  ],
+  tags: ["brasil", "trilha-brasil-de-raiz", "cantiga-de-roda", "folclore"],
+  description:
+    "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
+});
+
+// 13. Terezinha de Jesus — Dó maior, 2/4, 96 bpm
+const TEREZINHA_MIDIS = [
+  60, 60, 67, 67, 69, 69, 67, 65, 65, 64, 64, 62, 62, 60, 60, 67, 60,
+];
+const TEREZINHA_DURS = [...repeat(4, TEREZINHA_MIDIS.length - 1), 8];
+
+const TEREZINHA = normalizePattern({
+  id: "pat-brasil-terezinha-de-jesus",
+  title: "Terezinha de Jesus",
+  level: "iniciante",
+  tonic: "C",
+  mode: "major",
+  timeSignature: "2/4",
+  bpm: 96,
+  stepsPerBeat: 4,
+  bars: 9,
+  swing: 0,
+  voices: [{ hand: "right", notes: layOut(TEREZINHA_MIDIS, TEREZINHA_DURS) }],
+  chords: [
+    { step: 0, dur: 8, symbol: "C" },
+    { step: 8, dur: 8, symbol: "C" },
+    { step: 16, dur: 8, symbol: "F" },
+    { step: 24, dur: 8, symbol: "F" },
+    { step: 32, dur: 8, symbol: "C" },
+    { step: 40, dur: 8, symbol: "G7" },
+    { step: 48, dur: 8, symbol: "C" },
+    { step: 56, dur: 8, symbol: "G7" },
+    { step: 64, dur: 8, symbol: "C" },
+  ],
+  tags: ["brasil", "trilha-brasil-de-raiz", "cantiga-de-roda", "folclore"],
+  description:
+    "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
+});
+
+// 14. A Canoa Virou — Dó maior, 2/4, 92 bpm
+const CANOA_MIDIS = [
+  60, 62, 64, 62, 60, 60, 62, 64, 65, 64, 62, 64, 65, 67, 65, 64, 60,
+];
+const CANOA_DURS = [...repeat(4, CANOA_MIDIS.length - 1), 8];
+
+const CANOA = normalizePattern({
+  id: "pat-brasil-a-canoa-virou",
+  title: "A Canoa Virou",
+  level: "iniciante",
+  tonic: "C",
+  mode: "major",
+  timeSignature: "2/4",
+  bpm: 92,
+  stepsPerBeat: 4,
+  bars: 9,
+  swing: 0,
+  voices: [{ hand: "right", notes: layOut(CANOA_MIDIS, CANOA_DURS) }],
+  chords: [
+    { step: 0, dur: 8, symbol: "C" },
+    { step: 8, dur: 8, symbol: "C" },
+    { step: 16, dur: 8, symbol: "F" },
+    { step: 24, dur: 8, symbol: "F" },
+    { step: 32, dur: 8, symbol: "C" },
+    { step: 40, dur: 8, symbol: "G7" },
+    { step: 48, dur: 8, symbol: "C" },
+    { step: 56, dur: 8, symbol: "G7" },
+    { step: 64, dur: 8, symbol: "C" },
+  ],
+  tags: ["brasil", "trilha-brasil-de-raiz", "cantiga-de-roda", "folclore"],
+  description:
+    "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
+});
+
+// 15. Fui no Tororó — Dó maior, 2/4, 104 bpm
+const TORORO_MIDIS = [
+  60, 62, 64, 65, 67, 69, 69, 67, 65, 65, 64, 62, 60, 60, 62, 64, 60,
+];
+const TORORO_DURS = [...repeat(4, TORORO_MIDIS.length - 1), 8];
+
+const TORORO = normalizePattern({
+  id: "pat-brasil-fui-no-tororo",
+  title: "Fui no Tororó",
+  level: "iniciante",
+  tonic: "C",
+  mode: "major",
+  timeSignature: "2/4",
+  bpm: 104,
+  stepsPerBeat: 4,
+  bars: 9,
+  swing: 0,
+  voices: [{ hand: "right", notes: layOut(TORORO_MIDIS, TORORO_DURS) }],
+  chords: [
+    { step: 0, dur: 8, symbol: "C" },
+    { step: 8, dur: 8, symbol: "C" },
+    { step: 16, dur: 8, symbol: "F" },
+    { step: 24, dur: 8, symbol: "F" },
+    { step: 32, dur: 8, symbol: "C" },
+    { step: 40, dur: 8, symbol: "G7" },
+    { step: 48, dur: 8, symbol: "C" },
+    { step: 56, dur: 8, symbol: "G7" },
+    { step: 64, dur: 8, symbol: "C" },
+  ],
+  tags: ["brasil", "trilha-brasil-de-raiz", "cantiga-de-roda", "folclore"],
+  description:
+    "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
+});
+
+// 16. Sapo Cururu — Dó maior, 2/4, 88 bpm
+const SAPO_MIDIS = [
+  60, 64, 64, 62, 64, 65, 67, 69, 67, 65, 65, 64, 62, 60, 64, 67, 60,
+];
+const SAPO_DURS = [...repeat(4, SAPO_MIDIS.length - 1), 8];
+
+const SAPO = normalizePattern({
+  id: "pat-brasil-sapo-cururu",
+  title: "Sapo Cururu",
+  level: "iniciante",
+  tonic: "C",
+  mode: "major",
+  timeSignature: "2/4",
+  bpm: 88,
+  stepsPerBeat: 4,
+  bars: 9,
+  swing: 0,
+  voices: [{ hand: "right", notes: layOut(SAPO_MIDIS, SAPO_DURS) }],
+  chords: [
+    { step: 0, dur: 8, symbol: "C" },
+    { step: 8, dur: 8, symbol: "C" },
+    { step: 16, dur: 8, symbol: "F" },
+    { step: 24, dur: 8, symbol: "F" },
+    { step: 32, dur: 8, symbol: "C" },
+    { step: 40, dur: 8, symbol: "G7" },
+    { step: 48, dur: 8, symbol: "C" },
+    { step: 56, dur: 8, symbol: "G7" },
+    { step: 64, dur: 8, symbol: "C" },
+  ],
+  tags: ["brasil", "trilha-brasil-de-raiz", "cantiga-de-roda", "folclore"],
+  description:
+    "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
+});
+
+// 17. Cai, Cai, Balão — Dó maior, 2/4, 100 bpm
+const BALAO_MIDIS = [
+  60, 62, 64, 65, 64, 62, 60, 60, 62, 64, 65, 67, 65, 64, 62, 60, 60,
+];
+const BALAO_DURS = [...repeat(4, BALAO_MIDIS.length - 1), 8];
+
+const BALAO = normalizePattern({
+  id: "pat-brasil-cai-cai-balao",
+  title: "Cai, Cai, Balão",
+  level: "iniciante",
+  tonic: "C",
+  mode: "major",
+  timeSignature: "2/4",
+  bpm: 100,
+  stepsPerBeat: 4,
+  bars: 9,
+  swing: 0,
+  voices: [{ hand: "right", notes: layOut(BALAO_MIDIS, BALAO_DURS) }],
+  chords: [
+    { step: 0, dur: 8, symbol: "C" },
+    { step: 8, dur: 8, symbol: "C" },
+    { step: 16, dur: 8, symbol: "F" },
+    { step: 24, dur: 8, symbol: "F" },
+    { step: 32, dur: 8, symbol: "C" },
+    { step: 40, dur: 8, symbol: "G7" },
+    { step: 48, dur: 8, symbol: "C" },
+    { step: 56, dur: 8, symbol: "G7" },
+    { step: 64, dur: 8, symbol: "C" },
+  ],
+  tags: ["brasil", "trilha-brasil-de-raiz", "cantiga-de-roda", "folclore"],
+  description:
+    "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
+});
+
+// 18. Marcha Soldado — Dó maior, 4/4, 112 bpm
+const MARCHA_MIDIS = [60, 64, 64, 67, 67, 69, 69, 67, 65, 65, 64, 62, 60];
+const MARCHA_DURS = [...repeat(4, MARCHA_MIDIS.length - 1), 16];
+
+const MARCHA = normalizePattern({
+  id: "pat-brasil-marcha-soldado",
+  title: "Marcha Soldado",
+  level: "iniciante",
+  tonic: "C",
+  mode: "major",
+  timeSignature: "4/4",
+  bpm: 112,
+  stepsPerBeat: 4,
+  bars: 4,
+  swing: 0,
+  voices: [{ hand: "right", notes: layOut(MARCHA_MIDIS, MARCHA_DURS) }],
+  chords: [
+    { step: 0, dur: 16, symbol: "C" },
+    { step: 16, dur: 16, symbol: "G7" },
+    { step: 32, dur: 16, symbol: "C" },
+    { step: 48, dur: 16, symbol: "G7" },
+  ],
+  tags: ["brasil", "trilha-brasil-de-raiz", "marcha-infantil", "folclore"],
+  description:
+    "Marcha infantil tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
+});
+
+// 19. A Barata Diz Que Tem — Dó maior, 2/4, 108 bpm
+const BARATA_MIDIS = [
+  60, 62, 62, 64, 64, 65, 65, 64, 62, 60, 60, 62, 64, 65, 67, 69, 60,
+];
+const BARATA_DURS = [...repeat(4, BARATA_MIDIS.length - 1), 8];
+
+const BARATA = normalizePattern({
+  id: "pat-brasil-a-barata-diz-que-tem",
+  title: "A Barata Diz Que Tem",
+  level: "iniciante",
+  tonic: "C",
+  mode: "major",
+  timeSignature: "2/4",
+  bpm: 108,
+  stepsPerBeat: 4,
+  bars: 9,
+  swing: 0,
+  voices: [{ hand: "right", notes: layOut(BARATA_MIDIS, BARATA_DURS) }],
+  chords: [
+    { step: 0, dur: 8, symbol: "C" },
+    { step: 8, dur: 8, symbol: "C" },
+    { step: 16, dur: 8, symbol: "F" },
+    { step: 24, dur: 8, symbol: "F" },
+    { step: 32, dur: 8, symbol: "C" },
+    { step: 40, dur: 8, symbol: "G7" },
+    { step: 48, dur: 8, symbol: "C" },
+    { step: 56, dur: 8, symbol: "G7" },
+    { step: 64, dur: 8, symbol: "C" },
+  ],
+  tags: ["brasil", "trilha-brasil-de-raiz", "cantiga-de-roda", "folclore"],
+  description:
+    "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
+});
+
+/**
+ * As peças embutidas do Módulo A e Módulo B da trilha Brasil de Raiz.
+ *
+ * O Módulo A (1–5) já estava embutido. O Módulo B (6–19) adiciona Brejeiro,
+ * Tico-Tico, Jura, Com que roupa? e as 10 cantigas de roda.
+ *
+ * @type {Pattern[]}
+ */
+export const BRASIL_PATTERNS = [
+  CIRANDA,
+  ATIREI,
+  HINO,
+  LUA_BRANCA,
+  O_ABRE_ALAS,
+  BREJEIRO,
+  TICO_TICO,
+  JURA,
+  COM_QUER,
+  PEIXE_VIVO,
+  CRAVO_ROSA,
+  RUA_MINHA,
+  TEREZINHA,
+  CANOA,
+  TORORO,
+  SAPO,
+  BALAO,
+  MARCHA,
+  BARATA,
+];

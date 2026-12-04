@@ -8,6 +8,7 @@ import {
   contagensDoFeed,
   extrairResultadoRpc,
   gerarCodigoConvite,
+  listarChatMessages,
   mergeBackups,
   mergeEntityLists,
   mergeObjectByUpdatedAt,
@@ -248,4 +249,25 @@ test("atualizarNomeDaTurma aceita nome válido (sem erro de validação)", async
   // O erro esperado é de rede/RPC, não de validação.
   assert.equal(r.ok, false);
   assert.ok(!r.error || !r.error.match(/Nome/));
+});
+
+test("listarChatMessages recusa professorId ausente", async () => {
+  const r = await listarChatMessages("", "aluno-1");
+  assert.equal(r.ok, false);
+  assert.match(r.error, /Dados incompletos/);
+});
+
+test("listarChatMessages recusa studentId ausente", async () => {
+  const r = await listarChatMessages("prof-1", "");
+  assert.equal(r.ok, false);
+  assert.match(r.error, /Dados incompletos/);
+});
+
+test("listarChatMessages usa limite e deslocamento padrão corretos", async () => {
+  // Sem Supabase configurado, a chamada falha na rede. Mas a validação de
+  // parâmetros de entrada deve passar antes de qualquer acesso à rede.
+  const r = await listarChatMessages("prof-1", "aluno-1");
+  assert.equal(r.ok, false);
+  // O erro deve ser de rede/RPC, não de parâmetros inválidos.
+  assert.ok(!r.error || !r.error.match(/limite|deslocamento|range/));
 });

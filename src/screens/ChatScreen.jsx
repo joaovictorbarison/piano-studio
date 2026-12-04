@@ -96,15 +96,18 @@ export function ChatScreen({ cloud, onBack }) {
   const carregarMaisMensagens = useCallback(async () => {
     if (!professorId || !studentId) return;
     setCarregandoMais(true);
+    // Busca as próximas MENSAGENS_POR_PAGINA a partir do deslocamento atual
+    // (as mensagens já carregadas ficam no topo; estas são mais antigas).
     const r = await listarChatMessages(
       professorId,
       studentId,
-      mensagensPagina + MENSAGENS_POR_PAGINA,
-      0,
+      MENSAGENS_POR_PAGINA,
+      mensagensPagina,
     );
     if (r.ok) {
-      setMensagens([...r.messages].reverse());
-      setMensagensPagina(mensagensPagina + MENSAGENS_POR_PAGINA);
+      const maisAntigas = [...r.messages].reverse(); // do mais antigo para o mais novo
+      setMensagens((prev) => [...maisAntigas, ...prev]); // prepend no topo
+      setMensagensPagina((p) => p + MENSAGENS_POR_PAGINA);
       setTotalMensagens(r.total ?? 0);
     } else {
       setErro(r.error);

@@ -492,7 +492,18 @@ export function PieceCatalogScreen({
                                   </Badge>
                                 ) : null}
                                 {playback ? (
-                                  <Badge tone="green">Partitura tocável</Badge>
+                                  <Badge
+                                    tone="green"
+                                    title={
+                                      playback.kind === "pdf"
+                                        ? "Partitura original (PDF) — leitura sem notas caindo"
+                                        : "Partitura tocável"
+                                    }
+                                  >
+                                    {playback.kind === "pdf"
+                                      ? "Partitura (PDF)"
+                                      : "Partitura tocável"}
+                                  </Badge>
                                 ) : null}
                               </div>
                               <p className="mt-2 text-xs leading-relaxed text-slate-400">

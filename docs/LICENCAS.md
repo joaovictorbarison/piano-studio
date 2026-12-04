@@ -157,6 +157,16 @@ Garota de Ipanema: 2065). O `trailOrder` 91 do Garota de
 Ipanema e o `collection: "brasil-de-raiz"` entraram na Fase 1. Lua Branca e
 Atraente (candidatas da Fase 0) **não** entraram na Fase 1 — ver
 `docs/trilha-brasil-de-raiz-verificacao.md`, seção "Estado final da Fase 1".
+
+**PDFs de domínio público (Módulo B):** as 14 peças novas do Módulo B
+(Brejeiro, Tico-Tico, Jura, Com que roupa? e as 10 cantigas de roda) e as
+5 fichas de escuta (Odeon, Corta-Jaca, Fita amarela, Palpite infeliz,
+Último desejo) têm um PDF original da edição em domínio público para
+leitura no ScoreViewer. Coloque os arquivos em `public/scores/<id>.pdf`
+( ex.: `public/scores/brejeiro.pdf`). Os PDFs devem ser scans de edições
+antigas em PD (IMSLP) — não baixar nem embutir edições modernas com
+direitos próprios (ex.: edições CC BY-SA do Musica Brasilis, exceto se o
+arranjo também for PD).
 **Fase 2 (18/11/2026):** Lua Branca entra `trailOrder` 4 e Ó Abre Alas
 (escolha do dono, substituindo a Atraente) entra em `trailOrder` 5 —
 ver `docs/trilha-brasil-de-raiz-verificacao.md` (correção do compasso de

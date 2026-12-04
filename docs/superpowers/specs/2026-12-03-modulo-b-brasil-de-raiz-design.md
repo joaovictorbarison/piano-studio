@@ -3,9 +3,11 @@
 **Data:** 03/12/2026
 **Status:** aguardando aprovação do João
 **Escopo:** 19 entradas novas na coleção `brasil-de-raiz` — todas como
-fichas de escuta (domínio público, sem partitura tocável). As melodias
-das 14 peças com autor não foram transcritas nota a nota contra a fonte
-PD (re-check falhou), então entram como ficha de escuta, sem `patternId`.
+fichas de escuta (domínio público, com PDF original para leitura). As
+melodias das 14 peças com autor não foram transcritas nota a nota contra
+a fonte PD (re-check falhou), então não têm `patternId` nem partitura
+tocável do motor. Em vez disso, cada uma tem um PDF original da edição
+em domínio público (scan de edição antiga) que o aluno lê no ScoreViewer.
 Nenhuma obra protegida nova entra.
 **Relação:** complementa `docs/superpowers/specs/2026-11-15-trilha-brasil-de-raiz-design.md`
 (Módulos A–D propostos) e estende o Módulo A já embutido (1–5).
@@ -56,18 +58,28 @@ de coautoria, a entrada vira `link` protegido antes de embutir melodia.
 Todas com `collection: "brasil-de-raiz"` e `genre: "Brasil"` (o subgênero
 vai em `tags`/descrição para não inflar a lista de filtros).
 
-### 3. Todas as 19 como ficha de escuta (sem partitura tocável)
+### 3. Todas as 19 como ficha de escuta com PDF de domínio público
 
 Todas as 19 entradas entram como `source: "public-domain"`, **sem
-`patternId`**, com `externalUrl`, `license` e vídeos. São fichas de
-escuta/estudo: o aluno vê o selo de domínio público e o botão de fonte
-externa, mas **não** vê "Ver partitura" — o helper `getCatalogPlayback`
-continua devolvendo `null` e o detalhe cai no link `externalUrl`.
+`patternId`**, com `externalUrl`, `license`, vídeos e um PDF original da
+edição em domínio público. São fichas de escuta/estudo: o aluno vê o
+selo de domínio público, o link de fonte externa e um botão "Ver
+partitura (PDF)" que abre o ScoreViewer com o PDF da edição-fonte.
+O helper `getCatalogPlayback` retorna `{ kind: "pdf", ... }` para essas
+peças.
 
 Motivo: o re-check contra a fonte PD revelou que as melodias das 14
 peças com autor não foram transcritas nota a nota contra a edição-fonte.
 Estavam como escalas maiores genéricas, não como as melodias reais. Foram
-rebaixadas para ficha de escuta até que a transcrição correta seja feita.
+rebaixadas para ficha de escuta com PDF para leitura, sem partitura
+tocável do motor.
+
+**PDFs:** coloque os arquivos em `public/scores/<id>.pdf`, usando o `id`
+da peça do catálogo como nome de arquivo (ex.: `public/scores/brejeiro.pdf`).
+Os PDFs devem ser scans de edições antigas em domínio público (IMSLP) ou
+edições originais PD. Não baixar nem embutir edições modernas com direitos
+próprios (ex.: edições CC BY-SA do Musica Brasilis, exceto se o arranjo
+também for PD).
 
 | # | `trailOrder` | `id` | Peça | Compositor | Ano | Subgênero | Tom | Compasso | Nível |
 |---|---|---|---|---|---|---|---|---|---|
@@ -210,11 +222,15 @@ catálogo:
 | Arquivo | Mudança |
 |---|---|
 | `src/data/patterns/brasil.js` | **Remove os 14 patterns do Módulo B** (melodias genéricas, não transcritas da fonte); mantém apenas os 5 do Módulo A; `BRASIL_PATTERNS` volta a 5 |
+| `src/data/pdScores.js` | **Novo:** mapeamento `catalogId → {src, credit, license, ...}` para os 19 PDFs de domínio público; arquivos vão em `public/scores/<id>.pdf` |
 | `src/data/pieceCatalog.js` | +19 entradas, `trailOrder` 6–19 e 81–85, todas **sem** `patternId` (fichas de escuta) |
 | `src/data/videoRefs.js` | +19 blocos de vídeo |
+| `src/lib/catalogPlayability.js` | adiciona retorno `{ kind: "pdf", ... }` quando `getPdPdf(id)` encontra um PDF |
+| `src/screens/PieceDetailScreen.jsx` | exibe botão "Ver partitura (PDF)" e `ScoreViewer` com `pdfUrl` para peças com `kind: "pdf"` |
+| `src/screens/PieceCatalogScreen.jsx` | badge mostra "Partitura (PDF)" para `kind: "pdf"`; `onOpenCatalogPiece` abre o detalhe onde o PDF está |
 | `src/data/pieceCatalog.test.js` | contagens e ordem; 5 PD com `patternId` (Módulo A), 14 PD sem `patternId` (fichas de escuta) |
 | `src/data/brasilPatterns.test.js` | remove aberturas esperadas do Módulo B; segue validando grade, vistas e cifras dos 5 do Módulo A |
-| `docs/LICENCAS.md` | +19 linhas, todas como "ficha de escuta, sem partitura embutida" |
+| `docs/LICENCAS.md` | +19 linhas, todas como "ficha de escuta, PDF para leitura, sem partitura embutida" |
 | `docs/trilha-brasil-de-raiz-verificacao.md` | bloco do Módulo B com notas de honestidade sobre o re-check falho |
 
 ### Ajuste do invariante de `patternId`
@@ -223,13 +239,12 @@ Hoje o teste exige `patternId` em **toda** peça `public-domain` da
 coleção. Com as fichas PD isso deixa de ser verdade. A regra nova:
 
 - toda peça `public-domain` **com** `patternId` → pattern existe (só as 5 do Módulo A);
-- toda peça `public-domain` **sem** `patternId` → tem `externalUrl` e
-  `license` preenchidos (é ficha de escuta, não partitura);
+- toda peça `public-domain` **sem** `patternId` → tem `externalUrl`, `license` e PDF (é ficha de escuta, não partitura tocável);
 - todo `link` → sem `patternId`;
 - `public-domain` nunca tem `source: "link"`.
 
-`getCatalogPlayback` não muda: ele já devolve `null` quando não há
-`patternId` nem partitura erudita.
+`getCatalogPlayback` agora também retorna `{ kind: "pdf", ... }` para
+peças com PDF de domínio público, além dos tipos `pattern` e `score`.
 
 ## 10. Testes
 
@@ -239,22 +254,27 @@ coleção. Com as fichas PD isso deixa de ser verdade. A regra nova:
   - catálogo com 28 peças em `brasil-de-raiz`, ordem
     `[1..5, 6..19, 81..85, 91..94]`;
   - contagem: 5 PD com `patternId` (Módulo A), 14 PD sem `patternId`
-    (fichas de escuta), 4 links;
+    (fichas de escuta com PDF), 4 links;
+  - `getCatalogPlayback` retorna `{ kind: "pdf" }` para as 14 peças do
+    Módulo B e `{ kind: "pattern" }` para as 5 do Módulo A;
   - 1+ vídeo por peça nova, ids únicos, campos completos.
 - `npm run lint` (oxlint) sem erros.
 - `npm run build` (vite) ok.
 - Conferência manual: as 5 tocáveis do Módulo A abrem no motor;
-  as 14 fichas do Módulo B exibem link + vídeos, sem botão de partitura.
+  as 14 fichas do Módulo B exibem o botão "Ver partitura (PDF)" e o
+  ScoreViewer renderiza o PDF quando o arquivo está em
+  `public/scores/<id>.pdf`.
 
 ## 11. Critérios de aceite
 
 1. As 5 tocáveis do Módulo A abrem no motor com melodia, cifra e notas
    caindo, sem letra em nenhum campo.
-2. As 14 fichas do Módulo B aparecem como domínio público, com vídeos e
-   link de fonte, **sem** botão de partitura.
+2. As 14 fichas do Módulo B aparecem como domínio público, com vídeos,
+   link de fonte e botão "Ver partitura (PDF)", **sem** botão de
+   partitura tocável do motor.
 3. Odeon, Corta-Jaca, Fita amarela, Palpite infeliz e Último desejo
    aparecem como domínio público, com vídeos e link de fonte, **sem**
-   botão de partitura.
+   botão de partitura tocável do motor.
 4. A autoria de Último desejo está registrada como Noel Rosa (sem
    Vadico) na licença, com a investigação anotada em
    `docs/trilha-brasil-de-raiz-verificacao.md`.
@@ -262,6 +282,9 @@ coleção. Com as fichas PD isso deixa de ser verdade. A regra nova:
    protegidas.
 6. Nenhuma peça nova entra sem vídeo.
 7. `npm test`, `npm run lint` e `npm run build` passam.
+8. O usuário coloca os 19 PDFs em `public/scores/<id>.pdf` antes de
+   publicar; o app não quebra se algum PDF estiver faltando (o
+   ScoreViewer mostra erro de "não consegui abrir").
 
 ## 12. Não-objetivos
 

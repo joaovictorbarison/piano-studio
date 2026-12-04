@@ -43,6 +43,7 @@ import { ScoreViewer } from "../components/ScoreViewer.jsx";
 import { ReferenceVideos } from "../components/ReferenceVideos.jsx";
 import { curationForPiece, loadCurationFile } from "../lib/curation.js";
 import { getEruditeScore } from "../data/eruditeScores.js";
+import { getCatalogPlayback } from "../lib/catalogPlayability.js";
 import { parseSmf } from "../lib/midiFile.js";
 import { midiToPattern } from "../lib/midiToPattern.js";
 import { formatSeconds, getPieceSeconds } from "../lib/stats.js";
@@ -83,6 +84,10 @@ export function PieceDetailScreen({
   const merged = curationForPiece(piece, curation);
   const videoRefs = merged.videos;
   const eruditeScore = getEruditeScore(piece.catalogId);
+  const pdfPlayback = getCatalogPlayback(piece);
+  const isPdfPlayback = pdfPlayback?.kind === "pdf";
+
+  const [pdfOpen, setPdfOpen] = useState(false);
 
   const fileInputRef = useRef(null);
   const [attachmentBusy, setAttachmentBusy] = useState(false);
@@ -405,7 +410,58 @@ export function PieceDetailScreen({
         </Button>
       ) : null}
 
-      {piece.externalUrl ? (
+      {isPdfPlayback && (
+        <>
+          <Button
+            variant="secondary"
+            className="mb-4 w-full"
+            onClick={() => setPdfOpen(true)}
+          >
+            <FileText className="h-4 w-4" />
+            Ver partitura (PDF)
+          </Button>
+          {pdfOpen && (
+            <Card className="mb-4">
+              <div className="mb-2 flex items-center justify-between">
+                <h3 className="text-sm font-medium">
+                  Partitura original — {piece.title}
+                </h3>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPdfOpen(false)}
+                >
+                  Fechar
+                </Button>
+              </div>
+              <ScoreViewer
+                pdfUrl={pdfPlayback.src}
+                title={piece.title}
+                heightClassName="h-[70vh]"
+              />
+              <p className="mt-2 text-[10px] text-slate-500">
+                {pdfPlayback.credit}
+              </p>
+              <p className="mt-1 text-[10px] text-slate-500">
+                Licença: {pdfPlayback.license}
+              </p>
+              {pdfPlayback.sourceUrl ? (
+                <a
+                  href={pdfPlayback.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-1 inline-flex items-center gap-1 text-xs text-sky-500 hover:underline"
+                >
+                  <ExternalLink className="h-3 w-3" />
+                  Ver fonte
+                </a>
+              ) : null}
+            </Card>
+          )}
+        </>
+      )}
+
+      {piece.externalUrl && !isPdfPlayback ? (
         <Card className="mb-4">
           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
             Onde encontrar

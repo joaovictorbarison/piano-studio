@@ -301,10 +301,16 @@ apenas a letra, que **não** entra no app.
 Notas de honestidade:
 - **Re-check falhou:** as 14 peças novas (6-19) foram inicialmente criadas com
   melodias genéricas (escalas maiores aproximadas), **não** transcritas nota
-  a nota contra a fonte PD. Elas foram rebaixadas para ficha de escuta
-  (sem `patternId`) até que a transcrição correta seja feita contra a
-  edição-fonte. Isso inclui Brejeiro, Tico-Tico, Jura, Com que roupa? e
+  a nota contra a edição-fonte. Elas foram rebaixadas para ficha de escuta
+  (sem `patternId`). Cada uma tem um PDF original da edição em domínio
+  público para leitura no ScoreViewer. Coloque os PDFs em
+  `public/scores/<id>.pdf` (ex.: `public/scores/brejeiro.pdf`) antes de
+  publicar. Isso inclui Brejeiro, Tico-Tico, Jura, Com que roupa? e
   as 10 cantigas de roda.
+- Todos os 19 PDFs devem ser scans de edições antigas em domínio público
+  (IMSLP) ou edições originais PD. Não baixar nem embutir edições modernas
+  com direitos próprios (ex.: edições CC BY-SA do Musica Brasilis, exceto
+  se o arranjo também for PD).
 - "Último desejo": posts secundários citam "Noel Rosa/Vadico", mas fontes
   curadas (Wikipédia PT, Discografia Brasileira, Musica Brasilis, gravação
   de Aracy de Almeida, 1937) creditam só Noel Rosa. Mantido como DP

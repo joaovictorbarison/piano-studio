@@ -306,7 +306,7 @@ test("peças public-domain da coleção brasil-de-raiz resolvem patternId, excet
   );
 
   const embedded = rows.filter((p) => p.patternId);
-  assert.equal(embedded.length, 19);
+  assert.equal(embedded.length, 5, "só o Módulo A tem partitura tocável");
   for (const piece of embedded) {
     assert.ok(
       getPattern(piece.patternId),
@@ -318,10 +318,24 @@ test("peças public-domain da coleção brasil-de-raiz resolvem patternId, excet
   assert.deepEqual(
     listen.map((p) => p.id).sort(),
     [
+      "a-barata-diz-que-tem",
+      "a-canoa-virou",
+      "brejeiro",
+      "cai-cai-balao",
+      "com-que-roupa",
       "corta-jaca",
       "fita-amarela",
+      "fui-no-tororo",
+      "jura",
+      "marcha-soldado",
       "odeon",
+      "o-cravo-e-a-rosa",
       "palpite-infeliz",
+      "peixe-vivo",
+      "sapo-cururu",
+      "se-esta-rua-fosse-minha",
+      "terezinha-de-jesus",
+      "tico-tico-no-fuba",
       "ultimo-desejo",
     ].sort(),
   );
@@ -333,7 +347,7 @@ test("peças public-domain da coleção brasil-de-raiz resolvem patternId, excet
     assert.ok(piece.license.length > 0, `${piece.id} ficha sem license`);
   }
 
-  assert.equal(rows.length, 24, "19 embutidas + 5 fichas de escuta");
+  assert.equal(rows.length, 24, "5 embutidas (Módulo A) + 19 fichas de escuta");
 });
 
 test("filterPieces com collection brasil-de-raiz devolve a trilha em [1..5, 6..19, 81..85, 91..94]", () => {

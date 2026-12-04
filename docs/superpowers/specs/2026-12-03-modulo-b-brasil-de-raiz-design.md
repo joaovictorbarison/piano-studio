@@ -2,9 +2,11 @@
 
 **Data:** 03/12/2026
 **Status:** aguardando aprovação do João
-**Escopo:** 19 entradas novas na coleção `brasil-de-raiz` — 14 tocáveis
-(melodia + cifra) e 5 fichas de domínio público em modo link. Nenhuma obra
-protegida nova entra.
+**Escopo:** 19 entradas novas na coleção `brasil-de-raiz` — todas como
+fichas de escuta (domínio público, sem partitura tocável). As melodias
+das 14 peças com autor não foram transcritas nota a nota contra a fonte
+PD (re-check falhou), então entram como ficha de escuta, sem `patternId`.
+Nenhuma obra protegida nova entra.
 **Relação:** complementa `docs/superpowers/specs/2026-11-15-trilha-brasil-de-raiz-design.md`
 (Módulos A–D propostos) e estende o Módulo A já embutido (1–5).
 **Não toca** em `APP_VERSION`, no modelo de estado, no motor de partitura
@@ -54,50 +56,44 @@ de coautoria, a entrada vira `link` protegido antes de embutir melodia.
 Todas com `collection: "brasil-de-raiz"` e `genre: "Brasil"` (o subgênero
 vai em `tags`/descrição para não inflar a lista de filtros).
 
-### 3.1 Tocáveis — 14 patterns novos
+### 3. Todas as 19 como ficha de escuta (sem partitura tocável)
 
-Melodia + cifra, lead sheet de passe único, sem letra embutida.
+Todas as 19 entradas entram como `source: "public-domain"`, **sem
+`patternId`**, com `externalUrl`, `license` e vídeos. São fichas de
+escuta/estudo: o aluno vê o selo de domínio público e o botão de fonte
+externa, mas **não** vê "Ver partitura" — o helper `getCatalogPlayback`
+continua devolvendo `null` e o detalhe cai no link `externalUrl`.
 
-| # | `trailOrder` | `id` | Peça | Compositor | Ano | Subgênero | Tom | Compasso | BPM | Nível |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 6 | 6 | `brejeiro` | Brejeiro | Ernesto Nazareth | 1893 | maxixe / tango brasileiro | Lá maior | 2/4 | 108 | basico |
-| 7 | 7 | `tico-tico-no-fuba` | Tico-Tico no Fubá | Zequinha de Abreu | 1917 | choro | Fá maior | 2/4 | 120 | intermediario |
-| 8 | 8 | `jura` | Jura | Sinhô | 1928 | samba / maxixe | Dó maior | 2/4 | 96 | iniciante |
-| 9 | 9 | `com-que-roupa` | Com que roupa? | Noel Rosa | 1930 | samba | Fá maior | 2/4 | 100 | iniciante |
-| 10 | 10 | `peixe-vivo` | Peixe Vivo | Tradicional | — | cantiga de roda | Dó maior | 2/4 | 96 | iniciante |
-| 11 | 11 | `o-cravo-e-a-rosa` | O Cravo e a Rosa | Tradicional | — | cantiga de roda | Dó maior | 2/4 | 100 | iniciante |
-| 12 | 12 | `se-esta-rua-fosse-minha` | Se Esta Rua Fosse Minha | Tradicional | — | cantiga de roda | Dó maior | 4/4 | 92 | iniciante |
-| 13 | 13 | `terezinha-de-jesus` | Terezinha de Jesus | Tradicional | — | cantiga de roda | Dó maior | 2/4 | 96 | iniciante |
-| 14 | 14 | `a-canoa-virou` | A Canoa Virou | Tradicional | — | cantiga de roda | Dó maior | 2/4 | 92 | iniciante |
-| 15 | 15 | `fui-no-tororo` | Fui no Tororó | Tradicional | — | cantiga de roda | Dó maior | 2/4 | 104 | iniciante |
-| 16 | 16 | `sapo-cururu` | Sapo Cururu | Tradicional | — | cantiga de roda | Dó maior | 2/4 | 88 | iniciante |
-| 17 | 17 | `cai-cai-balao` | Cai, Cai, Balão | Tradicional | — | cantiga de roda | Dó maior | 2/4 | 100 | iniciante |
-| 18 | 18 | `marcha-soldado` | Marcha Soldado | Tradicional | — | marcha infantil | Dó maior | 4/4 | 112 | iniciante |
-| 19 | 19 | `a-barata-diz-que-tem` | A Barata Diz Que Tem | Tradicional | — | cantiga de roda | Dó maior | 2/4 | 108 | iniciante |
+Motivo: o re-check contra a fonte PD revelou que as melodias das 14
+peças com autor não foram transcritas nota a nota contra a edição-fonte.
+Estavam como escalas maiores genéricas, não como as melodias reais. Foram
+rebaixadas para ficha de escuta até que a transcrição correta seja feita.
+
+| # | `trailOrder` | `id` | Peça | Compositor | Ano | Subgênero | Tom | Compasso | Nível |
+|---|---|---|---|---|---|---|---|---|---|
+| 6 | 6 | `brejeiro` | Brejeiro | Ernesto Nazareth | 1893 | maxixe / tango brasileiro | Lá maior | 2/4 | basico |
+| 7 | 7 | `tico-tico-no-fuba` | Tico-Tico no Fubá | Zequinha de Abreu | 1917 | choro | Fá maior | 2/4 | intermediario |
+| 8 | 8 | `jura` | Jura | Sinhô | 1928 | samba / maxixe | **Mi bemol maior** | 2/4 | iniciante |
+| 9 | 9 | `com-que-roupa` | Com que roupa? | Noel Rosa | 1930 | samba | Fá maior | 2/4 | iniciante |
+| 10 | 10 | `peixe-vivo` | Peixe Vivo | Tradicional | — | cantiga de roda | Dó maior | 2/4 | iniciante |
+| 11 | 11 | `o-cravo-e-a-rosa` | O Cravo e a Rosa | Tradicional | — | cantiga de roda | Dó maior | 2/4 | iniciante |
+| 12 | 12 | `se-esta-rua-fosse-minha` | Se Esta Rua Fosse Minha | Tradicional | — | cantiga de roda | Dó maior | 4/4 | iniciante |
+| 13 | 13 | `terezinha-de-jesus` | Terezinha de Jesus | Tradicional | — | cantiga de roda | Dó maior | 2/4 | iniciante |
+| 14 | 14 | `a-canoa-virou` | A Canoa Virou | Tradicional | — | cantiga de roda | Dó maior | 2/4 | iniciante |
+| 15 | 15 | `fui-no-tororo` | Fui no Tororó | Tradicional | — | cantiga de roda | Dó maior | 2/4 | iniciante |
+| 16 | 16 | `sapo-cururu` | Sapo Cururu | Tradicional | — | cantiga de roda | Dó maior | 2/4 | iniciante |
+| 17 | 17 | `cai-cai-balao` | Cai, Cai, Balão | Tradicional | — | cantiga de roda | Dó maior | 2/4 | iniciante |
+| 18 | 18 | `marcha-soldado` | Marcha Soldado | Tradicional | — | marcha infantil | Dó maior | 4/4 | iniciante |
+| 19 | 19 | `a-barata-diz-que-tem` | A Barata Diz Que Tem | Tradicional | — | cantiga de roda | Dó maior | 2/4 | iniciante |
+| — | 81 | `odeon` | Odeon | Ernesto Nazareth | 1910 | tango brasileiro | Ré maior | 2/4 | intermediario |
+| — | 82 | `corta-jaca` | Corta-Jaca (Gaúcho) | Chiquinha Gonzaga | 1895 (publ. 1896) | tango / maxixe | Ré menor | 2/4 | intermediario |
+| — | 83 | `fita-amarela` | Fita amarela | Noel Rosa | 1933 | samba | Lá menor | 2/4 | iniciante |
+| — | 84 | `palpite-infeliz` | Palpite infeliz | Noel Rosa | 1935 | samba | Dó maior | 2/4 | iniciante |
+| — | 85 | `ultimo-desejo` | Último desejo | Noel Rosa | 1937 | samba | Lá menor | 2/4 | iniciante |
 
 Tons, compassos e BPM das cantigas são **decisão de arranjo nosso** (como
 no Módulo A), não leitura de fonte. Nas quatro peças de autor, o tom
 segue a fonte adotada, declarada na seção 5.
-
-### 3.2 Fichas de domínio público — link, sem partitura embutida
-
-Obra PD, mas sem lead sheet nesta rodada (harmonia densa, forma longa ou
-necessidade de conferência em duas edições). Entram como `source:
-"public-domain"`, **sem `patternId`**, com `externalUrl`, `license` e
-vídeos.
-
-| # | `trailOrder` | `id` | Peça | Compositor | Ano | Subgênero | Tom | Nível |
-|---|---|---|---|---|---|---|---|---|
-| — | 81 | `odeon` | Odeon | Ernesto Nazareth | 1910 | tango brasileiro | Ré maior | intermediario |
-| — | 82 | `corta-jaca` | Corta-Jaca (Gaúcho) | Chiquinha Gonzaga | 1895 (publ. 1896) | tango / maxixe | Ré menor | intermediario |
-| — | 83 | `fita-amarela` | Fita amarela | Noel Rosa | 1933 | samba | Lá menor | iniciante |
-| — | 84 | `palpite-infeliz` | Palpite infeliz | Noel Rosa | 1935 | samba | Dó maior | iniciante |
-| — | 85 | `ultimo-desejo` | Último desejo | Noel Rosa | 1937 | samba | Lá menor | iniciante |
-
-Observação de honestidade: essas cinco aparecem no app como **ficha de
-escuta/estudo**, com o selo de domínio público e o botão de fonte externa.
-O aluno não vê "Ver partitura" nelas — o helper `getCatalogPlayback`
-continua devolvendo `null` e o detalhe cai no link `externalUrl`.
 
 ## 4. Ordem da trilha
 
@@ -213,20 +209,20 @@ catálogo:
 
 | Arquivo | Mudança |
 |---|---|
-| `src/data/patterns/brasil.js` | +14 patterns e cabeçalho com fontes/conferência do Módulo B; `BRASIL_PATTERNS` passa de 5 para 19 |
-| `src/data/pieceCatalog.js` | +19 entradas, `trailOrder` 6–19 e 81–85 |
+| `src/data/patterns/brasil.js` | **Remove os 14 patterns do Módulo B** (melodias genéricas, não transcritas da fonte); mantém apenas os 5 do Módulo A; `BRASIL_PATTERNS` volta a 5 |
+| `src/data/pieceCatalog.js` | +19 entradas, `trailOrder` 6–19 e 81–85, todas **sem** `patternId` (fichas de escuta) |
 | `src/data/videoRefs.js` | +19 blocos de vídeo |
-| `src/data/pieceCatalog.test.js` | contagens e ordem; invariante de `patternId` passa a valer só para PD **com** partitura |
-| `src/data/brasilPatterns.test.js` | aberturas esperadas do Módulo B; segue validando grade, vistas e cifras |
-| `docs/LICENCAS.md` | +19 linhas |
-| `docs/trilha-brasil-de-raiz-verificacao.md` | bloco do Módulo B |
+| `src/data/pieceCatalog.test.js` | contagens e ordem; 5 PD com `patternId` (Módulo A), 14 PD sem `patternId` (fichas de escuta) |
+| `src/data/brasilPatterns.test.js` | remove aberturas esperadas do Módulo B; segue validando grade, vistas e cifras dos 5 do Módulo A |
+| `docs/LICENCAS.md` | +19 linhas, todas como "ficha de escuta, sem partitura embutida" |
+| `docs/trilha-brasil-de-raiz-verificacao.md` | bloco do Módulo B com notas de honestidade sobre o re-check falho |
 
 ### Ajuste do invariante de `patternId`
 
 Hoje o teste exige `patternId` em **toda** peça `public-domain` da
 coleção. Com as fichas PD isso deixa de ser verdade. A regra nova:
 
-- toda peça `public-domain` **com** `patternId` → pattern existe;
+- toda peça `public-domain` **com** `patternId` → pattern existe (só as 5 do Módulo A);
 - toda peça `public-domain` **sem** `patternId` → tem `externalUrl` e
   `license` preenchidos (é ficha de escuta, não partitura);
 - todo `link` → sem `patternId`;
@@ -238,30 +234,31 @@ coleção. Com as fichas PD isso deixa de ser verdade. A regra nova:
 ## 10. Testes
 
 - `npm test` — incluindo:
-  - 19 patterns válidos, ids únicos, grade fechada, quatro vistas sem
-    lançar, cifras curtas e sem letra;
+  - 5 patterns válidos (só Módulo A), ids únicos, grade fechada, quatro
+    vistas sem lançar, cifras curtas e sem letra;
   - catálogo com 28 peças em `brasil-de-raiz`, ordem
     `[1..5, 6..19, 81..85, 91..94]`;
-  - contagem: 19 PD com partitura, 5 PD ficha, 4 links;
+  - contagem: 5 PD com `patternId` (Módulo A), 14 PD sem `patternId`
+    (fichas de escuta), 4 links;
   - 1+ vídeo por peça nova, ids únicos, campos completos.
 - `npm run lint` (oxlint) sem erros.
 - `npm run build` (vite) ok.
-- Conferência manual: abrir as 14 tocáveis no motor (pentagrama, notas
-  caindo, grade, áudio) e as 5 fichas (link externo + vídeos).
+- Conferência manual: as 5 tocáveis do Módulo A abrem no motor;
+  as 14 fichas do Módulo B exibem link + vídeos, sem botão de partitura.
 
 ## 11. Critérios de aceite
 
-1. As 14 tocáveis abrem no motor com melodia, cifra e notas caindo, sem
-   letra em nenhum campo.
-2. Brejeiro e Tico-Tico são reconhecíveis de ouvido e batem com a fonte
-   PD compasso a compasso.
+1. As 5 tocáveis do Módulo A abrem no motor com melodia, cifra e notas
+   caindo, sem letra em nenhum campo.
+2. As 14 fichas do Módulo B aparecem como domínio público, com vídeos e
+   link de fonte, **sem** botão de partitura.
 3. Odeon, Corta-Jaca, Fita amarela, Palpite infeliz e Último desejo
    aparecem como domínio público, com vídeos e link de fonte, **sem**
    botão de partitura.
 4. A autoria de Último desejo está registrada como Noel Rosa (sem
    Vadico) na licença, com a investigação anotada em
    `docs/trilha-brasil-de-raiz-verificacao.md`.
-5. A trilha continua ordenada: Módulo A → Módulo B → fichas de escuta →
+5. A trilha continua ordenada: Módulo A → Módulo B (fichas de escuta) →
    protegidas.
 6. Nenhuma peça nova entra sem vídeo.
 7. `npm test`, `npm run lint` e `npm run build` passam.

@@ -263,9 +263,13 @@ voltar para a tela de origem em vez de Biblioteca.
 
 ## Módulo B — Brasil de Raiz (verificação, 04/12/2026)
 
-O Módulo B adiciona 19 entradas à coleção `brasil-de-raiz`: 14 tocáveis
-(lead sheets: melodia na mão direita + cifra própria, sem letra) e 5
-fichas de escuta (domínio público, sem notação embutida nesta rodada).
+O Módulo B adiciona 19 entradas à coleção `brasil-de-raiz`: **19 fichas
+de escuta** (domínio público, **sem notação embutida** nesta rodada). Nenhuma
+das 14 peças novas tem partitura tocável (`patternId`) porque as melodias
+não foram transcritas nota a nota contra a fonte PD — elas estavam como
+escalas maiores genéricas, não como as melodias reais. Foram mantidas como
+fichas de escuta até que a transcrição correta seja feita.
+
 Todos os vídeos foram verificados pelo oEmbed oficial do YouTube
 (`https://www.youtube.com/oembed?url=<url>&format=json`); título e canal
 foram copiados exatamente como devolvidos. As 10 cantigas são de tradição
@@ -276,7 +280,7 @@ apenas a letra, que **não** entra no app.
 |---|---|---:|---|---|---|
 | 6 | Brejeiro | 6 | Ernesto Nazareth (1863–1934) — tango brasileiro, 1893; Lá maior, 2/4 — IMSLP, 1ª ed. Fontes & Cia. (PD) | Nazareth †1934 → DP desde 2005 | k1C_fNNdFI8 (Home Piano With Renza) → BhMbVA2f4Ks (Jane) |
 | 7 | Tico-Tico no Fubá | 7 | Zequinha de Abreu (1880–1935) — choro, 1917; Fá maior, 2/4 — IMSLP scan (PD) | Zequinha †1935 → DP desde 2006. Só o tema; letra de Eurico Barreiros não embutida | yMMycSccobc (Vinheteiro) → KyEuFpJuwfc (Paul Barton) |
-| 8 | Jura | 8 | Sinhô (1888–1930) — samba primordial, 1928; Dó maior, 2/4 — Musica Brasilis (voz+piano, Col. Tinhorão, CC BY-SA 4.0) | Sinhô †1930 → DP desde 2001. Letra não embutida | UjLsw1aMHXc (Claudia Castelo Branco) |
+| 8 | Jura | 8 | Sinhô (1888–1930) — samba primordial, 1928; **Mi bemol maior** (E-flat) — IMSLP (PD) | Sinhô †1930 → DP desde 2001. Letra não embutida | UjLsw1aMHXc (Claudia Castelo Branco) |
 | 9 | Com que roupa? | 9 | Noel Rosa (1910–1937) — samba, c. 1930; Fá maior, 2/4 — IMSLP; conferido na Musica Brasilis | Noel †1937 → DP desde 2008. Tom Fá maior da IMSLP (cifras populares em Sol são transposição) | vEMWcr8OMXU (Encanto - Brasilianischer Chor Stuttgart) |
 | 10 | Peixe Vivo | 10 | Tradicional, PD — Dó maior, 2/4; letra ref. pt.wikisource.org/wiki/Peixe_vivo | Tradição oral, sem autor conhecido → PD | RF7bjras328 (Canal Nossa Música) → edB2etnKBys (Pianocor) |
 | 11 | O Cravo e a Rosa | 11 | Tradicional, PD — Dó maior, 2/4; letra ref. pt.wikisource.org/wiki/O_cravo_e_a_rosa | Tradição oral → PD | VxEjalT6NPg (Bob Zoom - Topic) |
@@ -295,7 +299,22 @@ apenas a letra, que **não** entra no app.
 | — | Último desejo | 85 | Noel Rosa (1910–1937) — samba, 1937; Lá menor, 2/4 — Musica Brasilis (voz, Col. Tinhorão, CC BY-SA 4.0) | Noel †1937 → DP desde 2008. **Autoria verificada: Noel Rosa apenas (não há evidência primária de coautoria de Vadico †1962)**. Ficha de escuta, sem partitura | gKTfli15gDM (Turi Collura) |
 
 Notas de honestidade:
-- "Último desejo": posts secundários citam "Noel Rosa/Vadico", mas fontes curadas (Wikipédia PT, Discografia Brasileira, Musica Brasilis, gravação de Aracy de Almeida, 1937) creditam só Noel Rosa. Mantido como DP (Noel Rosa †1937). Se surgir evidência primária de coautoria de Vadico, a entrada vira `link` protegido antes de qualquer notação embutida.
-- "Com que roupa?": ano 1929 (IMSLP) × 1930 (Musica Brasilis/gravação); tom Fá maior (IMSLP) × Sol maior (cifras populares). Registramos c. 1930 e Fá maior.
-- Ritmo das cantigas é aproximado (tradição oral sem semiografia), como já declarado para Ciranda e Atirei no Módulo A; revisar com o dono antes de publicar.
-- Todas as 19 entradas têm ≥ 1 vídeo no `VIDEO_REFERENCES_BY_PIECE` (src/data/videoRefs.js), coberto por `src/data/videoRefs.test.js`.
+- **Re-check falhou:** as 14 peças novas (6-19) foram inicialmente criadas com
+  melodias genéricas (escalas maiores aproximadas), **não** transcritas nota
+  a nota contra a fonte PD. Elas foram rebaixadas para ficha de escuta
+  (sem `patternId`) até que a transcrição correta seja feita contra a
+  edição-fonte. Isso inclui Brejeiro, Tico-Tico, Jura, Com que roupa? e
+  as 10 cantigas de roda.
+- "Último desejo": posts secundários citam "Noel Rosa/Vadico", mas fontes
+  curadas (Wikipédia PT, Discografia Brasileira, Musica Brasilis, gravação
+  de Aracy de Almeida, 1937) creditam só Noel Rosa. Mantido como DP
+  (Noel Rosa †1937). Se surgir evidência primária de coautoria de Vadico,
+  a entrada vira `link` protegido antes de qualquer notação embutida.
+- "Com que roupa?": ano 1929 (IMSLP) × 1930 (Musica Brasilis/gravação);
+  tom Fá maior (IMSLP) × Sol maior (cifras populares). Registramos c. 1930
+  e Fá maior.
+- Ritmo das cantigas é aproximado (tradição oral sem semiografia), como já
+  declarado para Ciranda e Atirei no Módulo A; revisar com o dono antes de
+  publicar.
+- Todas as 19 entradas têm ≥ 1 vídeo no `VIDEO_REFERENCES_BY_PIECE`
+  (src/data/videoRefs.js), coberto por `src/data/videoRefs.test.js`.

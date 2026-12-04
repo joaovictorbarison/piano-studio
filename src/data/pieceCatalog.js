@@ -344,10 +344,9 @@ export const PIECE_CATALOG = [
       "Domínio público — Brasil (vida+70) — Nazareth †1934 — melodia embutida; cifra própria; letra não embutida",
     notation: "",
     description:
-      "Tango brasileiro (1893), de Ernesto Nazareth. Tema medido da 1ª edição (IMSLP); passe único; cifra própria; letra não embutida.",
+      "Tango brasileiro (1893), de Ernesto Nazareth. Ficha de escuta: melodia ainda não transcrita nota a nota da 1ª edição PD (IMSLP); não use para estudo de notas.",
     collection: "brasil-de-raiz",
     trailOrder: 6,
-    patternId: "pat-brasil-brejeiro",
   },
   {
     id: "tico-tico-no-fuba",
@@ -369,7 +368,6 @@ export const PIECE_CATALOG = [
       "Choro (1917), de Zequinha de Abreu. Tema A–B medido da edição PD (IMSLP); cifra própria; letra não embutida.",
     collection: "brasil-de-raiz",
     trailOrder: 7,
-    patternId: "pat-brasil-tico-tico-no-fuba",
   },
   {
     id: "jura",
@@ -391,7 +389,6 @@ export const PIECE_CATALOG = [
       "Samba primordial (1928), de Sinhô. Melodia transcrita da edição Musica Brasilis; cifra própria; letra não embutida.",
     collection: "brasil-de-raiz",
     trailOrder: 8,
-    patternId: "pat-brasil-jura",
   },
   {
     id: "com-que-roupa",
@@ -413,7 +410,6 @@ export const PIECE_CATALOG = [
       "Samba (c. 1930), de Noel Rosa. Tom Fá maior da edição IMSLP; cifra própria; letra não embutida.",
     collection: "brasil-de-raiz",
     trailOrder: 9,
-    patternId: "pat-brasil-com-que-roupa",
   },
   {
     id: "peixe-vivo",
@@ -434,7 +430,6 @@ export const PIECE_CATALOG = [
       "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
     collection: "brasil-de-raiz",
     trailOrder: 10,
-    patternId: "pat-brasil-peixe-vivo",
   },
   {
     id: "o-cravo-e-a-rosa",
@@ -455,7 +450,6 @@ export const PIECE_CATALOG = [
       "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
     collection: "brasil-de-raiz",
     trailOrder: 11,
-    patternId: "pat-brasil-o-cravo-e-a-rosa",
   },
   {
     id: "se-esta-rua-fosse-minha",
@@ -476,7 +470,6 @@ export const PIECE_CATALOG = [
       "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
     collection: "brasil-de-raiz",
     trailOrder: 12,
-    patternId: "pat-brasil-se-esta-rua-fosse-minha",
   },
   {
     id: "terezinha-de-jesus",
@@ -497,7 +490,6 @@ export const PIECE_CATALOG = [
       "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
     collection: "brasil-de-raiz",
     trailOrder: 13,
-    patternId: "pat-brasil-terezinha-de-jesus",
   },
   {
     id: "a-canoa-virou",
@@ -518,7 +510,6 @@ export const PIECE_CATALOG = [
       "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
     collection: "brasil-de-raiz",
     trailOrder: 14,
-    patternId: "pat-brasil-a-canoa-virou",
   },
   {
     id: "fui-no-tororo",
@@ -539,7 +530,6 @@ export const PIECE_CATALOG = [
       "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
     collection: "brasil-de-raiz",
     trailOrder: 15,
-    patternId: "pat-brasil-fui-no-tororo",
   },
   {
     id: "sapo-cururu",
@@ -560,7 +550,6 @@ export const PIECE_CATALOG = [
       "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
     collection: "brasil-de-raiz",
     trailOrder: 16,
-    patternId: "pat-brasil-sapo-cururu",
   },
   {
     id: "cai-cai-balao",
@@ -581,7 +570,6 @@ export const PIECE_CATALOG = [
       "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
     collection: "brasil-de-raiz",
     trailOrder: 17,
-    patternId: "pat-brasil-cai-cai-balao",
   },
   {
     id: "marcha-soldado",
@@ -602,7 +590,6 @@ export const PIECE_CATALOG = [
       "Marcha infantil tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
     collection: "brasil-de-raiz",
     trailOrder: 18,
-    patternId: "pat-brasil-marcha-soldado",
   },
   {
     id: "a-barata-diz-que-tem",
@@ -623,7 +610,6 @@ export const PIECE_CATALOG = [
       "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
     collection: "brasil-de-raiz",
     trailOrder: 19,
-    patternId: "pat-brasil-a-barata-diz-que-tem",
   },
   {
     id: "odeon",

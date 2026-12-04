@@ -1286,8 +1286,9 @@ export async function listarChatMessages(professorId, studentId, limite = 50, de
       .select("id, sender_id, content, read_at, created_at", { count: "exact" })
       .eq("professor_id", professorId)
       .eq("student_id", studentId)
-      .order("created_at", { ascending: true })
+      .order("created_at", { ascending: false })
       .range(deslocamento, deslocamento + limite - 1);
+    // Retorna do mais novo para o mais velho; o caller inverte para exibição.
     return error
       ? failure(error.message)
       : { ok: true, messages: data ?? [], total: count ?? 0 };

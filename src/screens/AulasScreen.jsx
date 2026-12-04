@@ -49,6 +49,7 @@ async function baixarMaterialArquivo(storagePath, title) {
 export function MaterialCard({ material }) {
   const [abrirVer, setAbrirVer] = useState(false);
   const [attachment, setAttachment] = useState(null);
+  const [erroVisualizacao, setErroVisualizacao] = useState(null);
 
   // Loader do ScoreViewer: recebe o storage_path e devolve o blob via download.
   const loadMaterial = useCallback(
@@ -57,8 +58,12 @@ export function MaterialCard({ material }) {
   );
 
   const abrirNoVisualizador = useCallback(async () => {
+    setErroVisualizacao(null);
     const result = await downloadCurationFile({ path: material.storage_path });
-    if (!result.ok || !result.blob) return;
+    if (!result.ok || !result.blob) {
+      setErroVisualizacao("Não foi possível abrir o arquivo.");
+      return;
+    }
 
     const tipo = detectarTipoMaterial({
       blob: result.blob,
@@ -66,9 +71,11 @@ export function MaterialCard({ material }) {
       name: material.title,
     });
 
-    // Só abre o visualizador para PDF e imagem; outros tipos ficam de fora.
+    // Só abre o visualizador para PDF e imagem.
     if (tipo !== "pdf" && tipo !== "image") {
-      setAbrirVer(false);
+      setErroVisualizacao(
+        "Este tipo de arquivo não pode ser visualizado diretamente. Use o botão de download.",
+      );
       return;
     }
 
@@ -117,6 +124,9 @@ export function MaterialCard({ material }) {
           </Button>
         </div>
       ) : null}
+      {erroVisualizacao && (
+        <p className="mt-1 text-xs text-red-300">{erroVisualizacao}</p>
+      )}
       {abrirVer && attachment ? (
         <div className="mt-3">
           <ScoreViewer

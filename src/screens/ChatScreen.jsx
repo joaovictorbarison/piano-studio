@@ -42,6 +42,7 @@ export function ChatScreen({ cloud, onBack }) {
   const [enviando, setEnviando] = useState(false);
   const [mensagensPagina, setMensagensPagina] = useState(MENSAGENS_POR_PAGINA);
   const [carregandoMais, setCarregandoMais] = useState(false);
+  const [totalMensagens, setTotalMensagens] = useState(0);
 
   const mensagensContainerRef = useRef(null);
   const mensagensEndRef = useRef(null);
@@ -82,8 +83,14 @@ export function ChatScreen({ cloud, onBack }) {
   const carregarMensagens = useCallback(async () => {
     if (!professorId || !studentId) return;
     const r = await listarChatMessages(professorId, studentId, mensagensPagina, 0);
-    if (r.ok) setMensagens(r.messages ?? []);
-    else setErro(r.error);
+    if (r.ok) {
+      // O servidor retorna do mais novo para o mais velho; inverte para exibir
+      // do mais antigo para o mais novo (topo para baixo).
+      setMensagens([...r.messages].reverse());
+      setTotalMensagens(r.total ?? 0);
+    } else {
+      setErro(r.error);
+    }
   }, [professorId, studentId, mensagensPagina]);
 
   const carregarMaisMensagens = useCallback(async () => {
@@ -96,8 +103,9 @@ export function ChatScreen({ cloud, onBack }) {
       0,
     );
     if (r.ok) {
-      setMensagens(r.messages ?? []);
+      setMensagens([...r.messages].reverse());
       setMensagensPagina(mensagensPagina + MENSAGENS_POR_PAGINA);
+      setTotalMensagens(r.total ?? 0);
     } else {
       setErro(r.error);
     }
@@ -139,6 +147,7 @@ export function ChatScreen({ cloud, onBack }) {
           setMensagens((prev) => {
             const jaExiste = prev.some((m) => m.id === nova.id);
             if (jaExiste) return prev;
+            // Adiciona no final (mensagem mais recente aparece por último).
             return [...prev, nova];
           });
         },
@@ -147,9 +156,19 @@ export function ChatScreen({ cloud, onBack }) {
 
     canalRef.current = canal;
 
-    // Polling de segurança: recarrega mensagens a cada 5 segundos.
-    pollingRef.current = setInterval(() => {
-      carregarMensagens();
+    // Polling de segurança: recarrega as mais recentes e faz merge (não apaga
+    // mensagens que chegaram pelo Realtime).
+    pollingRef.current = setInterval(async () => {
+      const r = await listarChatMessages(professorId, studentId, mensagensPagina, 0);
+      if (!r.ok) return;
+      const novas = [...r.messages].reverse(); // mais antigo -> mais novo
+      setMensagens((prev) => {
+        const ids = new Set(prev.map((m) => m.id));
+        const apenasNovas = novas.filter((m) => !ids.has(m.id));
+        if (apenasNovas.length === 0) return prev;
+        return [...prev, ...apenasNovas];
+      });
+      setTotalMensagens(r.total ?? 0);
     }, 5000);
 
     return () => {
@@ -303,8 +322,7 @@ export function ChatScreen({ cloud, onBack }) {
       : alunos.find((a) => a.student_id === studentId || a.user_id === studentId)
           ?.display_name || "Aluno";
 
-  const temMaisMensagens =
-    mensagens.length > 0 && mensagens.length === mensagensPagina;
+  const temMaisMensagens = totalMensagens > mensagensPagina;
 
   return (
     <div>

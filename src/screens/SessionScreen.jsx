@@ -51,6 +51,7 @@ export function SessionScreen({
   requestConfirm,
   onFinish,
   onCancel,
+  onOpenPattern,
 }) {
   const items = Array.isArray(routine?.items) ? routine.items : [];
   const [itemIndex, setItemIndex] = useState(0);
@@ -365,9 +366,19 @@ export function SessionScreen({
 
           {partituraVisivel ? (
             <div className="mt-4">
-              <h2 className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
-                Partitura do exercício
-              </h2>
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <h2 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                  Partitura do exercício
+                </h2>
+                <Button
+                  variant="secondary"
+                  className="min-h-8 shrink-0 px-2.5 text-xs"
+                  onClick={() => onOpenPattern?.(currentPatternId)}
+                >
+                  <Music className="h-3.5 w-3.5" />
+                  Abrir partitura
+                </Button>
+              </div>
               <ExerciseScore patternId={currentPatternId} fluid />
             </div>
           ) : null}

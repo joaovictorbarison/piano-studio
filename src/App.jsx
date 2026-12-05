@@ -2076,6 +2076,7 @@ export default function App() {
           requestConfirm={requestConfirm}
           onFinish={finishSession}
           onCancel={cancelSession}
+          onOpenPattern={openPattern}
         />
         <Toast toast={toast} onDismiss={() => setToast(null)} />
         <ConfirmDialog

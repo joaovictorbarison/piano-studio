@@ -15,9 +15,7 @@
 import { useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
-  Check,
   ChevronDown,
-  Music,
   Paperclip,
   Play,
   Plus,
@@ -43,10 +41,6 @@ import { classNames } from "../lib/classNames.js";
 import { getCatalogPlayback } from "../lib/catalogPlayability.js";
 import { parseSmf } from "../lib/midiFile.js";
 import { midiToPattern } from "../lib/midiToPattern.js";
-
-const LEVEL_LABELS = Object.fromEntries(
-  LEVELS.map((level) => [level.id, level.label]),
-);
 
 const GENRE_ORDER = [...PIECE_GENRES, "Pessoal"];
 
@@ -433,6 +427,19 @@ export function PieceCatalogScreen({
                               ) : null}
                             </button>
                             {playback ? (
+                              <Badge
+                                tone="green"
+                                className="shrink-0"
+                                title={
+                                  playback.kind === "pdf"
+                                    ? "Partitura original (PDF) — leitura sem notas caindo"
+                                    : "MIDI — partitura tocável"
+                                }
+                              >
+                                {playback.kind === "pdf" ? "Partitura (PDF)" : "MIDI"}
+                              </Badge>
+                            ) : null}
+                            {playback ? (
                               <Button
                                 variant="primary"
                                 className="min-h-9 shrink-0 px-3 text-xs"
@@ -473,41 +480,7 @@ export function PieceCatalogScreen({
 
                           {cardOpen ? (
                             <div className="border-t border-slate-800 px-3 py-2.5">
-                              <div className="flex flex-wrap gap-1.5">
-                                {item.key ? <Badge>{item.key}</Badge> : null}
-                                {item.level ? (
-                                  <Badge tone="blue">
-                                    {LEVEL_LABELS[item.level] ?? item.level}
-                                  </Badge>
-                                ) : null}
-                                {item.kind === "own" ? (
-                                  <Badge tone="amber">Arquivo pessoal</Badge>
-                                ) : null}
-                                {attached ? (
-                                  <Badge tone="amber">
-                                    <Paperclip
-                                      className="h-3 w-3"
-                                      aria-hidden="true"
-                                    />
-                                    Partitura anexada
-                                  </Badge>
-                                ) : null}
-                                {playback ? (
-                                  <Badge
-                                    tone="green"
-                                    title={
-                                      playback.kind === "pdf"
-                                        ? "Partitura original (PDF) — leitura sem notas caindo"
-                                        : "Partitura tocável"
-                                    }
-                                  >
-                                    {playback.kind === "pdf"
-                                      ? "Partitura (PDF)"
-                                      : "Partitura tocável"}
-                                  </Badge>
-                                ) : null}
-                              </div>
-                              <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                              <p className="text-xs leading-relaxed text-slate-400">
                                 {item.description}
                               </p>
                               <div className="mt-2.5 flex flex-wrap items-center gap-2">

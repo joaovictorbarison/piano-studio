@@ -29,15 +29,18 @@ export function getCatalogPlayback(item) {
     return { kind: "pattern", patternId: item.patternId };
   }
 
-  if (item.id && getEruditeScore(item.id)) {
-    return { kind: "score", catalogId: item.id };
+  // A peça pessoal usa `id` gerado e guarda o id do catálogo em `catalogId`.
+  const catalogId = item.catalogId ?? item.id;
+
+  if (catalogId && getEruditeScore(catalogId)) {
+    return { kind: "score", catalogId };
   }
 
-  const pdPdf = getPdPdf(item.id);
+  const pdPdf = getPdPdf(catalogId);
   if (pdPdf) {
     return {
       kind: "pdf",
-      catalogId: item.id,
+      catalogId,
       src: pdPdf.src,
       credit: pdPdf.credit,
       license: pdPdf.license,

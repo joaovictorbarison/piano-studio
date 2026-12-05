@@ -52,7 +52,6 @@ export function SessionScreen({
   requestConfirm,
   onFinish,
   onCancel,
-  onOpenPattern,
 }) {
   const items = Array.isArray(routine?.items) ? routine.items : [];
   const [itemIndex, setItemIndex] = useState(0);
@@ -86,7 +85,6 @@ export function SessionScreen({
   const kindPdf = scorePlayback?.kind === "pdf";
   const kindScore = scorePlayback?.kind === "score";
   const podeAbrirPartitura = Boolean(currentPatternId) || kindPdf || kindScore;
-  const [scoreOpen, setScoreOpen] = useState(false);
 
   const currentExBpmKey = currentItem ? exerciseBpmKey(currentItem) : null;
   const rememberedBpm = currentExBpmKey
@@ -377,30 +375,14 @@ export function SessionScreen({
                 <h2 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
                   Partitura da peça
                 </h2>
-                <Button
-                  variant="secondary"
-                  className="min-h-8 shrink-0 px-2.5 text-xs"
-                  onClick={() => {
-                    if (currentPatternId) {
-                      onOpenPattern?.(currentPatternId);
-                    } else {
-                      setScoreOpen((value) => !value);
-                    }
-                  }}
-                >
-                  <Music className="h-3.5 w-3.5" />
-                  Abrir partitura
-                </Button>
               </div>
               {partituraVisivel ? <ExerciseScore patternId={currentPatternId} fluid /> : null}
               {kindPdf ? (
-                <div className={scoreOpen ? "mt-2" : ""}>
-                  <ScoreViewer
-                    pdfUrl={scorePlayback.src}
-                    title={currentPiece?.title}
-                    heightClassName="h-[52vh]"
-                  />
-                </div>
+                <ScoreViewer
+                  pdfUrl={scorePlayback.src}
+                  title={currentPiece?.title}
+                  heightClassName="h-[52vh]"
+                />
               ) : null}
             </div>
           ) : null}

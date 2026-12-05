@@ -129,6 +129,18 @@ function AttachmentBlock({ attachment, caption, load = loadAttachment }) {
           return;
         }
         arrayBuffer = await response.arrayBuffer();
+        // Verifica magic bytes %PDF. Servidores SPA devolvem 200 + HTML
+        // (fallback) para arquivos inexistentes; isso não é um PDF.
+        const bytes = new Uint8Array(arrayBuffer);
+        const isPdfMagic =
+          bytes.length >= 4 &&
+          bytes[0] === 0x25 && bytes[1] === 0x50 &&
+          bytes[2] === 0x44 && bytes[3] === 0x46;
+        if (!isPdfMagic) {
+          setError("Não consegui abrir o PDF da partitura.");
+          setLoading(false);
+          return;
+        }
       } else {
         const result = await load(attachmentId);
         if (cancelledRef.current) return;

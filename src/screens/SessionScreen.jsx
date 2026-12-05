@@ -31,6 +31,7 @@ import { ScoreViewer } from "../components/ScoreViewer.jsx";
 import { isReadableAttachment } from "../lib/attachments.js";
 import { pieceAttachments } from "../domain.js";
 import { patternIdForItem } from "../lib/patternLookup.js";
+import { getCatalogPlayback } from "../lib/catalogPlayability.js";
 import { exerciseBpmKey } from "../lib/exerciseBpm.js";
 import { clampBpm } from "../lib/metronome.js";
 
@@ -80,6 +81,12 @@ export function SessionScreen({
     () => pieceAttachments(currentPiece).filter(isReadableAttachment),
     [currentPiece],
   );
+  // Partitura tocável (MIDI/pattern) OU PDF de domínio público (kind: 'pdf').
+  const scorePlayback = currentPiece ? getCatalogPlayback(currentPiece) : null;
+  const kindPdf = scorePlayback?.kind === "pdf";
+  const kindScore = scorePlayback?.kind === "score";
+  const podeAbrirPartitura = Boolean(currentPatternId) || kindPdf || kindScore;
+  const [scoreOpen, setScoreOpen] = useState(false);
 
   const currentExBpmKey = currentItem ? exerciseBpmKey(currentItem) : null;
   const rememberedBpm = currentExBpmKey
@@ -364,22 +371,37 @@ export function SessionScreen({
           </p>
           </Card>
 
-          {partituraVisivel ? (
+          {podeAbrirPartitura ? (
             <div className="mt-4">
               <div className="mb-2 flex items-center justify-between gap-2">
                 <h2 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
-                  Partitura do exercício
+                  Partitura da peça
                 </h2>
                 <Button
                   variant="secondary"
                   className="min-h-8 shrink-0 px-2.5 text-xs"
-                  onClick={() => onOpenPattern?.(currentPatternId)}
+                  onClick={() => {
+                    if (currentPatternId) {
+                      onOpenPattern?.(currentPatternId);
+                    } else {
+                      setScoreOpen((value) => !value);
+                    }
+                  }}
                 >
                   <Music className="h-3.5 w-3.5" />
                   Abrir partitura
                 </Button>
               </div>
-              <ExerciseScore patternId={currentPatternId} fluid />
+              {partituraVisivel ? <ExerciseScore patternId={currentPatternId} fluid /> : null}
+              {kindPdf ? (
+                <div className={scoreOpen ? "mt-2" : ""}>
+                  <ScoreViewer
+                    pdfUrl={scorePlayback.src}
+                    title={currentPiece?.title}
+                    heightClassName="h-[52vh]"
+                  />
+                </div>
+              ) : null}
             </div>
           ) : null}
 

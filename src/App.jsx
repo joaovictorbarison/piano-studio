@@ -43,6 +43,7 @@ import {
 } from "./domain.js";
 import {
   createPieceFromCatalog,
+  getCatalogPiece,
   PIECE_CATALOG,
 } from "./data/pieceCatalog.js";
 import { LEVADA_CATALOG } from "./data/levadaCatalog.js";
@@ -935,13 +936,15 @@ export default function App() {
       title: "Peça adicionada",
       message: `"${piece.title}" entrou no seu repertório.`,
     });
+
+    return piece;
   };
 
   /**
    * Abre a peça do catálogo na mesma tela de detalhe do repertório
-   * (estágio, anotações, partitura, anexos). Se a peça ainda não está
-   * no repertório, ela é adicionada na hora — daí em diante é o mesmo
-   * objeto, com o mesmo histórico.
+   * (estágio, anotações, partitura, anexos). Abrir NÃO adiciona ao
+   * repertório; o aluno decide com o botão "Adicionar ao meu repertório".
+   * Se a peça já está no repertório, abre o objeto salvo.
    */
   const openCatalogPieceFromCatalog = (catalogPiece) => {
     const existing = state.pieces.find(
@@ -953,18 +956,40 @@ export default function App() {
       return;
     }
 
+    // Abrir NÃO adiciona ao repertório. O aluno decide com o botão
+    // "Adicionar ao meu repertório". Mostra os metadados numa peça temporária.
     const piece = createPieceFromCatalog(catalogPiece);
-
-    setState((previous) => ({
-      ...previous,
-      pieces: [...previous.pieces, piece],
-    }));
     setViewingPiece(piece);
     pushTo("peca");
-    setToast({
-      type: "success",
-      title: "Peça adicionada",
-      message: `"${piece.title}" entrou no seu repertório.`,
+  };
+
+  // Adiciona ao "Meu repertório" (a partir do catálogo ou de uma peça aberta).
+  const addCatalogPieceToRepertorio = (catalogId) => {
+    const catalogPiece = getCatalogPiece(catalogId);
+    if (!catalogPiece) return;
+    const saved = addPiece(catalogPiece);
+    // se estamos vendo a peça temporária (não salva), passa a usar a salva
+    if (saved) {
+      setViewingPiece((current) =>
+        current && current.catalogId === catalogId && current.id !== saved.id
+          ? saved
+          : current,
+      );
+    }
+  };
+
+  // Remove do "Meu repertório" (sem sair da página; volta a ser peça só de catálogo).
+  const removePieceFromRepertorio = (pieceIdOrCatalogId) => {
+    setState((previous) => {
+      const target = previous.pieces.find(
+        (p) => p.id === pieceIdOrCatalogId || p.catalogId === pieceIdOrCatalogId,
+      );
+      if (!target) return previous;
+      // apaga anexos do aparelho
+      for (const attachment of pieceAttachments(target)) {
+        deleteAttachment(attachment.id).catch(() => {});
+      }
+      return { ...previous, pieces: previous.pieces.filter((p) => p.id !== target.id) };
     });
   };
 
@@ -2186,6 +2211,7 @@ export default function App() {
           <PieceCatalogScreen
             pieces={state.pieces}
             onAddPiece={addPiece}
+            onRemovePiece={(item) => removePieceFromRepertorio(item.id)}
             onAttachToPiece={attachFilesToPiece}
             onAttachToCatalogPiece={attachToCatalogPiece}
             onOpenPiece={openPiece}
@@ -2223,6 +2249,17 @@ export default function App() {
             onDelete={deletePiece}
             onOpenPattern={openPattern}
             onOpenPatternDraft={openPatternDraft}
+            isInRepertorio={state.pieces.some(
+              (p) =>
+                p.id === viewingPiece.id ||
+                (viewingPiece.catalogId != null && p.catalogId === viewingPiece.catalogId),
+            )}
+            onAddToRepertorio={() =>
+              viewingPiece.catalogId != null
+                ? addCatalogPieceToRepertorio(viewingPiece.catalogId)
+                : null
+            }
+            onRemoveFromRepertorio={() => removePieceFromRepertorio(viewingPiece.id)}
             curation={
               viewingPiece?.catalogId
                 ? curadorias?.byCatalogId?.[viewingPiece.catalogId] ?? null

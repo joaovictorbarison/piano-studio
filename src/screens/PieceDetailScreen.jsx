@@ -17,6 +17,7 @@ import {
   FileText,
   Music,
   Play,
+  Plus,
   Save,
   Trash2,
   Upload,
@@ -75,6 +76,9 @@ export function PieceDetailScreen({
   onDelete,
   onOpenPattern,
   onOpenPatternDraft,
+  isInRepertorio = false,
+  onAddToRepertorio,
+  onRemoveFromRepertorio,
   curation = null,
 }) {
   const [stage, setStage] = useState(piece.stage);
@@ -319,6 +323,29 @@ export function PieceDetailScreen({
         title={piece.title}
         subtitle={piece.composer || "Compositor não informado"}
       />
+
+      {/* Adicionar/remover do "Meu repertório". Abrir NÃO adiciona sozinho. */}
+      <div className="mb-4">
+        {isInRepertorio ? (
+          <Button
+            variant="secondary"
+            className="w-full"
+            onClick={() => onRemoveFromRepertorio?.(piece)}
+          >
+            <Trash2 className="h-4 w-4" />
+            Remover do meu repertório
+          </Button>
+        ) : (
+          <Button
+            variant="secondary"
+            className="w-full"
+            onClick={() => onAddToRepertorio?.(piece)}
+          >
+            <Plus className="h-4 w-4" />
+            Adicionar ao meu repertório
+          </Button>
+        )}
+      </div>
 
       <div className="mb-4 flex flex-wrap gap-1.5">
         <Badge tone="amber">
@@ -741,14 +768,16 @@ export function PieceDetailScreen({
         ) : null}
       </Card>
 
-      <Button
-        variant="danger"
-        className="mt-6 w-full"
-        onClick={handleDelete}
-      >
-        <Trash2 className="h-4 w-4" />
-        Excluir peça
-      </Button>
+      {isInRepertorio ? (
+        <Button
+          variant="danger"
+          className="mt-6 w-full"
+          onClick={handleDelete}
+        >
+          <Trash2 className="h-4 w-4" />
+          Excluir peça
+        </Button>
+      ) : null}
     </div>
   );
 }

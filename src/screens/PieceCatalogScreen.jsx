@@ -57,6 +57,7 @@ const PIECE_KEYS = [...new Set(PIECE_CATALOG.map((piece) => piece.key))]
 export function PieceCatalogScreen({
   pieces,
   onAddPiece,
+  onRemovePiece,
   onAttachToPiece,
   onAttachToCatalogPiece,
   onOpenPiece,
@@ -520,20 +521,23 @@ export function PieceCatalogScreen({
                                       Abrir
                                     </Button>
                                     <Button
-                                      variant={alreadyAdded ? "ghost" : "secondary"}
+                                      variant="secondary"
                                       className="min-h-9 px-3 text-xs"
-                                      disabled={alreadyAdded}
-                                      onClick={() => onAddPiece(item)}
+                                      onClick={() =>
+                                        alreadyAdded
+                                          ? onRemovePiece?.(item)
+                                          : onAddPiece(item)
+                                      }
                                     >
                                       {alreadyAdded ? (
                                         <>
-                                          <Check className="h-4 w-4" />
-                                          No repertório
+                                          <X className="h-4 w-4" />
+                                          Remover do meu repertório
                                         </>
                                       ) : (
                                         <>
                                           <Plus className="h-4 w-4" />
-                                          Adicionar
+                                          Adicionar ao meu repertório
                                         </>
                                       )}
                                     </Button>

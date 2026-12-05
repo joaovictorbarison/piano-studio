@@ -25,8 +25,6 @@ import {
 
 import { Badge, Button, Card, PageHeader } from "../components/ui.jsx";
 import {
-  LEVELS,
-  PIECE_SOURCES,
   PIECE_STAGES,
   pieceAttachments,
 } from "../domain.js";
@@ -47,29 +45,11 @@ import { getEruditeScore } from "../data/eruditeScores.js";
 import { getCatalogPlayback } from "../lib/catalogPlayability.js";
 import { parseSmf } from "../lib/midiFile.js";
 import { midiToPattern } from "../lib/midiToPattern.js";
-import { formatSeconds, getPieceSeconds } from "../lib/stats.js";
 
-const LEVEL_LABELS = Object.fromEntries(
-  LEVELS.map((level) => [level.id, level.label]),
-);
-
-const STAGE_LABELS = Object.fromEntries(
-  PIECE_STAGES.map((stage) => [stage.id, stage.label]),
-);
-
-const SOURCE_LABELS = Object.fromEntries(
-  PIECE_SOURCES.map((source) => [source.id, source.label]),
-);
-
-const SOURCE_TONES = {
-  "public-domain": "green",
-  link: "blue",
-  "user-file": "amber",
-};
 
 export function PieceDetailScreen({
   piece,
-  sessions = [],
+  sessions: _sessions = [],
   requestConfirm,
   onBack,
   onUpdate,
@@ -84,7 +64,6 @@ export function PieceDetailScreen({
   const [stage, setStage] = useState(piece.stage);
   const [notes, setNotes] = useState(piece.notes);
 
-  const practiceSeconds = getPieceSeconds(sessions, piece.id);
   const merged = curationForPiece(piece, curation);
   const videoRefs = merged.videos;
   const eruditeScore = getEruditeScore(piece.catalogId);
@@ -348,25 +327,13 @@ export function PieceDetailScreen({
       </div>
 
       <div className="mb-4 flex flex-wrap gap-1.5">
-        <Badge tone="amber">
-          {STAGE_LABELS[piece.stage] ?? piece.stage}
-        </Badge>
-        {piece.level ? (
-          <Badge tone="blue">
-            {LEVEL_LABELS[piece.level] ?? piece.level}
+        {pdfPlayback?.kind === "pdf" ? (
+          <Badge tone="green" title="Partitura original (PDF) — leitura sem notas caindo">
+            Partitura (PDF)
           </Badge>
+        ) : eruditeScore || piece.patternId ? (
+          <Badge tone="green">MIDI</Badge>
         ) : null}
-        {piece.key ? <Badge>{piece.key}</Badge> : null}
-        {piece.timeSignature ? <Badge>{piece.timeSignature}</Badge> : null}
-        {piece.bpm ? <Badge>{piece.bpm} BPM</Badge> : null}
-        {practiceSeconds > 0 ? (
-          <Badge tone="green">
-            Tempo nesta peça: {formatSeconds(practiceSeconds)}
-          </Badge>
-        ) : null}
-        <Badge tone={SOURCE_TONES[piece.source] ?? "slate"}>
-          {SOURCE_LABELS[piece.source] ?? piece.source}
-        </Badge>
       </div>
 
       {eruditeScore ? (

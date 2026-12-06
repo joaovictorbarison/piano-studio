@@ -202,3 +202,32 @@ test("playSynthNote não conecta o envelope direto no destination", () => {
     assert.equal(envelope.connections.length, 1, "envelope conecta no input da saída do piano");
   });
 });
+
+// ---------------------------------------------------------------------------
+// Fix-loop: velocity strict-parse (não `Number()` cru): invalid→default, 0→0
+// ---------------------------------------------------------------------------
+
+test("playSynthNote velocity: null/''/' '/false/[]/{}/NaN/±Infinity/lixo → padrão, nunca 0 acidental", () => {
+  comAudioFalso(() => {
+    const ctx = getAudioContext();
+    const somaParciais = () => {
+      const env = ctx.gains[0];
+      return ctx.gains.filter((g) => g !== env && g.connections.includes(env)).reduce((t, g) => t + g.gain.value, 0);
+    };
+
+    for (const bad of [null, "", " ", "\t", false, true, [], {}, NaN, Infinity, -Infinity, "não"]) {
+      ctx.gains.length = 0;
+      playSynthNote(60, { velocity: bad });
+      const soma = somaParciais();
+      assert.ok(soma > 0 && soma <= 1 + 1e-9, `velocity=${JSON.stringify(bad)} Σ=${soma}`);
+    }
+
+    // 0 explícito → nota silenciosa por escolha; string numérica não-vazia aceita
+    ctx.gains.length = 0; playSynthNote(60, { velocity: 0 });
+    assert.equal(somaParciais(), 0);
+    ctx.gains.length = 0; playSynthNote(60, { velocity: "0" });
+    assert.equal(somaParciais(), 0);
+    ctx.gains.length = 0; playSynthNote(60, { velocity: "0.5" });
+    assert.ok(somaParciais() > 0);
+  });
+});

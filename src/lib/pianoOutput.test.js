@@ -338,3 +338,100 @@ test("setPianoVolume atualiza o masterGain de todos os contextos já conectados"
     assert.equal(masterB.gain.value, 0.25);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Fix-loop: parsing numérico estrito (não `Number()` cru)
+//   só números finitos ou strings numéricas não-vazias; `null`, `undefined`,
+//   `""`, `" "`, `false`, `true`, `[]`, `{}`, `NaN`, `±Infinity`, lixo →
+//   padrão seguro, NUNCA `0` acidental (nunca silencia total).
+//   `0` explícito continua mudo por escolha.
+// ---------------------------------------------------------------------------
+
+const INVALIDOS = [null, undefined, "", " ", "\t", false, true, [], {}, [0], ["0"], NaN, Infinity, -Infinity, "não-é-número", "0x", " "];
+
+test("clampPianoVolume rejeita não-números/vazios → padrão conservador, não 0 acidental", () => {
+  setup(() => {
+    for (const bad of INVALIDOS) {
+      assert.equal(clampPianoVolume(bad), DEFAULT_PIANO_VOLUME, `clampPianoVolume(${JSON.stringify(bad)})`);
+    }
+  });
+});
+
+test("clampPianoVolume aceita números finitos e strings numéricas não-vazias; 0 explícito→0", () => {
+  setup(() => {
+    assert.equal(clampPianoVolume(0), 0);
+    assert.equal(clampPianoVolume("0"), 0);
+    assert.equal(clampPianoVolume(0.5), 0.5);
+    assert.equal(clampPianoVolume("0.5"), 0.5);
+    assert.equal(clampPianoVolume(" 0.5 "), 0.5);
+    assert.equal(clampPianoVolume(1), 1);
+    assert.equal(clampPianoVolume("1"), 1);
+    assert.equal(clampPianoVolume(2), 1, "clampa ao máximo");
+    assert.equal(clampPianoVolume("2"), 1, "string numérica clampa ao máximo");
+    assert.equal(clampPianoVolume(-1), 0);
+    assert.equal(clampPianoVolume("-1"), 0);
+  });
+});
+
+test("setPianoVolume rejeita não-números/vazios → padrão; NÃO silencia; 0 explícito→mudo", () => {
+  setup(() => {
+    for (const bad of INVALIDOS) {
+      assert.equal(setPianoVolume(bad), DEFAULT_PIANO_VOLUME, `setPianoVolume(${JSON.stringify(bad)})`);
+      assert.equal(getPianoVolume(), DEFAULT_PIANO_VOLUME, `getPianoVolume após ${JSON.stringify(bad)}`);
+    }
+    assert.equal(setPianoVolume(0), 0, "0 explícito silencia por escolha");
+    assert.equal(getPianoVolume(), 0);
+    assert.equal(setPianoVolume("0"), 0, "string numérica '0' explícita");
+    assert.equal(setPianoVolume("0.5"), 0.5, "string numérica não-vazia aceita");
+    assert.equal(setPianoVolume("não"), DEFAULT_PIANO_VOLUME);
+    assert.equal(setPianoVolume(""), DEFAULT_PIANO_VOLUME);
+    assert.equal(setPianoVolume(" "), DEFAULT_PIANO_VOLUME);
+    assert.equal(setPianoVolume(null), DEFAULT_PIANO_VOLUME);
+    assert.equal(setPianoVolume(false), DEFAULT_PIANO_VOLUME);
+  });
+});
+
+test("readPersistedVolume (via getPianoVolume): storage só aceita string numérica não-vazia; resto→padrão", () => {
+  withFakeStorage((store) => {
+    // usa a chave real
+    setPianoVolume(0.5);
+    const [key] = [...store.keys()];
+    assert.ok(key);
+
+    const cases = [
+      ["", DEFAULT_PIANO_VOLUME],
+      [" ", DEFAULT_PIANO_VOLUME],
+      ["não", DEFAULT_PIANO_VOLUME],
+      ["Infinity", DEFAULT_PIANO_VOLUME],
+      ["NaN", DEFAULT_PIANO_VOLUME],
+      ["false", DEFAULT_PIANO_VOLUME],
+      ["null", DEFAULT_PIANO_VOLUME],
+      ["0", 0],
+      ["0.5", 0.5],
+      ["1", 1],
+      ["2", 1],
+    ];
+
+    for (const [raw, expected] of cases) {
+      resetPianoOutputForTests();
+      store.clear();
+      store.set(key, raw);
+      assert.equal(getPianoVolume(), expected, `raw=${JSON.stringify(raw)}`);
+    }
+    resetPianoOutputForTests();
+  });
+});
+
+test("getPianoOutput nunca lança mesmo se `ctx.destination` (getter) explode", () => {
+  setup(() => {
+    const evil = {
+      createGain() { throw new Error("nope"); },
+    };
+    Object.defineProperty(evil, "destination", { get() { throw new Error("boom"); } });
+
+    let input;
+    assert.doesNotThrow(() => { input = getPianoOutput(evil); });
+    // sem destination seguro → null OU algo conectável; nunca lança
+    assert.ok(input === null || typeof input.connect === "function" || input === undefined);
+  });
+});

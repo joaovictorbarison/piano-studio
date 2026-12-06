@@ -53,6 +53,33 @@ function clamp(value, min, max) {
 }
 
 /**
+ * Parsing numérico **estrito**. Aceita **só** números finitos ou strings
+ * numéricas **não-vazias** (`"0.5"`, `"1"`, `"0"`, `" 0.5 "`). Rejeita
+ * `null`, `undefined`, `""`, `" "`, `false`, `true`, `[]`, `{}`, `[n]`,
+ * `NaN`, `±Infinity`, lixo → `null`. **Não** usa `Number()` cru, que
+ * converteria `null`/`""`/`false`/`[]` em `0` e silenciaria por acidente.
+ *
+ * @param {unknown} value
+ * @returns {number|null}
+ */
+export function parseFiniteNumber(value) {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+
+    if (trimmed === "") return null;
+
+    const numeric = Number(trimmed);
+
+    return Number.isFinite(numeric) ? numeric : null;
+  }
+
+  // null / undefined / boolean / objeto / array → rejeitado.
+  return null;
+}
+
+/**
  * Volume de piano sanitizado em 0..1. Inválido → padrão conservador.
  *
  * `0` explícito é escolha do usuário (mudo); `NaN`/`Infinity`/lixo não.
@@ -61,9 +88,9 @@ function clamp(value, min, max) {
  * @returns {number}
  */
 export function clampPianoVolume(value) {
-  const numeric = Number(value);
+  const numeric = parseFiniteNumber(value);
 
-  if (!Number.isFinite(numeric)) return DEFAULT_PIANO_VOLUME;
+  if (numeric === null) return DEFAULT_PIANO_VOLUME;
 
   return clamp(numeric, 0, MASTER_GAIN_MAX);
 }
@@ -86,11 +113,11 @@ function readPersistedVolume() {
   try {
     const raw = storage.getItem(PIANO_VOLUME_STORAGE_KEY);
 
-    if (raw === null || raw === "") return null;
+    if (raw === null) return null;
 
-    const numeric = Number(raw);
+    const numeric = parseFiniteNumber(raw);
 
-    if (!Number.isFinite(numeric)) return null;
+    if (numeric === null) return null;
 
     return clamp(numeric, 0, MASTER_GAIN_MAX);
   } catch {
@@ -123,9 +150,9 @@ const liveMasters = new Set();
 
 /** `clamp(velocity, 0, 1)` numérico seguro (não confia no chamador). */
 export function clampGain(value) {
-  const numeric = Number(value);
+  const numeric = parseFiniteNumber(value);
 
-  if (!Number.isFinite(numeric)) return 0;
+  if (numeric === null) return 0;
 
   return clamp(numeric, 0, MASTER_GAIN_MAX);
 }
@@ -169,10 +196,18 @@ export function getPianoOutput(ctx) {
 
   if (existing) return existing.input;
 
-  const destination = ctx.destination;
+  // Ler `ctx.destination` também pode falhar (getter do navegador/ctx fechado):
+  // fica dentro da rede de segurança; nunca lança.
+  let destination = null;
 
   try {
-    if (typeof ctx.createGain !== "function") return destination ?? null;
+    destination = ctx.destination ?? null;
+  } catch {
+    destination = null;
+  }
+
+  try {
+    if (typeof ctx.createGain !== "function") return destination;
 
     const input = ctx.createGain();
     const master = ctx.createGain();
@@ -199,8 +234,9 @@ export function getPianoOutput(ctx) {
 
     return input;
   } catch {
-    // Qualquer falha na montagem: o caminho de som continua no destination.
-    return destination ?? null;
+    // Qualquer falha na montagem: o caminho de som continua no destination
+    // (se houver); nunca lança, nunca silencia por bug.
+    return destination;
   }
 }
 
@@ -229,8 +265,9 @@ export function getPianoVolume() {
  * @returns {number} O volume efetivo aplicado.
  */
 export function setPianoVolume(value) {
-  const numeric = Number(value);
-  const next = Number.isFinite(numeric) ? clamp(numeric, 0, MASTER_GAIN_MAX) : DEFAULT_PIANO_VOLUME;
+  // Parsing estrito: só número finito / string numérica não-vazia; `0`
+  // explícito silencia por escolha; `null`/`""`/`false`/`[]`/`NaN`/... → padrão.
+  const next = clampPianoVolume(value);
 
   currentVolume = next;
   writePersistedVolume(next);

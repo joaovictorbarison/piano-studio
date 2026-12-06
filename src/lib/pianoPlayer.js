@@ -27,7 +27,7 @@
  */
 
 import { getAudioContext } from "./audioContext.js";
-import { clampGain, getPianoOutput } from "./pianoOutput.js";
+import { clampGain, getPianoOutput, parseFiniteNumber } from "./pianoOutput.js";
 import { isMidiInPianoRange, playSynthNote } from "./pianoSynth.js";
 
 /** Pasta (dentro de `public/`) onde ficam as amostras de piano. */
@@ -190,7 +190,7 @@ function decodeAudio(context, arrayBuffer) {
  *
  * @param {number} midi Altura MIDI.
  * @param {number} [layer] Camada (1 = suave, 2 = forte). Padrão: 2, a camada
- *   forte — a velocidade padrão do player (0,8) cai na camada 2.
+ *   forte — a velocidade padrão do player (0,75) cai na camada 2.
  * @returns {Promise<AudioBuffer|null>} A amostra ou `null`.
  */
 export async function loadPianoNote(midi, layer = pickPianoLayer(DEFAULT_VELOCITY)) {
@@ -252,8 +252,11 @@ export function scheduleSample(buffer, velocity, when, masterVolume = 1) {
   fonte.buffer = buffer;
 
   // A dinâmica vem da camada escolhida (suave ou forte); o volume da nota
-  // é `clamp(velocity * masterVolume, 0, 1)`. O volume do usuário entra
-  // uma vez no `masterGain` da saída do piano (`pianoOutput`).
+  // é `clamp(velocity * masterVolume, 0, 1)`, clampado **uma vez no
+  // resultado**: `velocity` normalizada [0,1] × `masterVolume` clampado
+  // [0,1] → clamp(...,0,1). Velocidade/master inválidos → padrão seguro
+  // (nunca `0` acidental, nunca `NaN`). O volume do usuário entra uma vez
+  // no `masterGain` da saída do piano (`pianoOutput`); aqui não se duplica.
   const ganho = context.createGain();
 
   ganho.gain.value = clampGain(normalizeVelocity(velocity) * normalizeMaster(masterVolume));
@@ -264,22 +267,22 @@ export function scheduleSample(buffer, velocity, when, masterVolume = 1) {
   fonte.start(context.currentTime + when);
 }
 
-/** Velocidade normalizada em [0,1]; inválida volta ao padrão (nunca `NaN`). */
+/** Velocidade normalizada em [0,1]; inválida volta ao padrão (nunca `NaN`, nunca `0` acidental). */
 function normalizeVelocity(velocity) {
-  const numeric = Number(velocity);
+  const numeric = parseFiniteNumber(velocity);
 
-  if (!Number.isFinite(numeric)) return DEFAULT_VELOCITY;
+  if (numeric === null) return DEFAULT_VELOCITY;
 
   return Math.min(1, Math.max(0, numeric));
 }
 
-/** `masterVolume` numérico; inválido → 1 (sem efeito). */
+/** `masterVolume` clampado em [0,1]; inválido → 1 (sem efeito, nunca `0` acidental). */
 function normalizeMaster(masterVolume) {
-  const numeric = Number(masterVolume);
+  const numeric = parseFiniteNumber(masterVolume);
 
-  if (!Number.isFinite(numeric)) return 1;
+  if (numeric === null) return 1;
 
-  return numeric;
+  return Math.min(1, Math.max(0, numeric));
 }
 
 /**

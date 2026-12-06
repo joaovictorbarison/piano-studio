@@ -18,7 +18,7 @@
  */
 
 import { getAudioContext } from "./audioContext.js";
-import { getPianoOutput } from "./pianoOutput.js";
+import { getPianoOutput, parseFiniteNumber } from "./pianoOutput.js";
 import { MAX_MIDI, MIN_MIDI } from "./pattern.js";
 
 /**
@@ -77,9 +77,12 @@ function clamp(value, min, max) {
  * @returns {number}
  */
 function normalizeVelocity(velocity) {
-  const numeric = Number(velocity);
+  // Parsing estrito: só número finito / string numérica não-vazia; `0`
+  // explícito→0; `null`/`""`/`" "`/`false`/`[]`/`{}`/`NaN`/`Infinity`/lixo
+  // → padrão conservador (nunca `0` acidental, nunca `NaN`).
+  const numeric = parseFiniteNumber(velocity);
 
-  if (!Number.isFinite(numeric)) return DEFAULT_VELOCITY;
+  if (numeric === null) return DEFAULT_VELOCITY;
 
   return clamp(numeric, 0, 1);
 }

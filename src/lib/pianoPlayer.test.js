@@ -325,7 +325,7 @@ test("scheduleSample ganho = clamp(velocity*masterVolume, 0, 1)", async () => {
     scheduleSample({}, 0.5, 0, 1);
     scheduleSample({}, 0.5, 0, 0.5);
     scheduleSample({}, 2, 0, 1); // velocity absurda → clamp
-    scheduleSample({}, 0.5, 0, 5); // masterVolume absurdo → clamp no resultado
+    scheduleSample({}, 0.5, 0, 5); // masterVolume absurdo → master clampado a 1
     scheduleSample({}, -1, 0, 1); // negativo → 0
     scheduleSample({}, NaN, 0, 1); // inválido → não produz gain NaN
 
@@ -335,7 +335,7 @@ test("scheduleSample ganho = clamp(velocity*masterVolume, 0, 1)", async () => {
     assert.equal(valores[0], 0.5);
     assert.equal(valores[1], 0.25, "clamp(velocity*masterVolume,0,1)");
     assert.equal(valores[2], 1, "clamp ≤ 1");
-    assert.equal(valores[3], 1, "clamp ≤ 1");
+    assert.equal(valores[3], 0.5, "masterVolume clampado a 1 (0.5×1), resultado clampado");
     assert.equal(valores[4], 0);
     assert.ok(valores.every((v) => Number.isFinite(v) && v >= 0 && v <= 1), `gains: ${valores}`);
   });
@@ -384,5 +384,74 @@ test("nunca silencia total: amostra faltando → sintetizador; sem Web Audio nã
     scheduleSample({}, 0.8, 0, 1);
     const fonte = ctx.bufferSources[0];
     assert.ok(fonte.connections.length >= 1, "fonte conectada ao grafo de saída");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Fix-loop: scheduleSample parsing estrito + clamp final único + master clampado
+// ---------------------------------------------------------------------------
+
+test("scheduleSample: velocity/masterVolume inválidos (null/''/' '/false/[]/{}/NaN/Infinity/lixo) → default seguro, não 0 acidental", async () => {
+  await comTracking((ctx) => {
+    const gainsDeNota = () => ctx.gains.filter((g) => ctx.bufferSources.some((s) => s.connections.includes(g)));
+
+    // velocity inválida → DEFAULT (não silêncio total); master=1
+    for (const bad of [null, "", " ", false, true, [], {}, NaN, Infinity, -Infinity, "não"]) {
+      const before = gainsDeNota().length;
+      scheduleSample({}, bad, 0, 1);
+      const g = gainsDeNota()[before];
+      assert.ok(Number.isFinite(g.gain.value) && g.gain.value > 0 && g.gain.value <= 1, `velocity=${JSON.stringify(bad)} gain=${g.gain.value}`);
+    }
+
+    // masterVolume inválido → 1 (sem efeito); resultado finito [0,1]
+    const base = gainsDeNota().length;
+    scheduleSample({}, 0.5, 0, null);
+    scheduleSample({}, 0.5, 0, "");
+    scheduleSample({}, 0.5, 0, " ");
+    scheduleSample({}, 0.5, 0, false);
+    scheduleSample({}, 0.5, 0, NaN);
+    scheduleSample({}, 0.5, 0, Infinity);
+    scheduleSample({}, 0.5, 0, "não");
+    scheduleSample({}, 0.5, 0, {});
+    scheduleSample({}, 0.5, 0, []);
+    const valores = gainsDeNota().slice(base).map((g) => g.gain.value);
+    assert.ok(valores.every((v) => v === 0.5), `master inválido→1: ${valores}`);
+  });
+});
+
+test("scheduleSample clampa velocity E master e clampa o resultado UMA vez", async () => {
+  await comTracking((ctx) => {
+    const gainsDeNota = () => ctx.gains.filter((g) => ctx.bufferSources.some((s) => s.connections.includes(g)));
+
+    scheduleSample({}, 0.5, 0, 5); // master clampado a 1 → 0.5*1=0.5
+    scheduleSample({}, 0.5, 0, Infinity); // master inválido → 1 → 0.5
+    scheduleSample({}, 2, 0, 1); // velocity clampada a 1 → 1
+    scheduleSample({}, 0.5, 0, -1); // master clampado a 0 → 0
+    scheduleSample({}, 0.5, 0, 0.5); // 0.25
+
+    const v = gainsDeNota().map((g) => g.gain.value);
+    assert.equal(v[0], 0.5, `master 5 clampado→1: ${v}`);
+    assert.equal(v[1], 0.5);
+    assert.equal(v[2], 1, `velocity clampada→1: ${v}`);
+    assert.equal(v[3], 0, `master -1→0: ${v}`);
+    assert.equal(v[4], 0.25);
+    assert.ok(v.every((x) => Number.isFinite(x) && x >= 0 && x <= 1));
+  });
+});
+
+test("scheduleSample aceita velocity como string numérica não-vazia; 0 explícito→nota silenciosa por escolha", async () => {
+  await comTracking((ctx) => {
+    const gainsDeNota = () => ctx.gains.filter((g) => ctx.bufferSources.some((s) => s.connections.includes(g)));
+
+    scheduleSample({}, "0.5", 0, 1);
+    scheduleSample({}, "1", 0, "1");
+    scheduleSample({}, 0, 0, 1); // 0 explícito
+    scheduleSample({}, "0", 0, 1); // "0" numérico explícito
+
+    const v = gainsDeNota().map((g) => g.gain.value);
+    assert.equal(v[0], 0.5);
+    assert.equal(v[1], 1);
+    assert.equal(v[2], 0);
+    assert.equal(v[3], 0);
   });
 });

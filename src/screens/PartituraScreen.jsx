@@ -17,7 +17,7 @@
  * @param {Object} props
  * @param {Object} props.pattern O padrão pronto. O App faz o lookup e passa o objeto.
  * @param {() => void} props.onBack Sai da tela (volta para a biblioteca).
- * @param {{ patternId: string, seconds: number }} props.onFinish Avvisa o tempo praticado ao sair.
+ * @param {{ patternId: string, seconds: number }} props.onFinish Avisa o tempo praticado ao sair.
  */
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -73,6 +73,22 @@ const STATUS_LABELS = {
   paused: "Esperando a sua nota",
   finished: "Concluído",
 };
+
+/**
+ * Texto do status do transporte, em português.
+ *
+ * "Pausado" no modo Ouvir não é espera de nota: só o modo Esperar para o
+ * transporte à espera do aluno. Sem isso, o modo Ouvir pausado exibiria
+ * "Esperando a sua nota", que é texto de outro modo.
+ *
+ * @param {string|null|undefined} status
+ * @param {"play"|"wait"} mode
+ * @returns {string}
+ */
+export function rotuloDoStatus(status, mode) {
+  if (status === "paused" && mode === "play") return "Pausado";
+  return STATUS_LABELS[status] ?? "";
+}
 
 /**
  * O alcance do teclado virtual: cobre as alturas do padrão com uma oitava
@@ -195,8 +211,6 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     [eventos, elapsedMs, soandoAtivo],
   );
 
-  // Teclado acende sozinho: quem toca (o aluno ou o padrão durante a
-  // execução) aparece acesa — união sem duplicar.
   const pressedExibidos = useMemo(
     () => [...new Set([...pressed, ...soando])],
     [pressed, soando],
@@ -205,11 +219,10 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   const tecladoDoPatternMemo = useMemo(() => tecladoDoPattern(pattern), [pattern]);
   const { startMidi: inicioPeca } = tecladoDoPatternMemo;
 
-  // A janela do teclado: 4 oitavas, as mais graves por padrão. O aluno
-  // pode levar a janela para qualquer parte do teclado com os botões —
-  // a decisão do aluno prevalece sobre a automática (que é o modo inicial).
-  // Quantas oitavas cabem na tela: observa a largura do container do
-  // teclado e cresce até o piano inteiro (A0..C8) conforme a tela permite.
+  // A janela do teclado começa nas alturas da peça e cresce conforme a
+  // largura disponível (3 a 5 oitavas). O aluno pode levar a janela para
+  // outra parte do teclado com os botões — a decisão dele prevalece sobre
+  // a automática (que é o modo inicial).
   const tecladoContainerRef = useRef(null);
   const [larguraTeclado, setLarguraTeclado] = useState(0);
 
@@ -640,7 +653,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     };
   }, [deliverFinish]);
 
-  const statusLabel = STATUS_LABELS[estado?.status ?? "idle"] ?? "";
+  const statusLabel = rotuloDoStatus(estado?.status ?? "idle", mode);
 
   return (
     <div className="space-y-5">
@@ -771,7 +784,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
             onClick={() => setBpm((atual) => clampBpm(atual - 1))}
             disabled={bpm <= MIN_BPM}
             aria-label="Diminuir andamento em 1 BPM"
-            className="grid h-9 w-9 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+            className="grid h-11 w-11 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Minus className="h-4 w-4" />
           </button>
@@ -784,7 +797,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
             onClick={() => setBpm((atual) => clampBpm(atual + 1))}
             disabled={bpm >= MAX_BPM}
             aria-label="Aumentar andamento em 1 BPM"
-            className="grid h-9 w-9 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+            className="grid h-11 w-11 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -797,7 +810,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
           value={bpm}
           onChange={(event) => setBpm(clampBpm(Number(event.target.value)))}
           aria-label="Andamento em BPM"
-          className="h-2 w-28 accent-amber-500"
+          className="h-11 w-28 accent-amber-500"
         />
 
         {/* Volume do piano sem estouro: slider 0–100%, persistido. Só o
@@ -821,7 +834,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
             }}
             aria-label="Volume do piano em porcentagem"
             aria-valuetext={`${Math.round(pianoVolume * 100)}%`}
-            className="h-2 w-28 accent-amber-500"
+            className="h-11 w-28 accent-amber-500"
           />
           <span className="px-1 font-mono text-sm font-bold tabular-nums text-slate-100">
             {Math.round(pianoVolume * 100)}%
@@ -838,7 +851,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
             onClick={() => zoomWindow(-1)}
             disabled={windowSeconds <= WINDOW_CHOICES[0]}
             aria-label="Diminuir a janela de leitura"
-            className="grid h-9 w-9 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+            className="grid h-11 w-11 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Minus className="h-4 w-4" />
           </button>
@@ -850,7 +863,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
             onClick={() => zoomWindow(1)}
             disabled={windowSeconds >= WINDOW_CHOICES[WINDOW_CHOICES.length - 1]}
             aria-label="Aumentar a janela de leitura"
-            className="grid h-9 w-9 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+            className="grid h-11 w-11 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Plus className="h-4 w-4" />
           </button>
@@ -895,7 +908,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
           </p>
         )}
 
-        <p className="text-[11px] text-slate-500">{statusLabel}</p>
+        <p role="status" className="text-[11px] text-slate-500">{statusLabel}</p>
       </div>
 
       <Card className="w-full min-h-[420px] flex flex-col gap-4">
@@ -918,7 +931,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
               <button
                 type="button"
                 onClick={() => setFullScoreOpen(true)}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20"
               >
                 <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
                 Tela cheia

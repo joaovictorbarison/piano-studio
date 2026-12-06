@@ -200,3 +200,77 @@ process.stdout.write(html);
   assert.ok(/value="\d+"/.test(sliderTag), `value numérico: ${sliderTag}`);
   assert.ok(!/NaN/.test(sliderTag), `sem NaN: ${sliderTag}`);
 });
+
+test("SSR módulo MIDI: apresentável — sem placeholder, loading, vazio, 44 px e status coerente", { timeout: 60000 }, () => {
+  const entry = `
+const React = require("react");
+const { renderToString } = require("react-dom/server");
+const { PartituraScreen, rotuloDoStatus } = require(${JSON.stringify(join(ROOT, "src/screens/PartituraScreen.jsx"))});
+const { FallingNotes } = require(${JSON.stringify(join(ROOT, "src/components/FallingNotes.jsx"))});
+const { normalizePattern } = require(${JSON.stringify(join(ROOT, "src/lib/pattern.js"))});
+
+const pattern = normalizePattern(${JSON.stringify(PATTERN)});
+const html = renderToString(React.createElement(PartituraScreen, {
+  pattern,
+  onBack: () => {},
+  onFinish: () => {},
+}));
+const fallingHtml = renderToString(React.createElement(FallingNotes, {
+  pattern,
+  bpm: 90,
+  notes: [],
+}));
+
+process.stdout.write(JSON.stringify({
+  html,
+  fallingHtml,
+  play: rotuloDoStatus("paused", "play"),
+  wait: rotuloDoStatus("paused", "wait"),
+  idle: rotuloDoStatus("idle", "wait"),
+}));
+`;
+
+  const data = JSON.parse(bundleAndRun(entry));
+
+  // Nada de "em breve", "soon", TODO/FIXME ou texto de preenchimento no módulo.
+  assert.ok(
+    !/\b(em breve|soon|TODO|FIXME|lorem ipsum)\b/i.test(data.html),
+    "módulo MIDI sem placeholder/em breve/soon/TODO",
+  );
+
+  // Estado de carregamento da partitura (fonte VexFlow) visível, não um vazio mudo.
+  assert.ok(data.html.includes("Carregando partitura"), "loading da partitura");
+
+  // Alvos de toque de 44 px nos controles pequenos de BPM e zoom.
+  const tagFor = (html, marker) => {
+    const i = html.indexOf(marker);
+    assert.ok(i >= 0, `controle presente: ${marker}`);
+    return html.slice(html.lastIndexOf("<", i), html.indexOf(">", i));
+  };
+  for (const label of [
+    "Diminuir andamento em 1 BPM",
+    "Aumentar andamento em 1 BPM",
+    "Diminuir a janela de leitura",
+    "Aumentar a janela de leitura",
+  ]) {
+    const tag = tagFor(data.html, `aria-label="${label}"`);
+    assert.ok(/\bh-11\b/.test(tag) && /\bw-11\b/.test(tag), `${label} com 44 px: ${tag}`);
+  }
+
+  // Sliders (BPM e volume) com área de toque de 44 px.
+  for (const label of ["Andamento em BPM", "Volume do piano em porcentagem"]) {
+    const tag = tagFor(data.html, `aria-label="${label}"`);
+    assert.ok(/\bh-11\b/.test(tag), `${label} com 44 px de altura: ${tag}`);
+  }
+
+  // Estado vazio das notas caindo (sem barras muda).
+  assert.ok(
+    data.fallingHtml.includes("ainda não tem notas para cair"),
+    "estado vazio das notas caindo",
+  );
+
+  // "Pausado" no modo Ouvir; "Esperando a sua nota" só no modo Esperar.
+  assert.equal(data.play, "Pausado");
+  assert.equal(data.wait, "Esperando a sua nota");
+  assert.equal(data.idle, "Pronto para começar");
+});

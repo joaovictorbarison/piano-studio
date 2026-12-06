@@ -234,6 +234,13 @@ export function FallingNotes({
         className="pointer-events-none absolute inset-x-0 z-10 h-0.5 bg-amber-500"
         style={{ bottom: `${abaixoDoAtaque}px` }}
       />
+
+      {/* Estado vazio: sem barras, o preto não explica nada. */}
+      {notes.length === 0 && (
+        <p className="pointer-events-none absolute inset-0 z-20 grid place-items-center px-4 text-center text-sm text-slate-500">
+          Esta levada ainda não tem notas para cair.
+        </p>
+      )}
     </div>
   );
 }

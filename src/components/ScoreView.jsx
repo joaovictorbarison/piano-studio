@@ -196,6 +196,17 @@ export function ScoreView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [renderInfo, highlightKey, highlightStep]);
 
+  // Enquanto a fonte Bravura carrega, o container fica vazio — um estado
+  // de carregamento explícito evita a leitura de "partitura sumida".
+  const carregando = !fontReady ? (
+    <p
+      role="status"
+      className="absolute inset-0 z-10 grid place-items-center text-sm text-slate-500"
+    >
+      Carregando partitura…
+    </p>
+  ) : null;
+
   // No modo "page", não há rolagem horizontal por transform.
   if (layout === "page") {
     return (
@@ -211,6 +222,7 @@ export function ScoreView({
             minHeight: renderInfo.height,
           }}
         />
+        {carregando}
       </div>
     );
   }
@@ -260,6 +272,7 @@ export function ScoreView({
           minHeight: renderInfo.height,
         }}
       />
+      {carregando}
       {cursorX !== null && !fluid && (
         <div
           aria-hidden="true"

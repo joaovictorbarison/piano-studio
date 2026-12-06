@@ -29,7 +29,7 @@ import { createPatternTransport } from "../lib/patternPlayer.js";
 import {
   patternCheckpoints,
   patternNotes,
-  stepAtTime,
+  stepAtTimeFractional,
   totalSteps,
 } from "../lib/pattern.js";
 import {
@@ -310,7 +310,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   // Progresso contínuo no pentagrama (0..1) — orienta a tira a acompanhar
   // a música, como a letra de um teleprompter.
   const passoAtual = useMemo(
-    () => stepAtTime(patternEfetivo, bpm, elapsedMs / 1000),
+    () => stepAtTimeFractional(patternEfetivo, bpm, elapsedMs / 1000),
     [patternEfetivo, bpm, elapsedMs],
   );
   const progressoPentagrama = useMemo(() => {

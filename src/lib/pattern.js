@@ -321,6 +321,58 @@ export function stepAtTime(pattern, bpm, seconds) {
 }
 
 /**
+ * Variante **fracionária** de `stepAtTime` (não altera `stepAtTime`, usada em
+ * outros lugares): devolve `passo inteiro + fração linear dentro do passo`,
+ * para **posicionamento em tempo real** sem arredondar.
+ *
+ * `lo = stepAtTime(pattern, bpm, seconds)` (inteiro, clampado `[0, total]`;
+ * mesma regra de não-finito/`<=0 → 0`). Se `lo < total`:
+ *
+ * ```
+ * frac = (seconds - timeOfStep(lo)) / (timeOfStep(lo + 1) - timeOfStep(lo))
+ * ```
+ *
+ * e resultado `lo + frac`, com `frac ∈ [0,1)`. **Clampa `[0, totalSteps]`**
+ * (não extrapola). Se o intervalo `[lo, lo+1]` não avança no tempo
+ * (`span ≤ 0`, possível com arredondamento/swing) ou `lo ≥ total`, devolve
+ * `lo`/`total`. **Swing-safe monotônico:** `timeOfStep` é monotônico
+ * não-decrescente (swing só empurra passos para frente) e `lo` é monotônico,
+ * então a saída não decresce. **Sem drift:** entrada igual → saída igual;
+ * fronteira exata de passo não deixa resíduo fracionário. `stepAtTime` fica
+ * intocado. Mesma base `timeOfStep` (já aplica `effectiveStep`/swing).
+ *
+ * @param {Object} pattern
+ * @param {number} bpm
+ * @param {number} seconds  Segundos desde o início do padrão.
+ * @returns {number} passo real-time (`lo + frac`), `0` se não-finito/`<=0`,
+ *   clampado `[0, totalSteps]`.
+ */
+export function stepAtTimeFractional(pattern, bpm, seconds) {
+  const total = totalSteps(pattern);
+  const sec = Number(seconds);
+
+  if (!Number.isFinite(sec) || sec <= 0) return 0;
+
+  // Parte inteira: reutiliza `stepAtTime` (largest k com timeOfStep(k) <= sec, clampado [0,total]).
+  const lo = stepAtTime(pattern, bpm, sec);
+  if (lo >= total) return total;
+
+  const inicioPasso = timeOfStep(pattern, lo, bpm);
+  const inicioProximo = timeOfStep(pattern, lo + 1, bpm);
+  const span = inicioProximo - inicioPasso;
+
+  // Sem avanço no intervalo (span <= 0) → sem fração.
+  if (!(span > 0)) return lo;
+
+  let frac = (sec - inicioPasso) / span;
+  if (frac < 0) frac = 0; // nunca negativo (lo garante timeOfStep(lo) <= sec), defensivo.
+
+  const resultado = lo + frac;
+  // Clampa [0, totalSteps]; `frac < 1` por construção (senão `lo` seria lo+1).
+  return Math.min(total, Math.max(0, resultado));
+}
+
+/**
  * Confere se um objeto tem o formato mínimo de `Pattern`.
  *
  * Não olha as alturas: uma leitura rítmica pode não ter altura nenhuma.

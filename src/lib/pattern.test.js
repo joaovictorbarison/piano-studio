@@ -11,6 +11,7 @@ import {
   patternCheckpoints,
   patternNotes,
   stepAtTime,
+  stepAtTimeFractional,
   stepsPerBar,
   totalSteps,
 } from "./pattern.js";
@@ -196,4 +197,86 @@ test("stepAtTime: metade do padrão (120 bpm, 2 compassos) → passo 16", () => 
 test("stepAtTime: não trava em swing (genérico do swing 2/3)", () => {
   const comSwing = { ...PADRAO_STEP_AT, swing: 2 / 3 };
   assert.ok(Number.isFinite(stepAtTime(comSwing, 120, 1.5)));
+});
+
+// ---- stepAtTimeFractional -------------------------------------------------
+
+test("stepAtTimeFractional: casos inteiros batem com stepAtTime", () => {
+  // Começo / negativo → 0.
+  assert.equal(stepAtTimeFractional(PADRAO_STEP_AT, 120, 0), 0);
+  assert.equal(stepAtTimeFractional(PADRAO_STEP_AT, 120, -1), 0);
+  assert.equal(stepAtTimeFractional(PADRAO_STEP_AT, 120, 0), stepAtTime(PADRAO_STEP_AT, 120, 0));
+  // Fronteira exata de passo → inteiro, igual a stepAtTime (120bpm/4 → 0.125 s/passo).
+  assert.equal(stepAtTimeFractional(PADRAO_STEP_AT, 120, 0.125), 1);
+  assert.equal(stepAtTime(PADRAO_STEP_AT, 120, 0.125), 1);
+  // Meio-padrão exato (120bpm, 2 compassos=4s → 2s → passo 16).
+  assert.equal(stepAtTimeFractional(PADRAO_STEP_AT, 120, 2), 16);
+  assert.equal(stepAtTimeFractional(PADRAO_STEP_AT, 120, 2), stepAtTime(PADRAO_STEP_AT, 120, 2));
+  // Fim clampa no total (não extrapola).
+  assert.equal(stepAtTimeFractional(PADRAO_STEP_AT, 120, 999), 32);
+  assert.equal(stepAtTimeFractional(PADRAO_STEP_AT, 120, 999), stepAtTime(PADRAO_STEP_AT, 120, 999));
+  // Parte inteira == stepAtTime.
+  assert.equal(Math.floor(stepAtTimeFractional(PADRAO_STEP_AT, 120, 0.2)), stepAtTime(PADRAO_STEP_AT, 120, 0.2));
+});
+
+test("stepAtTimeFractional: parte fracionária linear em 0..1 (não arredonda)", () => {
+  // 120bpm/4 → 0.125 s por passo; meio-passo = 0.0625 s; quarto-passo = 0.03125 s.
+  assert.equal(stepAtTimeFractional(PADRAO_STEP_AT, 120, 0.0625), 0.5); // meio passo
+  assert.equal(stepAtTimeFractional(PADRAO_STEP_AT, 120, 0.03125), 0.25); // 1/4 de passo
+  assert.equal(stepAtTimeFractional(PADRAO_STEP_AT, 120, 0.125 + 0.0625), 1.5); // inteiro + meio
+  assert.equal(stepAtTimeFractional(PADRAO_STEP_AT, 120, 0.125 + 0.09375), 1.75); // inteiro + 3/4
+  // Linear: avanço proporcional ao tempo dentro do passo.
+  const a = stepAtTimeFractional(PADRAO_STEP_AT, 120, 0.03125); // 0.25
+  const b = stepAtTimeFractional(PADRAO_STEP_AT, 120, 0.0625); // 0.5
+  assert.equal(b - a, 0.25);
+  // Fração sempre em [0,1): nunca arredonda para cima nem chega ao próximo inteiro.
+  const v = stepAtTimeFractional(PADRAO_STEP_AT, 120, 0.125 - 1e-6);
+  assert.ok(v < 1 && v >= 0, `frac em [0,1): ${v}`);
+  assert.equal(Math.floor(v), 0);
+});
+
+test("stepAtTimeFractional: fim do padrão clampa em totalSteps", () => {
+  const total = totalSteps(PADRAO_STEP_AT); // 32
+  assert.equal(stepAtTimeFractional(PADRAO_STEP_AT, 120, 4), total); // t exato do fim
+  assert.equal(stepAtTimeFractional(PADRAO_STEP_AT, 120, 999), total);
+  // Justo antes do fim: < total, não arredonda para total.
+  const quaseFim = stepAtTimeFractional(PADRAO_STEP_AT, 120, 4 - 1e-4);
+  assert.ok(quaseFim < total && quaseFim > total - 1, `quase fim: ${quaseFim}`);
+});
+
+test("stepAtTimeFractional: swing-safe monotônico + floor == stepAtTime", () => {
+  const comSwing = { ...PADRAO_STEP_AT, swing: 1 / 3 };
+  let prev = -1;
+  let monotonico = true;
+  let finito = true;
+
+  for (let ms = 0; ms <= 4000; ms += 25) {
+    const v = stepAtTimeFractional(comSwing, 120, ms / 1000);
+    if (!Number.isFinite(v)) finito = false;
+    if (v < prev - 1e-9) monotonico = false;
+    prev = v;
+  }
+  assert.ok(finito, "sempre finito em swing");
+  assert.ok(monotonico, "não decresce em swing");
+
+  // Parte inteira == stepAtTime (mesmo com swing).
+  for (let ms = 0; ms <= 4000; ms += 137) {
+    const t = ms / 1000;
+    assert.equal(Math.floor(stepAtTimeFractional(comSwing, 120, t)), stepAtTime(comSwing, 120, t));
+  }
+});
+
+test("stepAtTimeFractional: sem drift (entrada igual → saída igual, repetível)", () => {
+  const t = 0.333;
+  const a = stepAtTimeFractional(PADRAO_STEP_AT, 120, t);
+  const b = stepAtTimeFractional(PADRAO_STEP_AT, 120, t);
+  assert.equal(a, b);
+  // Fronteira exata não deixa resíduo fracionário.
+  assert.equal(stepAtTimeFractional(PADRAO_STEP_AT, 120, 0.125), 1);
+  assert.equal(stepAtTimeFractional(PADRAO_STEP_AT, 120, 0.125), 1);
+  // não-finito / inválido → 0 (mesma regra de stepAtTime).
+  assert.equal(stepAtTimeFractional(PADRAO_STEP_AT, 120, Number.NaN), 0);
+  assert.equal(stepAtTimeFractional(PADRAO_STEP_AT, 120, Number.NaN), stepAtTime(PADRAO_STEP_AT, 120, Number.NaN));
+  // Segundo finite enorme → clampa em totalSteps.
+  assert.equal(stepAtTimeFractional(PADRAO_STEP_AT, 120, 1e9), 32);
 });

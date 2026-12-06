@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  BLACK_KEY_WIDTH_RATIO,
   buildKeys,
   geometriaDoTeclado,
 } from "./keyboardGeometry.js";
@@ -59,6 +60,80 @@ test("geometriaDoTeclado: preta encostada na borda quando não há branca antes"
 
   assert.ok(geometria.recuoEsquerdo > 0);
   assert.equal(geometria.posicaoPreta(0), "0%");
+});
+
+test("geometriaDoTeclado: largura proporcional ao container, sem teto de largura", () => {
+  // Saída é sempre % do container: nenhuma medida em px, nenhuma largura
+  // máxima. Independente do tamanho real do teclado, a soma fecha em 100%.
+  for (const [startMidi, octaves] of [
+    [48, 2],
+    [21, 4],
+    [24, 5],
+    [21, 7], // piano inteiro A0..C8
+  ]) {
+    const { whiteKeys, blackKeys } = buildKeys(startMidi, octaves);
+    const g = geometriaDoTeclado(whiteKeys, blackKeys);
+    const total = whiteKeys.length;
+
+    // Sem teto: larguraBranca = (100 - vãos de borda) / total.
+    const esperada = (100 - g.recuoEsquerdo - g.recuoDireito) / total;
+    assert.ok(Math.abs(g.larguraBranca - esperada) < 1e-9, `${startMidi}/${octaves}`);
+
+    // Proporção preta/branca constante.
+    assert.ok(
+      Math.abs(g.larguraPreta - (BLACK_KEY_WIDTH_RATIO / total) * 100) < 1e-9,
+      `${startMidi}/${octaves}`,
+    );
+
+    // Última branca + largura fecha em 100% (menos vão direito).
+    const ultima = g.posicaoBranca(total - 1);
+    const inicioUltima = parseFloat(ultima);
+    assert.ok(
+      Math.abs(inicioUltima + g.larguraBranca - (100 - g.recuoDireito)) < 1e-9,
+      `${startMidi}/${octaves}`,
+    );
+  }
+});
+
+test("geometriaDoTeclado: alinhamento notas↔teclado (posicaoBranca/posicaoPreta casam com a tecla)", () => {
+  const { whiteKeys, blackKeys } = buildKeys(48, 2);
+  const g = geometriaDoTeclado(whiteKeys, blackKeys);
+  const total = whiteKeys.length;
+
+  // Tecla branca i: início = recuoEsquerdo + i*larguraBranca; a nota caindo
+  // sobre ela usa o mesmo `left` e `width` = larguraBranca.
+  whiteKeys.forEach((midi, index) => {
+    const inicio = parseFloat(g.posicaoBranca(index));
+    assert.ok(Math.abs(inicio - (g.recuoEsquerdo + index * g.larguraBranca)) < 1e-9, `branca ${midi}`);
+    assert.ok(Math.abs(inicio + g.larguraBranca - (g.recuoEsquerdo + (index + 1) * g.larguraBranca)) < 1e-9);
+  });
+
+  // Tecla preta: centrada na fronteira entre brancas; nota preta caindo
+  // usa mesmo `left`/`width`; centro == aresta entre as duas brancas.
+  for (const { midi, whitesBefore } of blackKeys) {
+    const leftStr = g.posicaoPreta(whitesBefore);
+    const fronteira = g.recuoEsquerdo + whitesBefore * g.larguraBranca;
+
+    let leftPx;
+    if (leftStr.endsWith("%")) {
+      leftPx = parseFloat(leftStr);
+    } else {
+      // calc(fronteira% - metadePreta%)
+      const m = leftStr.match(/calc\(([-\d.]+)% - ([-\d.]+)%\)/);
+      assert.ok(m, `posicaoPreta parseável: ${leftStr}`);
+      leftPx = parseFloat(m[1]) - parseFloat(m[2]);
+    }
+
+    // Bordas especiais: encostada no começo/fim.
+    if (whitesBefore === 0) {
+      assert.ok(Math.abs(leftPx - 0) < 1e-9, `preta ${midi} borda esquerda`);
+    } else if (whitesBefore === total) {
+      assert.ok(Math.abs(leftPx - (100 - g.larguraPreta)) < 1e-9, `preta ${midi} borda direita`);
+    } else {
+      // Centro da preta == fronteira entre brancas.
+      assert.ok(Math.abs(leftPx + g.larguraPreta / 2 - fronteira) < 1e-9, `preta ${midi} centrada`);
+    }
+  }
 });
 
 test("geometriaDoTeclado: preta encostada na borda direita quando é a última", () => {

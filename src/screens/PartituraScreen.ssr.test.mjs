@@ -1,0 +1,169 @@
+/**
+ * Teste de fumaça (SSR) da tela PartituraScreen — módulo MIDI.
+ *
+ * Trava o contrato do teclado virtual sem teto de largura:
+ * - o `Card` do teclado é `w-full`;
+ * - o `PianoKeyboard` é `w-full` + `flex-1`, sem `max-width`;
+ * - o contêiner interno do teclado é `min-w-0 flex-1`;
+ * - nada de `max-w-5xl` no módulo MIDI (o `max-w-5xl` da partitura
+ *   completa em tela cheia NÃO é o teclado e só renderiza quando aberto);
+ * - `marginLeft/width` do `estiloCaindo` e a geometria `keyboardGeometry`
+ *   seguem alinhando notas caindo ↔ teclado.
+ */
+
+import test from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, writeFileSync, rmSync, mkdirSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+
+const ROOT = fileURLToPath(new URL("../..", import.meta.url));
+
+function bundleAndRun(entry) {
+  mkdirSync(join(ROOT, ".superpowers"), { recursive: true });
+  const dir = mkdtempSync(join(ROOT, ".superpowers", "sdd-partitura-"));
+
+  try {
+    const entryPath = join(dir, "entry.cjs");
+    writeFileSync(entryPath, entry);
+    const bundlePath = join(dir, "bundle.cjs");
+
+    execFileSync(
+      "npx",
+      [
+        "esbuild",
+        entryPath,
+        "--bundle",
+        "--platform=node",
+        "--format=cjs",
+        "--jsx=automatic",
+        "--jsx-import-source=react",
+        `--outfile=${bundlePath}`,
+      ],
+      { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"] },
+    );
+
+    return execFileSync(process.execPath, [bundlePath], {
+      cwd: ROOT,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+const PATTERN = {
+  id: "teste-midi",
+  title: "Teste MIDI",
+  description: "Padrão mínimo para SSR.",
+  level: "iniciante",
+  tonic: "C",
+  mode: "major",
+  timeSignature: "4/4",
+  bpm: 90,
+  stepsPerBeat: 4,
+  bars: 1,
+  swing: 0,
+  grooveId: null,
+  voices: [
+    {
+      hand: "right",
+      notes: [
+        { step: 0, dur: 2, midi: [60], vel: 1, accent: false, every: null, tie: null, notation: null },
+        { step: 2, dur: 2, midi: [62, 64], vel: 1, accent: false, every: null, tie: null, notation: null },
+      ],
+    },
+    {
+      hand: "left",
+      notes: [
+        { step: 0, dur: 4, midi: [48], vel: 1, accent: false, every: null, tie: null, notation: null },
+      ],
+    },
+  ],
+  chords: [],
+  tags: [],
+};
+
+test("SSR PartituraScreen: módulo MIDI sem teto de largura; teclado w-full flex-1 min-w-0; sem max-w-5xl no teclado", { timeout: 60000 }, () => {
+  const entry = `
+const React = require("react");
+const { renderToString } = require("react-dom/server");
+const { PartituraScreen } = require(${JSON.stringify(join(ROOT, "src/screens/PartituraScreen.jsx"))});
+const { normalizePattern } = require(${JSON.stringify(join(ROOT, "src/lib/pattern.js"))});
+
+const pattern = normalizePattern(${JSON.stringify(PATTERN)});
+const html = renderToString(React.createElement(PartituraScreen, {
+  pattern,
+  onBack: () => {},
+  onFinish: () => {},
+}));
+
+process.stdout.write(html);
+`;
+
+  const html = bundleAndRun(entry);
+
+  // Teclado virtual presente.
+  const keyboardMarker = 'aria-label="Teclado virtual"';
+  assert.ok(html.includes(keyboardMarker), "PianoKeyboard renderiza");
+
+  // Nenhum teto de largura no módulo MIDI renderizado em SSR.
+  assert.ok(!html.includes("max-w-5xl"), "nenhum max-w-5xl no módulo MIDI em SSR");
+
+  // Extrai o HTML do teclado virtual e checa contrato de largura.
+  const keyboardIndex = html.indexOf(keyboardMarker);
+  const keyboardTag = html.slice(html.lastIndexOf("<", keyboardIndex), html.indexOf(">", keyboardIndex));
+  assert.ok(/\bw-full\b/.test(keyboardTag), `PianoKeyboard w-full: ${keyboardTag}`);
+  assert.ok(/\bflex-1\b/.test(keyboardTag), `PianoKeyboard flex-1: ${keyboardTag}`);
+  assert.ok(!/\bmax-w-/.test(keyboardTag), `PianoKeyboard sem max-width: ${keyboardTag}`);
+  assert.ok(!/max-width/.test(keyboardTag), `PianoKeyboard sem max-width inline: ${keyboardTag}`);
+
+  // Contêiner interno do teclado: min-w-0 flex-1.
+  const innerKeyboardParent = html.slice(Math.max(0, keyboardIndex - 400), keyboardIndex);
+  assert.ok(
+    /min-w-0\s+flex-1/.test(innerKeyboardParent) || /flex-1\s+min-w-0/.test(innerKeyboardParent),
+    `contêiner min-w-0 flex-1 antes do teclado: ...${innerKeyboardParent.slice(-200)}`,
+  );
+
+  // Card do teclado é w-full.
+  assert.ok(html.includes("min-h-[420px]"), "Card do teclado renderiza");
+  const cardIndex = html.indexOf("min-h-[420px]");
+  const cardTag = html.slice(html.lastIndexOf("<", cardIndex), html.indexOf(">", cardIndex));
+  assert.ok(/\bw-full\b/.test(cardTag), `Card do teclado w-full: ${cardTag}`);
+  assert.ok(!/\bmax-w-/.test(cardTag), `Card do teclado sem max-width: ${cardTag}`);
+});
+
+test("SSR PartituraScreen: fileira de brancas w-full; teclas flex-1; pretas posicionadas por keyboardGeometry", { timeout: 60000 }, () => {
+  const entry = `
+const React = require("react");
+const { renderToString } = require("react-dom/server");
+const { PartituraScreen } = require(${JSON.stringify(join(ROOT, "src/screens/PartituraScreen.jsx"))});
+const { normalizePattern } = require(${JSON.stringify(join(ROOT, "src/lib/pattern.js"))});
+
+const pattern = normalizePattern(${JSON.stringify(PATTERN)});
+const html = renderToString(React.createElement(PartituraScreen, {
+  pattern,
+  onBack: () => {},
+  onFinish: () => {},
+}));
+
+process.stdout.write(html);
+`;
+
+  const html = bundleAndRun(entry);
+  const keyboardIndex = html.indexOf('aria-label="Teclado virtual"');
+  const keyboardEnd = html.indexOf("</div></div></div>", keyboardIndex);
+  const keyboardHtml = html.slice(keyboardIndex, keyboardEnd === -1 ? undefined : keyboardEnd + 32);
+
+  // Fileira de brancas w-full.
+  assert.ok(/relative flex w-full/.test(keyboardHtml), `fileira de brancas w-full: ${keyboardHtml.slice(0, 300)}`);
+
+  // Teclas brancas flex-1.
+  assert.ok(/\bflex-1\b/.test(keyboardHtml), "teclas brancas flex-1");
+
+  // Teclas pretas: left/width via % de keyboardGeometry (não px fixo, não max-width).
+  const blackMatch = keyboardHtml.match(/left:\s*calc\([^)]*%[^)]*\)|left:\s*[\d.]+%/);
+  assert.ok(blackMatch, `preta posicionada por keyboardGeometry: ${keyboardHtml.slice(0, 800)}`);
+});

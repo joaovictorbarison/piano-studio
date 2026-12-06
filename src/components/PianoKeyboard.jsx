@@ -142,7 +142,7 @@ export function PianoKeyboard({
       role="group"
       aria-label="Teclado virtual"
       className={classNames(
-        "relative w-full touch-none select-none overflow-hidden rounded-xl border border-slate-700 bg-slate-950",
+        "relative w-full min-w-0 flex-1 touch-none select-none overflow-hidden rounded-xl border border-slate-700 bg-slate-950",
         className,
       )}
     >

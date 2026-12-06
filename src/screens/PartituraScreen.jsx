@@ -867,7 +867,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
         <p className="text-[11px] text-slate-500">{statusLabel}</p>
       </div>
 
-      <Card className="min-h-[420px] flex flex-col gap-4">
+      <Card className="w-full min-h-[420px] flex flex-col gap-4">
         {tab === "pentagrama" && (
           <ScoreView
             pattern={patternEfetivo}

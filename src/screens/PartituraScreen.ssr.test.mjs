@@ -167,3 +167,36 @@ process.stdout.write(html);
   const blackMatch = keyboardHtml.match(/left:\s*calc\([^)]*%[^)]*\)|left:\s*[\d.]+%/);
   assert.ok(blackMatch, `preta posicionada por keyboardGeometry: ${keyboardHtml.slice(0, 800)}`);
 });
+
+test("SSR PartituraScreen: controle de volume do piano slider 0–100%", { timeout: 60000 }, () => {
+  const entry = `
+const React = require("react");
+const { renderToString } = require("react-dom/server");
+const { PartituraScreen } = require(${JSON.stringify(join(ROOT, "src/screens/PartituraScreen.jsx"))});
+const { normalizePattern } = require(${JSON.stringify(join(ROOT, "src/lib/pattern.js"))});
+
+const pattern = normalizePattern(${JSON.stringify(PATTERN)});
+const html = renderToString(React.createElement(PartituraScreen, {
+  pattern,
+  onBack: () => {},
+  onFinish: () => {},
+}));
+
+process.stdout.write(html);
+`;
+
+  const html = bundleAndRun(entry);
+
+  // Grupo de volume do piano (só o piano; não afeta metrônomo/trilha/bateria).
+  assert.ok(html.includes('aria-label="Volume do piano"'), "grupo de volume do piano");
+  assert.ok(html.includes('aria-label="Volume do piano em porcentagem"'), "slider de volume");
+
+  const sliderIndex = html.indexOf('aria-label="Volume do piano em porcentagem"');
+  const sliderTag = html.slice(html.lastIndexOf("<", sliderIndex), html.indexOf(">", sliderIndex));
+  assert.ok(/\bmin="0"/.test(sliderTag), `min=0: ${sliderTag}`);
+  assert.ok(/\bmax="100"/.test(sliderTag), `max=100: ${sliderTag}`);
+  assert.ok(/\btype="range"/.test(sliderTag), `range: ${sliderTag}`);
+  // Valor inicial conservador renderizado em %, nunca NaN.
+  assert.ok(/value="\d+"/.test(sliderTag), `value numérico: ${sliderTag}`);
+  assert.ok(!/NaN/.test(sliderTag), `sem NaN: ${sliderTag}`);
+});

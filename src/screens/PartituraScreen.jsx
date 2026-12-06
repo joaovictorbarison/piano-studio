@@ -39,6 +39,7 @@ import {
   patternToStaff,
 } from "../lib/patternViews.js";
 import { soundingNow } from "../lib/soundingNow.js";
+import { clampPianoVolume, getPianoVolume, setPianoVolume } from "../lib/pianoOutput.js";
 import { FallingNotes } from "../components/FallingNotes.jsx";
 import { PatternGrid } from "../components/PatternGrid.jsx";
 import { PianoKeyboard } from "../components/PianoKeyboard.jsx";
@@ -113,6 +114,8 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   const [fullScoreOpen, setFullScoreOpen] = useState(false);
   const [mode, setMode] = useState("wait"); // "play" | "wait"
   const [bpm, setBpm] = useState(() => clampBpm(bpmDoPattern));
+  /** Volume do piano (0..1), persistido; slider 0–100%. Só o piano. */
+  const [pianoVolume, setPianoVolumeState] = useState(() => getPianoVolume());
 
   /** O BPM da montagem — o efeito de criação só usa este valor (mudanças
       depois vão pelo `setBpm`, nunca recriando o transporte). */
@@ -796,6 +799,34 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
           aria-label="Andamento em BPM"
           className="h-2 w-28 accent-amber-500"
         />
+
+        {/* Volume do piano sem estouro: slider 0–100%, persistido. Só o
+            piano; metrônomo, trilha e bateria não são afetados. */}
+        <div
+          role="group"
+          className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
+          aria-label="Volume do piano"
+        >
+          <span className="px-1 text-[10px] font-semibold uppercase text-slate-500">Volume</span>
+          <input
+            type="range"
+            min={0}
+            max={100}
+            step={1}
+            value={Math.round(pianoVolume * 100)}
+            onChange={(event) => {
+              const volume = clampPianoVolume(Number(event.target.value) / 100);
+              setPianoVolumeState(volume);
+              setPianoVolume(volume);
+            }}
+            aria-label="Volume do piano em porcentagem"
+            aria-valuetext={`${Math.round(pianoVolume * 100)}%`}
+            className="h-2 w-28 accent-amber-500"
+          />
+          <span className="px-1 font-mono text-sm font-bold tabular-nums text-slate-100">
+            {Math.round(pianoVolume * 100)}%
+          </span>
+        </div>
 
         <div
           role="group"

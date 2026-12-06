@@ -32,8 +32,11 @@ import { playPianoNote } from "./pianoPlayer.js";
 /** Quanto tempo à frente o transporte agenda (segundos). */
 const LOOKAHEAD_SECONDS = 0.1;
 
-/** Velocidade do toque do aluno (o teclado virtual não tem dinamômetro). */
-const VELOCIDADE_ALUNO = 0.8;
+/**
+ * Velocidade do toque do aluno (o teclado virtual não tem dinamômetro).
+ * Conservadora, para não estourar somando acordes/notas sobrepostas.
+ */
+const VELOCIDADE_ALUNO = 0.75;
 
 /** Andamento usado quando ninguém informa um BPM válido. */
 const DEFAULT_BPM = 80;

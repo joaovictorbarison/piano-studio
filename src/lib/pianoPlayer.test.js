@@ -260,3 +260,129 @@ test("arquivo ausente (404) é lembrado: a nota não busca de novo", async () =>
     assert.equal(tentativas, 1);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Sem estouro + roteamento pela saída do piano (pianoOutput)
+// ---------------------------------------------------------------------------
+
+import { scheduleSample } from "./pianoPlayer.js";
+
+/** Contexto falso que registra os gains criados e o que se conecta. */
+class TrackingContext {
+  constructor() {
+    this.currentTime = 0;
+    this.destination = { kind: "destination" };
+    this.gains = [];
+    this.bufferSources = [];
+    this.compressors = [];
+  }
+  createGain() {
+    const node = {
+      kind: "gain",
+      gain: { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {} },
+      connections: [],
+      connect(target) { this.connections.push(target); },
+      disconnect() { this.connections = []; },
+    };
+    this.gains.push(node);
+    return node;
+  }
+  createOscillator() {
+    return { type: "sine", frequency: { setValueAtTime() {} }, connect() {}, start() {}, stop() {}, disconnect() {} };
+  }
+  createBufferSource() {
+    const fonte = { buffer: null, connections: [], connect(t) { this.connections.push(t); }, start() {}, stop() {}, disconnect() {} };
+    this.bufferSources.push(fonte);
+    return fonte;
+  }
+  createDynamicsCompressor() {
+    const node = {
+      kind: "compressor",
+      threshold: { value: -24 }, knee: { value: 30 }, ratio: { value: 12 }, attack: { value: 0.003 }, release: { value: 0.25 },
+      connections: [],
+      connect(target) { this.connections.push(target); },
+      disconnect() { this.connections = []; },
+    };
+    this.compressors.push(node);
+    return node;
+  }
+}
+
+async function comTracking(fn) {
+  resetAudioContextForTests();
+  const contextoOriginal = globalThis.AudioContext;
+  const ctx = new TrackingContext();
+  globalThis.AudioContext = class { constructor() { return ctx; } };
+  try { return await fn(ctx); } finally {
+    globalThis.AudioContext = contextoOriginal;
+    resetAudioContextForTests();
+    clearPianoCache();
+  }
+}
+
+test("scheduleSample ganho = clamp(velocity*masterVolume, 0, 1)", async () => {
+  await comTracking((ctx) => {
+    scheduleSample({}, 0.5, 0, 1);
+    scheduleSample({}, 0.5, 0, 0.5);
+    scheduleSample({}, 2, 0, 1); // velocity absurda → clamp
+    scheduleSample({}, 0.5, 0, 5); // masterVolume absurdo → clamp no resultado
+    scheduleSample({}, -1, 0, 1); // negativo → 0
+    scheduleSample({}, NaN, 0, 1); // inválido → não produz gain NaN
+
+    const gainsDeNota = ctx.gains.filter((g) => ctx.bufferSources.some((s) => s.connections.includes(g)));
+    const valores = gainsDeNota.map((g) => g.gain.value);
+
+    assert.equal(valores[0], 0.5);
+    assert.equal(valores[1], 0.25, "clamp(velocity*masterVolume,0,1)");
+    assert.equal(valores[2], 1, "clamp ≤ 1");
+    assert.equal(valores[3], 1, "clamp ≤ 1");
+    assert.equal(valores[4], 0);
+    assert.ok(valores.every((v) => Number.isFinite(v) && v >= 0 && v <= 1), `gains: ${valores}`);
+  });
+});
+
+test("scheduleSample ganho ≤ 1 e conecta em input → compressor → master → destination, não em destination", async () => {
+  await comTracking((ctx) => {
+    scheduleSample({}, 0.9, 0, 1);
+
+    const fonte = ctx.bufferSources[0];
+    const ganhoNota = fonte.connections[0];
+
+    assert.ok(ganhoNota.gain.value <= 1);
+    // ganho da nota NÃO vai direto no destination
+    assert.ok(!ganhoNota.connections.includes(ctx.destination));
+    // há compressor + master no caminho
+    assert.ok(ctx.compressors.length >= 1, "DynamicsCompressorNode");
+    const master = ctx.compressors[0].connections[0];
+    assert.deepEqual(master.connections, [ctx.destination]);
+  });
+});
+
+test("scheduleSample normaliza velocity [0,1]", async () => {
+  await comTracking((ctx) => {
+    scheduleSample({}, 50, 0); // sem masterVolume → padrão
+    const gainsDeNota = ctx.gains.filter((g) => ctx.bufferSources.some((s) => s.connections.includes(g)));
+    assert.ok(gainsDeNota[0].gain.value <= 1, `gain=${gainsDeNota[0].gain.value}`);
+  });
+});
+
+test("nunca silencia total: amostra faltando → sintetizador; sem Web Audio não quebra", async () => {
+  // sem Web Audio
+  resetAudioContextForTests();
+  const original = globalThis.AudioContext;
+  delete globalThis.AudioContext;
+  try {
+    assert.doesNotThrow(() => playPianoNote(60, { velocity: 0.8 }));
+  } finally {
+    globalThis.AudioContext = original;
+    resetAudioContextForTests();
+  }
+
+  // amostra faltando → synth (já coberto acima); garantimos aqui que o
+  // volume do piano nunca força total silêncio no caminho de agendamento.
+  await comTracking((ctx) => {
+    scheduleSample({}, 0.8, 0, 1);
+    const fonte = ctx.bufferSources[0];
+    assert.ok(fonte.connections.length >= 1, "fonte conectada ao grafo de saída");
+  });
+});

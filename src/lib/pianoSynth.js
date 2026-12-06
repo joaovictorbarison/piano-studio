@@ -18,6 +18,7 @@
  */
 
 import { getAudioContext } from "./audioContext.js";
+import { getPianoOutput } from "./pianoOutput.js";
 import { MAX_MIDI, MIN_MIDI } from "./pattern.js";
 
 /**
@@ -25,14 +26,30 @@ import { MAX_MIDI, MIN_MIDI } from "./pattern.js";
  *
  * São elas que fazem a nota soar como uma corda golpeada e não como um
  * bipe: a fundamental dá o corpo, as duas superiores dão o brilho da
- * corda. Os ganhos caem rápido (0,35 e 0,12) porque as harmônicas
- * superiores são bem mais fracas que a fundamental num piano de verdade.
+ * corda. Os ganhos caem rápido porque as harmônicas superiores são bem
+ * mais fracas que a fundamental num piano de verdade.
+ *
+ * **Sem estouro:** os ganhos são escalados para `sum(gains) ≤ 1`. Somando
+ * o pico do envelope (1) e `velocity ∈ [0,1]`, o pico de **uma** nota
+ * nunca passa de 1; acordes e notas sobrepostas são segurados pelo
+ * limiter + `masterGain` da saída do piano (`pianoOutput`).
  */
-const PARTIALS = [
+const PARTIALS_RAW = [
   { ratio: 1, gain: 1 },
   { ratio: 2, gain: 0.35 },
   { ratio: 3, gain: 0.12 },
 ];
+
+/** Fator que escala `PARTIALS` para `sum(gains) ≤ 1`. */
+const PARTIAL_SCALE =
+  1 / PARTIALS_RAW.reduce((total, parcial) => total + parcial.gain, 0);
+
+/** Parciais da voz com `sum(gains) ≤ 1`. */
+const PARTIALS = PARTIALS_RAW.map((parcial) => ({
+  ratio: parcial.ratio,
+  // Teto numérico contra poeira de ponto flutuante.
+  gain: Math.min(1, parcial.gain * PARTIAL_SCALE),
+}));
 
 /** Ataque da voz, em segundos: 5 ms, porque o ataque de um piano é rápido. */
 const ATTACK = 0.005;
@@ -41,8 +58,31 @@ const ATTACK = 0.005;
 const MAX_DECAY = 2.6;
 const MIN_DECAY = 0.7;
 
-/** Velocidade usada quando o chamador não informa nenhuma. */
-const DEFAULT_VELOCITY = 0.8;
+/**
+ * Velocidade usada quando o chamador não informa nenhuma (ou informa um
+ * valor inválido). Conservadora, para não estourar.
+ */
+const DEFAULT_VELOCITY = 0.75;
+
+/** Mantém `value` numa faixa numérica. */
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+/**
+ * Velocidade normalizada em [0,1]. Valor não numérico/`NaN` → padrão;
+ * nunca silencia total por acidente.
+ *
+ * @param {number} velocity
+ * @returns {number}
+ */
+function normalizeVelocity(velocity) {
+  const numeric = Number(velocity);
+
+  if (!Number.isFinite(numeric)) return DEFAULT_VELOCITY;
+
+  return clamp(numeric, 0, 1);
+}
 
 /**
  * `true` quando a altura está na faixa do piano (A0 a C8).
@@ -107,6 +147,8 @@ export function playSynthNote(midi, { velocity = DEFAULT_VELOCITY, when = 0 } = 
   if (!ctx) return;
 
   const voz = synthVoice(midi);
+  // Velocidade normalizada [0,1]; inválida volta ao padrão, nunca NaN.
+  const velocidade = normalizeVelocity(velocity);
   const inicio = ctx.currentTime + when;
   const fim = inicio + voz.attack + voz.decay;
 
@@ -117,7 +159,9 @@ export function playSynthNote(midi, { velocity = DEFAULT_VELOCITY, when = 0 } = 
   envelope.gain.setValueAtTime(0, inicio);
   envelope.gain.linearRampToValueAtTime(1, inicio + voz.attack);
   envelope.gain.exponentialRampToValueAtTime(0.0001, fim);
-  envelope.connect(ctx.destination);
+  // Saída do piano sem estouro: envelope → input → compressor → master →
+  // destination (nunca direto em `ctx.destination`).
+  envelope.connect(getPianoOutput(ctx) ?? ctx.destination);
 
   for (const parcial of voz.partials) {
     const oscilador = ctx.createOscillator();
@@ -127,7 +171,9 @@ export function playSynthNote(midi, { velocity = DEFAULT_VELOCITY, when = 0 } = 
     // uma corda golpeada.
     oscilador.type = "sine";
     oscilador.frequency.setValueAtTime(voz.frequency * parcial.ratio, inicio);
-    ganho.gain.value = parcial.gain * velocity;
+    // Ganho por parcial = clamp(parcial.gain * velocity, 0, 1); com
+    // sum(partials) ≤ 1, o pico de uma nota nunca estoura.
+    ganho.gain.value = clamp(parcial.gain * velocidade, 0, 1);
 
     oscilador.connect(ganho);
     ganho.connect(envelope);

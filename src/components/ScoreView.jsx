@@ -38,9 +38,11 @@ import {
   applyNoteHighlight,
   isNoteHighlighted,
 } from "../lib/noteHighlight.js";
+import { cursorXForStep } from "../lib/playhead.js";
 import {
   beatsPerBar,
   patternSwings,
+  totalSteps,
 } from "../lib/pattern.js";
 import {
   decomporDuracaoNota,
@@ -222,34 +224,22 @@ export function ScoreView({
       : Math.min(larguraContainer, larguraTotal);
   const maxOffset = Math.max(0, larguraTotal - larguraUtil);
 
+  // Linha laranja em tempo real: `currentStep` (real-time; `stepAtTime`)
+  // → px **sem arredondar** e sem transição CSS; interpolação linear contínua
+  // entre passos inteiros de `stepX`. `null` (vazio/não-finito) cai no
+  // fallback linear por `progress`.
   let clamped = 0;
-  let cursorX = null;
+  const cursorX =
+    currentStep !== null
+      ? cursorXForStep(renderInfo.stepX, currentStep, totalSteps(pattern))
+      : null;
 
-  if (currentStep !== null && renderInfo.stepX.size > 0) {
-    const stepInt = Math.max(0, Math.round(currentStep));
-    // Acha a coordenada X do passo atual ou do último passo <= stepInt.
-    let melhorX = renderInfo.stepX.get(stepInt);
-    if (melhorX === undefined) {
-      let maiorStep = -1;
-      for (const [s, x] of renderInfo.stepX.entries()) {
-        if (s <= stepInt && s > maiorStep) {
-          maiorStep = s;
-          melhorX = x;
-        }
-      }
-    }
-    if (melhorX !== undefined) {
-      cursorX = melhorX;
-      // Mantém a nota atual por volta de 28% da largura visível.
-      const alvoScroll = melhorX - larguraUtil * 0.28;
-      clamped = Math.round(Math.min(Math.max(0, alvoScroll), maxOffset));
-    }
-  }
-
-  if (cursorX === null) {
-    clamped = Math.round(
-      Math.min(Math.max(0, Number(progress) || 0), 1) * maxOffset,
-    );
+  if (cursorX !== null) {
+    // Mantém a nota atual por volta de 28% da largura visível.
+    const alvoScroll = cursorX - larguraUtil * 0.28;
+    clamped = Math.min(Math.max(0, alvoScroll), maxOffset);
+  } else {
+    clamped = Math.min(Math.max(0, Number(progress) || 0), 1) * maxOffset;
   }
 
   return (
@@ -266,7 +256,7 @@ export function ScoreView({
         style={{
           width: larguraTotal,
           transform: `translateX(-${clamped}px)`,
-          transition: "transform 0.16s linear",
+          transition: "none",
           minHeight: renderInfo.height,
         }}
       />
@@ -276,7 +266,7 @@ export function ScoreView({
           className="pointer-events-none absolute top-2 bottom-2 w-0.5 bg-amber-500/70"
           style={{
             left: Math.max(0, cursorX - clamped),
-            transition: "left 0.16s linear",
+            transition: "none",
           }}
         />
       )}

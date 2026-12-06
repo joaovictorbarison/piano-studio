@@ -205,7 +205,7 @@ test("SSR módulo MIDI: apresentável — sem placeholder, loading, vazio, 44 px
   const entry = `
 const React = require("react");
 const { renderToString } = require("react-dom/server");
-const { PartituraScreen, rotuloDoStatus } = require(${JSON.stringify(join(ROOT, "src/screens/PartituraScreen.jsx"))});
+const { PartituraScreen, rotuloDoStatus, alturasSoando } = require(${JSON.stringify(join(ROOT, "src/screens/PartituraScreen.jsx"))});
 const { FallingNotes } = require(${JSON.stringify(join(ROOT, "src/components/FallingNotes.jsx"))});
 const { normalizePattern } = require(${JSON.stringify(join(ROOT, "src/lib/pattern.js"))});
 
@@ -221,12 +221,22 @@ const fallingHtml = renderToString(React.createElement(FallingNotes, {
   notes: [],
 }));
 
+const eventos = [
+  { midi: 60, timeSec: 0, durSec: 1 },
+  { midi: 64, timeSec: 0, durSec: 1 },
+  { midi: 67, timeSec: 1, durSec: 1 },
+];
+
 process.stdout.write(JSON.stringify({
   html,
   fallingHtml,
   play: rotuloDoStatus("paused", "play"),
   wait: rotuloDoStatus("paused", "wait"),
   idle: rotuloDoStatus("idle", "wait"),
+  soandoPausa: alturasSoando(eventos, 200, { mode: "wait", status: "paused", pending: [60, 64] }),
+  soandoOuvir: alturasSoando(eventos, 200, { mode: "play", status: "running", pending: [] }),
+  soandoSemPendente: alturasSoando(eventos, 1200, { mode: "wait", status: "paused", pending: [] }),
+  soandoComPendente: alturasSoando(eventos, 1200, { mode: "wait", status: "paused", pending: [67] }),
 }));
 `;
 
@@ -269,8 +279,23 @@ process.stdout.write(JSON.stringify({
     "estado vazio das notas caindo",
   );
 
+  // A fileira de Loop quebra linha em telas estreitas (390 px) em vez de
+  // estourar a largura da página.
+  const loopIndex = data.html.indexOf('aria-label="Loop de trecho"');
+  assert.ok(loopIndex >= 0, "grupo de loop presente");
+  const loopTag = data.html.slice(data.html.lastIndexOf("<", loopIndex), data.html.indexOf(">", loopIndex));
+  assert.ok(/\bflex-wrap\b/.test(loopTag), `loop com flex-wrap: ${loopTag}`);
+  assert.ok(/\bmax-w-full\b/.test(loopTag), `loop com max-w-full: ${loopTag}`);
+
   // "Pausado" no modo Ouvir; "Esperando a sua nota" só no modo Esperar.
   assert.equal(data.play, "Pausado");
   assert.equal(data.wait, "Esperando a sua nota");
   assert.equal(data.idle, "Pronto para começar");
+
+  // No modo Esperar pausado, a nota do checkpoint não aparece como "soando":
+  // quem toca é o aluno (Opção Y). Fora da pausa, a lista é a do soundingNow.
+  assert.deepEqual(data.soandoPausa, [], "checkpoint não soa no teclado");
+  assert.deepEqual(data.soandoOuvir, [60, 64], "modo Ouvir acende o que soa");
+  assert.deepEqual(data.soandoSemPendente, [67], "sem pendente, a nota soa");
+  assert.deepEqual(data.soandoComPendente, [], "pendente não aparece como soando");
 });

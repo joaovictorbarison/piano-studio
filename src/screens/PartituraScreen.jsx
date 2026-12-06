@@ -91,6 +91,34 @@ export function rotuloDoStatus(status, mode) {
 }
 
 /**
+ * Alturas que o teclado deve acender como "soando" agora.
+ *
+ * No modo Esperar o transporte para **em cima** do checkpoint: o instante
+ * cai dentro da duração da nota do checkpoint, mas o app não a tocou (quem
+ * toca é o aluno — Opção Y). Sem este filtro, a tecla do checkpoint
+ * apareceria preenchida como se estivesse soando, escondendo o anel de
+ * "pendente". Fora da pausa do modo Esperar, a lista é a do `soundingNow`.
+ *
+ * @param {Array<{ midi: number, timeSec: number, durSec: number }>} eventos
+ * @param {number} elapsedMs
+ * @param {{ mode?: "play"|"wait", status?: string, pending?: number[] }} [contexto]
+ * @returns {number[]}
+ */
+export function alturasSoando(eventos, elapsedMs, contexto = {}) {
+  const alturas = soundingNow(eventos, Number(elapsedMs) / 1000);
+
+  if (contexto.mode === "wait" && contexto.status === "paused") {
+    const pendentes = new Set(
+      Array.isArray(contexto.pending) ? contexto.pending : [],
+    );
+
+    return alturas.filter((midi) => !pendentes.has(midi));
+  }
+
+  return alturas;
+}
+
+/**
  * O alcance do teclado virtual: cobre as alturas do padrão com uma oitava
  * de margem para baixo, começando sempre numa tecla branca.
  *
@@ -207,8 +235,15 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     estado?.status === "running" || estado?.status === "paused";
 
   const soando = useMemo(
-    () => (soandoAtivo ? soundingNow(eventos, elapsedMs / 1000) : []),
-    [eventos, elapsedMs, soandoAtivo],
+    () =>
+      soandoAtivo
+        ? alturasSoando(eventos, elapsedMs, {
+            mode,
+            status: estado?.status,
+            pending: estado?.pending,
+          })
+        : [],
+    [eventos, elapsedMs, soandoAtivo, mode, estado],
   );
 
   const pressedExibidos = useMemo(
@@ -745,7 +780,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
         <div
           role="group"
           aria-label="Loop de trecho"
-          className="flex gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
+          className="flex max-w-full flex-wrap gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
         >
           <Button
             variant={loopAtivo ? "primary" : "ghost"}

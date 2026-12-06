@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { cursorXForStep } from "./playhead.js";
+import { cursorXForStep, completarStepX } from "./playhead.js";
 
 /** Mapa uniforme: cada passo inteiro a `pxPorPasso` px do anterior. */
 function mapaUniforme(totalPassos, pxPorPasso, inicio = 0) {
@@ -159,4 +159,57 @@ test("cursorXForStep: pausa (mesmo currentStep repetido) devolve mesma posição
   const stepX = mapaUniforme(4, 10);
 
   assert.equal(cursorXForStep(stepX, 1.7), cursorXForStep(stepX, 1.7));
+});
+
+// ---- completarStepX: bordas da pauta --------------------------------------
+
+test("completarStepX: mapa esparso (só ataques) ganha início e fim da pauta", () => {
+  // Um pentagrama real só registra X nos inícios de nota. Depois do último
+  // ataque, `cursorXForStep` clampava e a linha congelava antes do fim.
+  const stepX = new Map([
+    [2, 100],
+    [6, 300],
+  ]);
+
+  completarStepX(stepX, { inicioX: 20, fimX: 360, totalSteps: 8 });
+
+  assert.equal(cursorXForStep(stepX, 0), 20);
+  assert.equal(cursorXForStep(stepX, 4), 200); // interpola entre ataques reais
+  assert.equal(cursorXForStep(stepX, 7), 330); // entre o último ataque e o fim
+  assert.equal(cursorXForStep(stepX, 8), 360);
+});
+
+test("completarStepX: padrão de uma nota só continua andando até o fim", () => {
+  const stepX = new Map([[0, 100]]);
+
+  // Antes: 0..4 devolvia sempre 100 (linha imóvel o compasso inteiro).
+  completarStepX(stepX, { inicioX: 20, fimX: 300, totalSteps: 4 });
+
+  assert.equal(cursorXForStep(stepX, 2), 200);
+  assert.equal(cursorXForStep(stepX, 4), 300);
+});
+
+test("completarStepX: não sobrescreve o X real de um ataque no passo 0", () => {
+  const stepX = new Map([[0, 42]]);
+
+  completarStepX(stepX, { inicioX: 20, fimX: 300, totalSteps: 4 });
+
+  assert.equal(stepX.get(0), 42);
+});
+
+test("completarStepX: totalSteps inválido não inventa fim", () => {
+  const stepX = new Map([[0, 10]]);
+
+  completarStepX(stepX, { inicioX: 20, fimX: 300, totalSteps: Number.NaN });
+  completarStepX(stepX, { inicioX: 20, fimX: 300, totalSteps: 0 });
+  completarStepX(stepX, { inicioX: 20, fimX: 300, totalSteps: -4 });
+
+  assert.equal(stepX.has(0), true);
+  assert.equal(stepX.size, 1);
+});
+
+test("completarStepX: entradas inválidas não lançam", () => {
+  assert.equal(completarStepX(null, { inicioX: 1, fimX: 2, totalSteps: 4 }), null);
+  assert.equal(completarStepX(undefined), undefined);
+  assert.doesNotThrow(() => completarStepX(new Map(), {}));
 });

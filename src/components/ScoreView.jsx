@@ -38,7 +38,7 @@ import {
   applyNoteHighlight,
   isNoteHighlighted,
 } from "../lib/noteHighlight.js";
-import { cursorXForStep } from "../lib/playhead.js";
+import { cursorXForStep, completarStepX } from "../lib/playhead.js";
 import {
   beatsPerBar,
   patternSwings,
@@ -539,6 +539,9 @@ function desenhar({
   }
 
   // Renderiza sistema a sistema e compasso a compasso.
+  let xInicioNotas = null;
+  let xFimNotas = null;
+
   sistemas.forEach((sis, sisIndex) => {
     const yBase = sisIndex * (ALTURA_SISTEMA + ESPACO_SISTEMAS) + 18;
     let xCursor = MARGEM_ESQUERDA;
@@ -575,6 +578,9 @@ function desenhar({
 
       superior.draw();
       inferior.draw();
+
+      if (ehPrimeiroCompasso) xInicioNotas = superior.getNoteStartX();
+      xFimNotas = superior.getNoteEndX();
 
       if (ehInicioSistema) {
         new StaveConnector(superior, inferior)
@@ -624,6 +630,15 @@ function desenhar({
 
       xCursor += w;
     });
+  });
+
+  // Bordas da pauta no mapa passo→X: sem isso, a linha laranja congela no
+  // último ataque (pausas e a duração da última nota não geram chave) e não
+  // chega ao fim do trecho. Ver `completarStepX`.
+  completarStepX(stepX, {
+    inicioX: xInicioNotas,
+    fimX: xFimNotas,
+    totalSteps: totalSteps(pattern),
   });
 
   // Ligaduras entre notas marcadas com "start" e "stop".

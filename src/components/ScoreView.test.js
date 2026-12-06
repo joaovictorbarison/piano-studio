@@ -83,4 +83,9 @@ test("ScoreView realça nota inteira via applyNoteHighlight + isNoteHighlighted"
   assert.match(src, /getSVGElement/);
   // Rebuild do VexFlow não é acoplado ao highlight: efeito separado.
   assert.doesNotMatch(src, /querySelectorAll\("path, rect, ellipse"\)/);
+
+  // O mapa passo→X ganha as bordas da pauta (início/fim): sem isso a linha
+  // congela no último ataque e não chega ao fim do trecho.
+  assert.match(src, /completarStepX\(stepX,/);
+  assert.match(src, /totalSteps\(pattern\)/);
 });

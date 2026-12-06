@@ -77,3 +77,41 @@ export function cursorXForStep(stepX, currentStep, totalSteps) {
   // Interpolação linear contínua — sem arredondar.
   return x0 + (x1 - x0) * fracao;
 }
+
+/**
+ * Completa o mapa passo→X com as **bordas da pauta**.
+ *
+ * O `stepX` real de um pentagrama só tem chave nos inícios de nota: pausas
+ * e a duração da última nota não geram entrada. Sem as bordas,
+ * `cursorXForStep` clampa no primeiro/último ataque e a linha laranja
+ * **congela antes do fim** (num padrão de uma nota só, fica imóvel o
+ * compasso inteiro). Este helper adiciona:
+ *
+ * - passo `0` → `inicioX` (início da área de notas), se ainda não houver
+ *   ataque ali (um ataque real é mais preciso);
+ * - passo `totalSteps` → `fimX` (fim da área de notas), sempre que
+ *   `totalSteps` for finito e positivo.
+ *
+ * Muta e devolve o próprio `stepX` (o chamador já é dono do mapa).
+ * Entradas inválidas não lançam.
+ *
+ * @param {Map<number, number>|null|undefined} stepX
+ * @param {{ inicioX?: number, fimX?: number, totalSteps?: number }} [bordas]
+ * @returns {Map<number, number>|null|undefined} O mesmo mapa.
+ */
+export function completarStepX(stepX, bordas = {}) {
+  if (!stepX || typeof stepX.set !== "function" || typeof stepX.has !== "function") {
+    return stepX;
+  }
+
+  const total = Number(bordas?.totalSteps);
+  if (!Number.isFinite(total) || total <= 0) return stepX;
+
+  const inicioX = Number(bordas?.inicioX);
+  const fimX = Number(bordas?.fimX);
+
+  if (Number.isFinite(inicioX) && !stepX.has(0)) stepX.set(0, inicioX);
+  if (Number.isFinite(fimX)) stepX.set(total, fimX);
+
+  return stepX;
+}

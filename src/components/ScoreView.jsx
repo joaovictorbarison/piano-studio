@@ -35,6 +35,10 @@ import {
 } from "vexflow/core";
 
 import {
+  applyNoteHighlight,
+  isNoteHighlighted,
+} from "../lib/noteHighlight.js";
+import {
   beatsPerBar,
   patternSwings,
 } from "../lib/pattern.js";
@@ -48,7 +52,7 @@ import {
 } from "../lib/scoreViewConversion.js";
 
 /** Cor da nota que está soando / pendente — âmbar do app (amber-500). */
-const HIGHLIGHT_COLOR = "#f59e0b";
+export const HIGHLIGHT_COLOR = "#f59e0b";
 
 /** O "papel" do pentagrama — emula partitura impressa. */
 const PAPER_BG = "#FDFCF8";
@@ -173,27 +177,19 @@ export function ScoreView({
 
   // Atualiza apenas a cor das notas destacadas no SVG já desenhado (O(1)),
   // sem reconstruir o VexFlow 40x por segundo durante a execução.
+  // Recolor nota inteira (notehead + haste + acidente); acorde na mesma
+  // posição acende inteiro; nota sem altura (midis: []) não.
   useEffect(() => {
     const destaques = new Set(highlight);
     for (const item of renderInfo.noteElements) {
       const el = item.staveNote?.getSVGElement?.();
       if (!el) continue;
-      const acende =
-        item.midis.length > 0 &&
-        item.midis.some(
-          (midi) =>
-            destaques.has(midi) &&
-            (highlightStep === null || item.globalStep === highlightStep),
-        );
-      const cor = acende ? HIGHLIGHT_COLOR : STROKE_COLOR;
-      el.querySelectorAll("path, rect, ellipse").forEach((node) => {
-        if (node.getAttribute("fill") && node.getAttribute("fill") !== "none") {
-          node.setAttribute("fill", cor);
-        }
-        if (node.getAttribute("stroke") && node.getAttribute("stroke") !== "none") {
-          node.setAttribute("stroke", cor);
-        }
-      });
+      applyNoteHighlight(
+        el,
+        isNoteHighlighted(item, destaques, highlightStep),
+        HIGHLIGHT_COLOR,
+        STROKE_COLOR,
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [renderInfo, highlightKey, highlightStep]);

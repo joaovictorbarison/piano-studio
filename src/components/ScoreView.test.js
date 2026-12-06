@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 import { midiParaChave, durParaVexflow } from "../lib/scoreViewConversion.js";
 
@@ -65,4 +66,21 @@ test("durParaVexflow soma o compasso inteiro (passos → batidas)", () => {
     soma += durParaVexflow(1, 4).ticks;
   }
   assert.equal(soma, 3 * TICKS_POR_TEMPO);
+});
+
+
+test("ScoreView realça nota inteira via applyNoteHighlight + isNoteHighlighted", () => {
+  // ScoreView.jsx é JSX (não importável em node:test puro); verificamos a
+  // ligação do efeito de recolor com o helper puro e as cores exatas.
+  const src = readFileSync(new URL("./ScoreView.jsx", import.meta.url), "utf8");
+
+  // Realce laranja exato + tinta de repouso exata.
+  assert.match(src, /HIGHLIGHT_COLOR = "#f59e0b"/);
+  assert.match(src, /STROKE_COLOR = "#1f2937"/);
+  // Usa o helper puro para casar a nota e recolorir a nota inteira.
+  assert.match(src, /applyNoteHighlight\(/);
+  assert.match(src, /isNoteHighlighted\(/);
+  assert.match(src, /getSVGElement/);
+  // Rebuild do VexFlow não é acoplado ao highlight: efeito separado.
+  assert.doesNotMatch(src, /querySelectorAll\("path, rect, ellipse"\)/);
 });

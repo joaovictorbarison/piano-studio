@@ -57,7 +57,7 @@ Já existe e está commitado:
 - metrônomo com BPM, compasso, volume e memória por rotina;
 - backup manual em JSON;
 - responsividade, estados vazios, confirmações e testes;
-- 60 testes automatizados passando.
+- 555 testes automatizados passando (`npm test`, `node --test`; verificado nesta rodada).
 
 **Fase 2 — Repertório e levadas: concluída em 07/11/2026.**
 
@@ -66,6 +66,16 @@ IndexedDB, catálogo de 30 levadas, prática de levada com metrônomo, vínculo 
 peças com rotina e sessão, e tempo por peça no Progresso. A migração da versão 1
 para a versão 2 é testada, e o backup avisa que arquivos não entram no JSON.
 O detalhamento está em `docs/superpowers/plans/2026-11-06-repertorio-e-levadas.md`.
+
+**Fase 3 — Prática e teoria: concluída em 09/11/2026.** (executada 08–09/11; F3-01/F3-02 fechadas 18/11; F3-07/F3-10 entregues 19/11; F3-09 descartada; tap tempo rejeitado; plano em `docs/superpowers/plans/2026-11-08-fase-3-pratica-e-teoria.md`.) Backing tracks + bateria CC0 + upload, ciclo das quintes 12, campos harmônicos maior+menor, escalas/acordes no teclado com som (F3-07), quiz + jogo de teoria + desafio diário + revisão, F3-10 quiz→rotina.
+
+**Fase 4 — Rotinas inteligentes: parcial.** Não concluída. Já existe `Settings.level`, `Routine.targetMinutes`, `pieceIds`, F3-10 e jogo de teoria (09/11). **Pendente F4-01..F4-05** (ver §8).
+
+**Fase 5 — Visualização musical: parcial.** F5-01 **VexFlow 5 escolhido**; partitura renderizada `ScoreView`; motor tocável **Pattern → 4 vistas**; notas caindo `FallingNotes`; F5-04 curadoria de vídeos **finalizada**; partituras eruditas + Módulo B; visualizador PDF; **F5-05 a verificar**; **não está 100%**. Ver §9 + §20.
+
+**Fase 6 — MIDI e Synthesia: código implementado** (esta seção estava "planejada"). Parser SMF próprio, MIDI→Pattern, notas caindo, teclado virtual + som, play/pause/velocidade/loop/mãos, **Web MIDI USB** (F6-06, P3 no plano). **Não está 100%** — ver §10 + §20.
+
+**Fase 7 — Nuvem, professor e comunidade: código concluído.** Pendente operacional: aplicar `supabase/schema.sql`, smoke 2 contas, bucket `attachments`, push, denúncia, consentimento, LGPD menores; **`ChatScreen` (professor-aluno) vs "chat real-time não entra"** revisar. Ver §11.
 
 **Limites atuais que este plano resolve:**
 
@@ -126,12 +136,12 @@ PDFs, imagens e áudios do aluno ficam no **IndexedDB** do navegador, não no
 |---|---|---|---|---|
 | 1 | Núcleo pessoal | P0 | — | concluída |
 | 2 | Repertório e levadas | P1 | M | concluída |
-| 3 | Prática e teoria | P1/P2 | M/G | Fase 2 |
-| 4 | Rotinas inteligentes | P1/P2 | M | Fases 2 e 3 |
-| 5 | Visualização musical | P2 | G | Fases 2 e 3 |
-| 6 | MIDI e Synthesia | P2 | G | Fase 5 |
-| 7 | Nuvem, professor e comunidade | P1/P2 (turma) | G | Fases 1–6 estáveis |
-| 8 | Polimento e futuro | P2/P3 | M | todas |
+| 3 | Prática e teoria | P1/P2 | M/G | concluída |
+| 4 | Rotinas inteligentes | P1/P2 | M | parcial (F4-01..F4-05 pendentes) |
+| 5 | Visualização musical | P2 | G | parcial |
+| 6 | MIDI e Synthesia | P2 | G | código implementado; **não está 100%** (ver §10) |
+| 7 | Nuvem, professor e comunidade | P1/P2 (turma) | G | código concluído; SQL/smoke pendentes |
+| 8 | Polimento e futuro | P2/P3 | M | não iniciada; **ver nova fase proposta §20** |
 
 ---
 
@@ -344,6 +354,11 @@ quiz e treino de ouvido.
 > **Jogo de teoria (evolução da F3-08) entregue em 09/11/2026.** A trilha de
 > domínio, o desafio diário congelado, a revisão de erros e o cartão no Hoje
 > estão implementados. O escopo abaixo (F4-01 a F4-05) segue como estava.
+>
+> **Status real (não concluída):** já existe `Settings.level`, `Routine.targetMinutes`,
+> `pieceIds`, F3-10 (quiz→rotina) e `src/data/exerciseCatalog.js`. **Não encontrado em `src/`:**
+> F4-01 "meus exercícios" com dedup; F4-03 gerador de rotina por tempo/nível (só
+> `targetMinutes`); F4-04 sugestão por tom informado; F4-05 explicação "por quê".
 
 **Objetivo:** ajudar o aluno a montar a rotina sem depender de conhecimento
 prévio, mantendo o controle nas mãos dele.
@@ -403,6 +418,12 @@ executar olhando para a tela.
 | **F5-04** | Redesenho do navegamento: "Catálogo de peças" (músicas, com chips Todas as peças/Meu repertório) e "Exercícios" (chips por família que recolhem/expandem: Escalas, Arpejos, Técnica, Levadas, Progressões, Leitura — musicais saíram para o Catálogo) — sugestões por padrão aberto, peça e levada, com player embutido do YouTube |
 | **F5-05** | Tela unificada: partitura, notas caindo ou vídeo |
 
+> **Status real (parcial):** F5-01 **VexFlow 5 escolhido**; `ScoreView` renderiza pentagrama;
+> motor tocável `Pattern`; `FallingNotes`; **F5-04 Curadoria finalizada**; `PartituraScreen`;
+> partituras eruditas + Módulo B. **Pendente:** confirmar F5-05, zoom/legibilidade 390px,
+> robustez de geração de pentagrama. **Não está 100%.**
+> ⚠ `abcjs@^6.7.3` em `package.json` mas **nada em `src` importa `abcjs`** → remover.
+
 ### Decisões técnicas
 
 - A partitura precisa ser legível em 390 px e permitir zoom.
@@ -448,6 +469,14 @@ executar olhando para a tela.
 | **F6-04** | Som de piano leve |
 | **F6-05** | Partitura sincronizada (P3) |
 | **F6-06** | Teclado MIDI USB (P3, Web MIDI) |
+
+> **Status real (código implementado; doc estava "planejada"):** `midiFile.js` (parser SMF
+> próprio), `midiToPattern.js`, `midiInput.js` (**Web MIDI USB** + aviso de suporte),
+> `patternPlayer.js`, `FallingNotes`, `PianoKeyboard`, `pianoPlayer`/`pianoSynth`, `ScoreView`;
+> "Abrir MIDI" na Biblioteca/Partitura; testes `midiFile/midiToPattern/midiInput/patternPlayer`.
+> **Porém NÃO está 100%** (relato do dono): robustez da parte **MIDI + notas caindo + piano
+> virtual + geração de pentagrama**. Entra na fase de **apresentável/sem partes pela metade**
+> (§20). **F6-05 partitura sincronizada** segue P3/não implementado; correção tempo real não entra.
 
 ### Critérios de aceite
 
@@ -753,7 +782,7 @@ lendo o que já está salvo.
 |---|---|---|---|
 | 1 | Backup de arquivos anexados | Avisar que o JSON não inclui arquivos e oferecer download individual | F2-04 |
 | 2 | Limite de PDF/imagem | 10 MB por arquivo; 50 MB no total | F2-04 |
-| 3 | VexFlow ou ABCjs | Spike comparativo | F5-01 |
+| 3 | VexFlow ou ABCjs | **Decidido: VexFlow 5** (spike F5-01); `abcjs` não usado → remover de `package.json` | concluída |
 | 4 | Tamanho do catálogo inicial | 10 peças e 10 levadas visíveis; 30 levadas em dados | F2-02/F2-06 |
 | 5 | Convite do professor | Depois da Fase 6, com o app pessoal estável | Fase 7 |
 | 6 | Comunidade e LGPD | Só com consentimento e moderação | Fase 7 |
@@ -772,11 +801,78 @@ lendo o que já está salvo.
    `docs/superpowers/plans/2026-11-08-fase-3-pratica-e-teoria.md`.
 3. **Jogo de teoria entregue em 09/11/2026** como evolução da F3-08: trilha
    por assunto, estrelas, XP, desafio do dia, revisão e cartão no Hoje.
-4. **Próxima entrega:** F3-07 (escalas e acordes no teclado visual —
-   depende da pausa do teclado do dono) e F3-10. F3-09 descartada; tap
-   tempo não entra (decisão do dono).
+4. **F3-07 (escalas/acordes no teclado) e F3-10 concluídas em 19/11/2026.**
+   F3-09 descartada; tap tempo não entra (decisão do dono). (Corrigida a
+   contradição com §7.)
 5. Repetir o roteiro manual no Samsung, em 390 px, antes de publicar.
 6. Registrar o que funcionou e o que travou no `docs/DIARIO.md`.
+7. **Remover `abcjs` não usado** e corrigir docs desatualizados.
+8. **Próxima grande frente proposta: §20 (apresentável/sem falhas).**
 
 > **Regra de ouro do plano:** cada fase termina com o app funcionando, testado
 > no celular e com backup íntegro. Se não terminar assim, a fase não acabou.
+
+---
+
+## 20. PROPOSTA (não aprovada): Fase 8A — Apresentável, sem falhas, sem textos estranhos
+
+> Entrada pelo dono: "agora entramos numa fase de tornar o app apresentável, sem
+> falhas, sem textos estranhos (perdidos ao longo do processo de desenvolvimento),
+> amigável ao usuário, sem partes que funcionam mais ou menos (como a do MIDI)."
+> **Prioridade sobre Fase 4?** (pergunta em aberto). Não iniciar sem aprovação.
+
+**Objetivo:** app demonstrável sem bugs visíveis, sem texto residual/idioma misturado,
+sem estados quebrados, sem subsistemas "meio funcionando".
+
+**Subtrilha A — Estabilizar visualização musical + MIDI** (prioridade explícita do dono):
+
+> **Definição de "módulo MIDI" (dono):** tudo que envolve **Pentagrama**, **Partitura completa
+> (gerada a partir do MIDI)**, **Notas Caindo**, **Grade**, **Loop** e **Teclado virtual**.
+> **Diferente da partitura PDF** (`ScoreViewer`, `pdf.js`, PDF/imagem; Fase 5 separada).
+> Arquitetura atual: `.mid`→`midiFile.parseSmf`→`midiToPattern`→**`Pattern`** canônico→
+> `patternToStaff`/`patternToGrid`/`patternToFalling`/`patternToEvents` + `patternPlayer`
+> transport + `ScoreView`(VexFlow pentagrama) + `FallingNotes` + `PatternGrid` + `PianoKeyboard`
+> + `pianoPlayer`(samples)/`pianoSynth`(fallback) + `midiInput`(Web MIDI USB).
+
+**Melhorias necessárias já identificadas pelo dono (5 itens):**
+1. **Próxima nota laranja no Pentagrama:** a próxima nota a ser tocada (ou notas na mesma
+   posição, acorde) deve ficar **laranja**. *(Código já tenta `highlight=pending` +
+   `highlightStep` + `HIGHLIGHT_COLOR #f59e0b`; verificar em qual modo/aba falha.)*
+2. **Linha laranja de avanço no Pentagrama com velocidade constante:** não acelerar nem
+   desacelerar. *(Causa provável: `currentStep` arredondado + `stepX` inteiro + transição CSS
+   fixa 0.16s + passos de duração variável/swing; `progress` fallback; pausa no checkpoint.)*
+3. **Modo Esperar + nota caindo chegando ao ponto de ataque NÃO deve emitir som** no piano
+   virtual uma vez; é o aluno que toca. *(Causa provável em `patternPlayer.tick()` modo `wait`:
+   `tocar()` no evento do checkpoint antes de `pausar()`. `pressMidi`/aluno sempre soa.)*
+4. **Teclado virtual largura cresce com a tela, sem teto** (hoje cresce até `max-w-5xl` 1024px;
+   `w-full` + `flex-1` + `keyboardGeometry`, `octavesTeclado`). *(Causa provável:
+   `main mx-auto max-w-5xl` + `Card`.)* Manter alinhamento com notas caindo.
+5. **Som do piano virtual sem "estouro" (clipping).** *(Causa provável: `pianoSynth` parciais
+   1+0.35+0.12=1.47×velocity sem teto; `pianoPlayer.scheduleSample` gain=velocity; sem master
+   gain/limiter/`DynamicsCompressor`; `VELOCIDADE_ALUNO=0.8`, `DEFAULT_VELOCITY=0.8`, `note.vel`,
+   acordes/notas sobrepostas.)*
+
+- **Geração de pentagrama:** acidentes/armadura, clave, compasso, ligaduras, divisão de mãos,
+  notas sem altura, legibilidade 390px, zoom; testes de render. 
+- **Notas caindo:** sincronização BPM/metrônomo/áudio, latência, loop, mãos, pitchless, `PLAYHEAD`.
+- **Grade:** `PatternGrid`. **Loop:** `patternPlayer`. 
+- **MIDI USB** `midiInput`; aviso de suporte. **MIDI→Pattern** quantização + relatório.
+- **Decisão pendente:** consertar vs. reescrever; remover qualquer estado "meio funcionando";
+  **`systematic-debugging`** + **reprodução real** + **teste antes/depois** (`test-driven-development`).
+- F6-05 partitura sincronizada / correção tempo real / OMR **não** entram.
+
+**Subtrilha B — Textos e UX:** varrer strings (pt-BR consistente; sem "em breve" sobrando;
+sem placeholder/debug/TODO; sem texto perdido de desenvolvimento); `docs`/`AGENTS` reais;
+estados vazios/erro/loading; mensagens claras. ⚠ `ChatScreen`, `SoonScreen`, `MoreScreen`
+"em breve", `react(set-state-in-effect)`, `abcjs` não usado. 
+
+**Subtrilha C — Qualidade & acabamento:** acessibilidade (teclado/foco/contraste/movimento
+reduzido/44px); responsivo 390/768/desktop; `npm run lint` 0 erros; `npm test` verde;
+`npm run build`; **CI**; smoke manual **Android + iOS + 2 contas Supabase**; PWA/offline;
+deploy. 
+
+**Subtrilha D — Pendências Fase 7** (operacional): aplicar `supabase/schema.sql`, smoke 2
+contas, bucket `attachments`, push, denúncia, consentimento/LGPD, `ChatScreen`. 
+
+**Fase 4 (rotinas inteligentes) e Fase 8 original** entram **depois** da apresentável,
+a confirmar com o dono.

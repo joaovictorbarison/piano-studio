@@ -677,7 +677,10 @@ export function PieceDetailScreen({
             <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {midiAttachment ? (
                 <Button
-                  onClick={handlePlayMidi}
+                  // Sem argumento: passar o handler direto no onClick entregaria
+                  // o evento de clique como se fosse o anexo, e a leitura
+                  // falharia com "arquivo não encontrado".
+                  onClick={() => handlePlayMidi()}
                   disabled={attachmentBusy || openingAttachment}
                 >
                   <Play className="h-4 w-4" />

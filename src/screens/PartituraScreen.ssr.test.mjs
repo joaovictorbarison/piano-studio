@@ -365,3 +365,48 @@ process.stdout.write(html);
   assert.ok(keyboardHtml.includes('aria-label="C8"'), "última branca C8");
   assert.ok(!keyboardHtml.includes('aria-label="C4"'), "não começa mais em C4");
 });
+
+test("SSR PartituraScreen: controles em linhas estáveis (slot de pausa e status com altura)", { timeout: 60000 }, () => {
+  const entry = `
+const React = require("react");
+const { renderToString } = require("react-dom/server");
+const { PartituraScreen } = require(${JSON.stringify(join(ROOT, "src/screens/PartituraScreen.jsx"))});
+const { normalizePattern } = require(${JSON.stringify(join(ROOT, "src/lib/pattern.js"))});
+
+const pattern = normalizePattern(${JSON.stringify(PATTERN)});
+const html = renderToString(React.createElement(PartituraScreen, {
+  pattern,
+  onBack: () => {},
+  onFinish: () => {},
+}));
+
+process.stdout.write(html);
+`;
+
+  const html = bundleAndRun(entry);
+  const tagFor = (marker) => {
+    const i = html.indexOf(marker);
+    assert.ok(i >= 0, `presente: ${marker}`);
+    return html.slice(html.lastIndexOf("<", i), html.indexOf(">", i));
+  };
+
+  // Duas linhas de controle com papéis estáveis.
+  assert.ok(html.includes('data-row="modo"'), "linha de modo/mãos/loop");
+  assert.ok(html.includes('data-row="transporte"'), "linha de transporte");
+
+  // O slot de pausa existe mesmo parado: Pausar/Continuar não deslocam nada.
+  const slotTag = tagFor('data-slot="pausa"');
+  assert.ok(/\bw-32\b/.test(slotTag), `slot com largura fixa: ${slotTag}`);
+
+  // Status em linha própria, com altura reservada. O marcador é próprio do
+  // módulo MIDI: o ScoreView também usa role="status" para o loading.
+  const statusTag = tagFor('data-status="modulo-midi"');
+  assert.ok(/\bmin-h-5\b/.test(statusTag), `status com altura reservada: ${statusTag}`);
+
+  // Rótulos dinâmicos com largura fixa.
+  const transporteTag = tagFor('data-acao="transporte"');
+  assert.ok(/\bw-32\b/.test(transporteTag), `Começar/Parar com largura fixa: ${transporteTag}`);
+
+  const midiTag = tagFor('data-acao="midi"');
+  assert.ok(/\bw-64\b/.test(midiTag), `Conectar/Desconectar com largura fixa: ${midiTag}`);
+});

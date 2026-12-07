@@ -745,218 +745,244 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
         </Button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1">
-          <Button
-            variant={mode === "play" ? "primary" : "ghost"}
-            onClick={() => setMode("play")}
-          >
-            <Play className="h-4 w-4 shrink-0" /> Ouvir
-          </Button>
-          <Button
-            variant={mode === "wait" ? "primary" : "ghost"}
-            onClick={() => setMode("wait")}
-          >
-            Esperar
-          </Button>
-        </div>
-
-        {hasBothHands ? (
-          <div
-            role="group"
-            aria-label="Mãos"
-            className="flex gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
-          >
+      <div className="space-y-2">
+        <div data-row="modo" className="flex flex-wrap items-center gap-2">
+          <div className="flex gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1">
             <Button
-              variant={mao === "ambas" ? "primary" : "ghost"}
-              onClick={() => setMao("ambas")}
+              variant={mode === "play" ? "primary" : "ghost"}
+              onClick={() => setMode("play")}
             >
-              Ambas
+              <Play className="h-4 w-4 shrink-0" /> Ouvir
             </Button>
             <Button
-              variant={mao === "direita" ? "primary" : "ghost"}
-              onClick={() => setMao("direita")}
+              variant={mode === "wait" ? "primary" : "ghost"}
+              onClick={() => setMode("wait")}
             >
-              Só direita
-            </Button>
-            <Button
-              variant={mao === "esquerda" ? "primary" : "ghost"}
-              onClick={() => setMao("esquerda")}
-            >
-              Só esquerda
+              Esperar
             </Button>
           </div>
-        ) : null}
 
-        {/* F6-03 — Loop de trecho: marca o passo atual como início/fim do
-            trecho que se repete. */}
-        <div
-          role="group"
-          aria-label="Loop de trecho"
-          className="flex max-w-full flex-wrap gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
-        >
-          <Button
-            variant={loopAtivo ? "primary" : "ghost"}
-            onClick={handleMarcarLoopInicio}
-            className="shrink-0 rounded-lg px-2"
+          {hasBothHands ? (
+            <div
+              role="group"
+              aria-label="Mãos"
+              className="flex gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
+            >
+              <Button
+                variant={mao === "ambas" ? "primary" : "ghost"}
+                onClick={() => setMao("ambas")}
+              >
+                Ambas
+              </Button>
+              <Button
+                variant={mao === "direita" ? "primary" : "ghost"}
+                onClick={() => setMao("direita")}
+              >
+                Só direita
+              </Button>
+              <Button
+                variant={mao === "esquerda" ? "primary" : "ghost"}
+                onClick={() => setMao("esquerda")}
+              >
+                Só esquerda
+              </Button>
+            </div>
+          ) : null}
+
+          {/* F6-03 — Loop de trecho: marca o passo atual como início/fim do
+              trecho que se repete. */}
+          <div
+            role="group"
+            aria-label="Loop de trecho"
+            className="flex max-w-full flex-wrap gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
           >
-            <Play className="h-4 w-4 shrink-0 mr-1" />
-            Início do loop
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={handleMarcarLoopFim}
-            disabled={loopInicio === null}
-            className="shrink-0 rounded-lg px-2"
-          >
-            <Square className="h-4 w-4 shrink-0 mr-1" />
-            Fim do loop
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={handleSemLoop}
-            disabled={!loopInicio && !loopFim}
-            className="shrink-0 rounded-lg px-2"
-          >
-            Sem loop
-          </Button>
+            <Button
+              variant={loopAtivo ? "primary" : "ghost"}
+              onClick={handleMarcarLoopInicio}
+              className="shrink-0 rounded-lg px-2"
+            >
+              <Play className="h-4 w-4 shrink-0 mr-1" />
+              Início do loop
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={handleMarcarLoopFim}
+              disabled={loopInicio === null}
+              className="shrink-0 rounded-lg px-2"
+            >
+              <Square className="h-4 w-4 shrink-0 mr-1" />
+              Fim do loop
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={handleSemLoop}
+              disabled={!loopInicio && !loopFim}
+              className="shrink-0 rounded-lg px-2"
+            >
+              Sem loop
+            </Button>
+          </div>
         </div>
 
-        <div
-          role="group"
-          className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
-          aria-label="Andamento"
-        >
-          <button
-            type="button"
-            onClick={() => setBpm((atual) => clampBpm(atual - 1))}
-            disabled={bpm <= MIN_BPM}
-            aria-label="Diminuir andamento em 1 BPM"
-            className="grid h-11 w-11 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+        {/* Linha de transporte: os mesmos controles nas mesmas posições em
+            qualquer estado. A pausa tem slot fixo e os rótulos que mudam de
+            texto têm largura fixa, para nada deslocar durante o estudo. */}
+        <div data-row="transporte" className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
+            aria-label="Andamento"
           >
-            <Minus className="h-4 w-4" />
-          </button>
-          <span className="px-1 font-mono text-sm font-bold tabular-nums text-slate-100">
-            {bpm}
-            <span className="ml-1 text-[10px] font-semibold text-slate-500">BPM</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => setBpm((atual) => clampBpm(atual + 1))}
-            disabled={bpm >= MAX_BPM}
-            aria-label="Aumentar andamento em 1 BPM"
-            className="grid h-11 w-11 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Plus className="h-4 w-4" />
-          </button>
-        </div>
+            <button
+              type="button"
+              onClick={() => setBpm((atual) => clampBpm(atual - 1))}
+              disabled={bpm <= MIN_BPM}
+              aria-label="Diminuir andamento em 1 BPM"
+              className="grid h-11 w-11 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Minus className="h-4 w-4" />
+            </button>
+            <span className="min-w-20 px-1 text-center font-mono text-sm font-bold tabular-nums text-slate-100">
+              {bpm}
+              <span className="ml-1 text-[10px] font-semibold text-slate-500">BPM</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setBpm((atual) => clampBpm(atual + 1))}
+              disabled={bpm >= MAX_BPM}
+              aria-label="Aumentar andamento em 1 BPM"
+              className="grid h-11 w-11 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          </div>
 
-        <input
-          type="range"
-          min={MIN_BPM}
-          max={MAX_BPM}
-          value={bpm}
-          onChange={(event) => setBpm(clampBpm(Number(event.target.value)))}
-          aria-label="Andamento em BPM"
-          className="h-11 w-28 accent-amber-500"
-        />
-
-        {/* Volume do piano sem estouro: slider 0–100%, persistido. Só o
-            piano; metrônomo, trilha e bateria não são afetados. */}
-        <div
-          role="group"
-          className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
-          aria-label="Volume do piano"
-        >
-          <span className="px-1 text-[10px] font-semibold uppercase text-slate-500">Volume</span>
           <input
             type="range"
-            min={0}
-            max={100}
-            step={1}
-            value={Math.round(pianoVolume * 100)}
-            onChange={(event) => {
-              const volume = clampPianoVolume(Number(event.target.value) / 100);
-              setPianoVolumeState(volume);
-              setPianoVolume(volume);
-            }}
-            aria-label="Volume do piano em porcentagem"
-            aria-valuetext={`${Math.round(pianoVolume * 100)}%`}
+            min={MIN_BPM}
+            max={MAX_BPM}
+            value={bpm}
+            onChange={(event) => setBpm(clampBpm(Number(event.target.value)))}
+            aria-label="Andamento em BPM"
             className="h-11 w-28 accent-amber-500"
           />
-          <span className="px-1 font-mono text-sm font-bold tabular-nums text-slate-100">
-            {Math.round(pianoVolume * 100)}%
-          </span>
+
+          {/* Volume do piano sem estouro: slider 0–100%, persistido. Só o
+              piano; metrônomo, trilha e bateria não são afetados. */}
+          <div
+            role="group"
+            className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
+            aria-label="Volume do piano"
+          >
+            <span className="px-1 text-[10px] font-semibold uppercase text-slate-500">Volume</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={Math.round(pianoVolume * 100)}
+              onChange={(event) => {
+                const volume = clampPianoVolume(Number(event.target.value) / 100);
+                setPianoVolumeState(volume);
+                setPianoVolume(volume);
+              }}
+              aria-label="Volume do piano em porcentagem"
+              aria-valuetext={`${Math.round(pianoVolume * 100)}%`}
+              className="h-11 w-28 accent-amber-500"
+            />
+            <span className="min-w-12 px-1 text-right font-mono text-sm font-bold tabular-nums text-slate-100">
+              {Math.round(pianoVolume * 100)}%
+            </span>
+          </div>
+
+          <div
+            role="group"
+            className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
+            aria-label="Zoom na leitura (segundos)"
+          >
+            <button
+              type="button"
+              onClick={() => zoomWindow(-1)}
+              disabled={windowSeconds <= WINDOW_CHOICES[0]}
+              aria-label="Diminuir a janela de leitura"
+              className="grid h-11 w-11 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Minus className="h-4 w-4" />
+            </button>
+            <span className="px-1 font-mono text-sm font-bold tabular-nums text-slate-100">
+              {windowSeconds} s
+            </span>
+            <button
+              type="button"
+              onClick={() => zoomWindow(1)}
+              disabled={windowSeconds >= WINDOW_CHOICES[WINDOW_CHOICES.length - 1]}
+              aria-label="Aumentar a janela de leitura"
+              className="grid h-11 w-11 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* Slot sempre renderizado: parado, pausado ou tocando, ocupa a
+              mesma caixa e os vizinhos nunca se deslocam. */}
+          <div
+            data-slot="pausa"
+            className="flex h-11 w-32 shrink-0 items-center justify-center"
+          >
+            {tocando && mode === "play" && estado?.status === "running" && (
+              <Button onClick={handlePausarRetomar} variant="ghost" className="w-full px-2">
+                <Pause className="h-4 w-4 shrink-0 mr-2" /> Pausar
+              </Button>
+            )}
+            {estado?.status === "paused" && (
+              <Button onClick={handlePausarRetomar} variant="ghost" className="w-full px-2">
+                <Play className="h-4 w-4 shrink-0 mr-2" /> Continuar
+              </Button>
+            )}
+          </div>
+
+          <Button onClick={handleComecarParar} data-acao="transporte" className="w-32 shrink-0">
+            {tocando ? (
+              <>
+                <Square className="h-4 w-4 shrink-0" /> Parar
+              </>
+            ) : (
+              <>
+                <Play className="h-4 w-4 shrink-0" /> Começar
+              </>
+            )}
+          </Button>
+
+          {/* F6-06 — conexão com teclado MIDI USB (Web MIDI). */}
+          <Button
+            onClick={handleTecladoMidi}
+            variant="ghost"
+            disabled={!midiSuportado}
+            data-acao="midi"
+            className="h-11 w-64 shrink-0 whitespace-nowrap"
+          >
+            <Keyboard className="h-4 w-4 shrink-0 mr-2" />
+            {midiConectado ? "Desconectar teclado MIDI" : "Conectar teclado MIDI"}
+          </Button>
         </div>
 
-        <div
-          role="group"
-          className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
-          aria-label="Zoom na leitura (segundos)"
+        {/* Status em linha própria e com altura reservada: o texto muda de
+            estado sem empurrar a partitura e o teclado para cima/baixo.
+            `data-status` separa este status do loading do ScoreView. */}
+        <p
+          role="status"
+          data-status="modulo-midi"
+          className="min-h-5 text-[11px] text-slate-500"
         >
-          <button
-            type="button"
-            onClick={() => zoomWindow(-1)}
-            disabled={windowSeconds <= WINDOW_CHOICES[0]}
-            aria-label="Diminuir a janela de leitura"
-            className="grid h-11 w-11 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Minus className="h-4 w-4" />
-          </button>
-          <span className="px-1 font-mono text-sm font-bold tabular-nums text-slate-100">
-            {windowSeconds} s
-          </span>
-          <button
-            type="button"
-            onClick={() => zoomWindow(1)}
-            disabled={windowSeconds >= WINDOW_CHOICES[WINDOW_CHOICES.length - 1]}
-            aria-label="Aumentar a janela de leitura"
-            className="grid h-11 w-11 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Plus className="h-4 w-4" />
-          </button>
-        </div>
+          {statusLabel}
+        </p>
 
-        {tocando && mode === "play" && estado?.status === "running" && (
-          <Button onClick={handlePausarRetomar} variant="ghost" className="h-11">
-            <Pause className="h-4 w-4 shrink-0 mr-2" /> Pausar
-          </Button>
-        )}
-        {estado?.status === "paused" && (
-          <Button onClick={handlePausarRetomar} variant="ghost" className="h-11">
-            <Play className="h-4 w-4 shrink-0 mr-2" /> Continuar
-          </Button>
-        )}
-        <Button onClick={handleComecarParar} className="shrink-0">
-          {tocando ? (
-            <>
-              <Square className="h-4 w-4 shrink-0" /> Parar
-            </>
-          ) : (
-            <>
-              <Play className="h-4 w-4 shrink-0" /> Começar
-            </>
-          )}
-        </Button>
-
-        {/* F6-06 — conexão com teclado MIDI USB (Web MIDI). */}
-        <Button
-          onClick={handleTecladoMidi}
-          variant="ghost"
-          disabled={!midiSuportado}
-          className="h-11"
-        >
-          <Keyboard className="h-4 w-4 shrink-0 mr-2" />
-          {midiConectado ? "Desconectar teclado MIDI" : "Conectar teclado MIDI"}
-        </Button>
         {!midiSuportado && (
           <p className="text-[11px] text-slate-500">
             Este navegador não suporta Web MIDI — use um navegador com
             suporte a teclado MIDI.
           </p>
         )}
-
-        <p role="status" className="text-[11px] text-slate-500">{statusLabel}</p>
       </div>
 
       <Card className="w-full min-h-[420px] flex flex-col gap-4">

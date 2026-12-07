@@ -90,6 +90,10 @@ Janela e navegação:
 - `moverTeclado(±12)` mantém o clamp dinâmico (21 até o início máximo que ainda
   cabe a faixa visível), em vez do `61` fixo.
 - O caso especial `octaves >= 7` vira “faixa cobre o piano inteiro”.
+- A janela inicial ancora na faixa da peça: usa até uma oitava de margem
+  abaixo só quando a peça cabe nas 14 brancas mínimas e, quando não cabe,
+  começa na nota mais grave — a primeira nota/checkpoint nunca fica fora do
+  teclado.
 
 ### Layout dos controles
 

@@ -23,7 +23,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight, FileText, Keyboard, Maximize2, Minimize2, Minus, Pause, Play, Plus, Square } from "lucide-react";
 
-import { maxStartMidi, teclasVisiveis } from "../lib/keyboardGeometry.js";
+import { buildKeysForWhiteCount, maxStartMidi, MAX_WHITE_KEYS, MIN_VISIBLE_WHITE_KEYS, teclasVisiveis } from "../lib/keyboardGeometry.js";
 import { MAX_BPM, MIN_BPM, clampBpm } from "../lib/metronome.js";
 import { connectMidi, supportsWebMidi } from "../lib/midiInput.js";
 import { createPatternTransport } from "../lib/patternPlayer.js";
@@ -55,6 +55,9 @@ const TICK_MS = 25;
 
 /** Teclas brancas, por classe de altura (semitom dentro da oitava). */
 const WHITE_PITCHES = [0, 2, 4, 5, 7, 9, 11];
+
+/** As 52 teclas brancas do piano (A0–C8), na ordem — referência da âncora. */
+const PIANO_BRANCAS = buildKeysForWhiteCount(21, MAX_WHITE_KEYS).whiteKeys;
 
 /** Rótulo de cada nível do padrão, em português. */
 const LEVEL_LABELS = {
@@ -120,8 +123,14 @@ export function alturasSoando(eventos, elapsedMs, contexto = {}) {
 }
 
 /**
- * O alcance do teclado virtual: cobre as alturas do padrão com uma oitava
- * de margem para baixo, começando sempre numa tecla branca.
+ * O alcance inicial do teclado virtual: ancora na faixa da peça, usando a
+ * janela mínima (14 brancas) como orçamento.
+ *
+ * Quando a peça cabe na janela mínima, sobra até uma oitava de margem
+ * abaixo — contexto para o aluno enxergar o acompanhamento. Quando ela é
+ * mais larga, a margem é zero e a janela começa na nota mais grave: a
+ * primeira nota e o primeiro checkpoint nunca ficam fora do teclado. O teto
+ * final mantém a faixa inteira dentro do piano, inclusive perto de C8.
  *
  * @param {Object} pattern
  * @returns {{ startMidi: number, octaves: number }}
@@ -133,18 +142,34 @@ function tecladoDoPattern(pattern) {
 
   if (alturas.length === 0) return { startMidi: 48, octaves: 2 };
 
-  // O limite inferior começa uma oitava abaixo da altura mais grave.
-  let startMidi = Math.max(21, Math.min(...alturas) - 12);
+  const grave = Math.min(...alturas);
+  const aguda = Math.max(...alturas);
 
-  // A primeira tecla é uma branca no ou abaixo desse limite.
-  while (
-    startMidi > 21 &&
-    !WHITE_PITCHES.includes(((startMidi % 12) + 12) % 12)
-  ) {
-    startMidi -= 1;
+  // A última branca no ou abaixo da nota mais grave e a primeira no ou
+  // acima da mais aguda delimitam a faixa da peça no piano.
+  let iGrave = -1;
+  let iAguda = -1;
+
+  for (let i = 0; i < PIANO_BRANCAS.length; i += 1) {
+    if (PIANO_BRANCAS[i] <= grave) iGrave = i;
+    if (iAguda === -1 && PIANO_BRANCAS[i] >= aguda) iAguda = i;
   }
 
-  const maisAguda = Math.min(108, Math.max(...alturas) + 12);
+  if (iGrave === -1 || iAguda === -1) return { startMidi: 48, octaves: 2 };
+
+  const necessarias = iAguda - iGrave + 1;
+  // Até uma oitava de contexto abaixo, só com a folga que a janela mínima
+  // tiver — peça mais larga que ela começa na própria nota mais grave.
+  const margem = Math.min(
+    7,
+    Math.max(0, MIN_VISIBLE_WHITE_KEYS - necessarias),
+  );
+  const startMidi = Math.min(
+    PIANO_BRANCAS[Math.max(0, iGrave - margem)],
+    maxStartMidi(MIN_VISIBLE_WHITE_KEYS),
+  );
+
+  const maisAguda = Math.min(108, aguda + 12);
   const octaves = Math.max(1, Math.ceil((maisAguda - startMidi + 1) / 12));
 
   return { startMidi, octaves: Math.min(4, octaves) };
@@ -300,6 +325,11 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   const [inicioTecladoTarget, setInicioTecladoTarget] = useState(() => inicioPeca);
   const [inicioTeclado, setInicioTeclado] = useState(() => inicioPeca);
 
+  // O clamp é só de exibição: o alvo continua guardando a âncora da peça.
+  // Se o alvo fosse mutado para o teto da janela atual, abrir numa janela
+  // larga e estreitar depois perderia a âncora para sempre (`maxStartMidi`
+  // cai conforme `whiteCount` cresce). O deslize manual do aluno é
+  // clampado em `moverTeclado`.
   const startTeclado = useMemo(
     () =>
       alignWhite(
@@ -307,12 +337,6 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
       ),
     [inicioTeclado, inicioMaximoTeclado],
   );
-
-  // Quando a janela cresce (tela mais larga), o alvo pode ficar além do novo
-  // topo: traz de volta para dentro da faixa antes da animação.
-  useEffect(() => {
-    setInicioTecladoTarget((atual) => Math.min(atual, inicioMaximoTeclado));
-  }, [inicioMaximoTeclado]);
 
   const pending = estado?.pending ?? [];
 
@@ -959,7 +983,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
             variant="ghost"
             disabled={!midiSuportado}
             data-acao="midi"
-            className="h-11 w-64 shrink-0 whitespace-nowrap"
+            className="h-11 w-64 max-w-full shrink-0 whitespace-nowrap"
           >
             <Keyboard className="h-4 w-4 shrink-0 mr-2" />
             {midiConectado ? "Desconectar teclado MIDI" : "Conectar teclado MIDI"}
@@ -1060,9 +1084,9 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
         {/* O teclado virtual é o instrumento do aluno. As alturas do
             checkpoint pendente ficam acesas (anel âmbar) para ele saber o
             que tocar a seguir. `pressedExibidos` acende as teclas que ele
-            segura e as que estão soando do padrão. Os botões ‹ › movem a
-            janela em 12 semitons — a escolha do aluno prevalece; em modo
-            automático, a janela segue o checkpoint. */}
+            segura e as que estão soando do padrão. A janela começa na faixa
+            da peça e não se move sozinha durante a execução: os botões ‹ ›
+            — que a deslocam em 12 semitons — são a única forma de movê-la. */}
         <div className="flex items-center gap-2">
           <button
             type="button"

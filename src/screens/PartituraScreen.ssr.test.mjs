@@ -100,6 +100,62 @@ const HIGH_PATTERN = {
   chords: [],
 };
 
+/** Peça estreita (cabe em 14 brancas): C4..F4. */
+const PIECE_PATTERN = {
+  ...PATTERN,
+  id: "teste-midi-ancora",
+  voices: [
+    {
+      hand: "right",
+      notes: [
+        { step: 0, dur: 1, midi: [60], vel: 1, accent: false, every: null, tie: null, notation: null },
+        { step: 1, dur: 1, midi: [62], vel: 1, accent: false, every: null, tie: null, notation: null },
+        { step: 2, dur: 1, midi: [64], vel: 1, accent: false, every: null, tie: null, notation: null },
+        { step: 3, dur: 1, midi: [65], vel: 1, accent: false, every: null, tie: null, notation: null },
+      ],
+    },
+  ],
+  chords: [],
+};
+
+/** Peça mais larga que a janela mínima: C4..C6. */
+const WIDE_PATTERN = {
+  ...PATTERN,
+  id: "teste-midi-largo",
+  voices: [
+    {
+      hand: "right",
+      notes: [
+        { step: 0, dur: 2, midi: [60], vel: 1, accent: false, every: null, tie: null, notation: null },
+        { step: 2, dur: 2, midi: [72], vel: 1, accent: false, every: null, tie: null, notation: null },
+        { step: 4, dur: 2, midi: [84], vel: 1, accent: false, every: null, tie: null, notation: null },
+      ],
+    },
+  ],
+  chords: [],
+};
+
+/**
+ * Os `aria-label` das teclas brancas renderizadas, na ordem.
+ *
+ * O SSR não mede largura: a janela é a mínima (14 brancas). As brancas são
+ * identificadas por `min-h-24`, exclusivo delas no teclado.
+ *
+ * @param {string} html
+ * @returns {string[]}
+ */
+function brancasDoTeclado(html) {
+  const keyboardIndex = html.indexOf('aria-label="Teclado virtual"');
+  assert.ok(keyboardIndex >= 0, "PianoKeyboard renderiza");
+
+  const keyboardHtml = html.slice(keyboardIndex);
+  const tags = keyboardHtml.match(/<button[^>]*>/g) ?? [];
+
+  return tags
+    .filter((tag) => /\bmin-h-24\b/.test(tag))
+    .map((tag) => tag.match(/aria-label="([^"]+)"/)?.[1]);
+}
+
 test("SSR PartituraScreen: módulo MIDI sem teto de largura; teclado w-full flex-1 min-w-0; sem max-w-5xl no teclado", { timeout: 60000 }, () => {
   const entry = `
 const React = require("react");
@@ -366,6 +422,61 @@ process.stdout.write(html);
   assert.ok(!keyboardHtml.includes('aria-label="C4"'), "não começa mais em C4");
 });
 
+test("SSR PartituraScreen: janela inicial contém as notas da peça (14 brancas)", { timeout: 60000 }, () => {
+  const entry = `
+const React = require("react");
+const { renderToString } = require("react-dom/server");
+const { PartituraScreen } = require(${JSON.stringify(join(ROOT, "src/screens/PartituraScreen.jsx"))});
+const { normalizePattern } = require(${JSON.stringify(join(ROOT, "src/lib/pattern.js"))});
+
+const pattern = normalizePattern(${JSON.stringify(PIECE_PATTERN)});
+const html = renderToString(React.createElement(PartituraScreen, {
+  pattern,
+  onBack: () => {},
+  onFinish: () => {},
+}));
+
+process.stdout.write(html);
+`;
+
+  const html = bundleAndRun(entry);
+  const brancas = brancasDoTeclado(html);
+
+  // A peça (C4..F4) cabe nas 14 brancas, com margem abaixo: C3..B4.
+  assert.equal(brancas[0], "C3", `primeira branca com margem: ${brancas.join(" ")}`);
+  assert.equal(brancas[brancas.length - 1], "B4", `última branca: ${brancas.join(" ")}`);
+
+  // As alturas tocadas — inclusive o primeiro checkpoint (C4) — têm tecla.
+  for (const nota of ["C4", "E4", "F4"]) {
+    assert.ok(brancas.includes(nota), `${nota} visível: ${brancas.join(" ")}`);
+  }
+});
+
+test("SSR PartituraScreen: peça mais larga que a janela começa na nota mais grave", { timeout: 60000 }, () => {
+  const entry = `
+const React = require("react");
+const { renderToString } = require("react-dom/server");
+const { PartituraScreen } = require(${JSON.stringify(join(ROOT, "src/screens/PartituraScreen.jsx"))});
+const { normalizePattern } = require(${JSON.stringify(join(ROOT, "src/lib/pattern.js"))});
+
+const pattern = normalizePattern(${JSON.stringify(WIDE_PATTERN)});
+const html = renderToString(React.createElement(PartituraScreen, {
+  pattern,
+  onBack: () => {},
+  onFinish: () => {},
+}));
+
+process.stdout.write(html);
+`;
+
+  const html = bundleAndRun(entry);
+  const brancas = brancasDoTeclado(html);
+
+  // C4..C6 não cabe em 14 brancas: sem margem, a janela começa em C4.
+  assert.equal(brancas[0], "C4", `começa na nota mais grave: ${brancas.join(" ")}`);
+  assert.ok(brancas.includes("C4"), `C4 visível: ${brancas.join(" ")}`);
+});
+
 test("SSR PartituraScreen: controles em linhas estáveis (slot de pausa e status com altura)", { timeout: 60000 }, () => {
   const entry = `
 const React = require("react");
@@ -409,4 +520,7 @@ process.stdout.write(html);
 
   const midiTag = tagFor('data-acao="midi"');
   assert.ok(/\bw-64\b/.test(midiTag), `Conectar/Desconectar com largura fixa: ${midiTag}`);
+  // Em 320 px o conteúdo do Card tem ~248 px: o botão não pode estourar o
+  // padding (w-64 continua, mas encolhe até a largura disponível).
+  assert.ok(/\bmax-w-full\b/.test(midiTag), `Conectar/Desconectar limitado à largura: ${midiTag}`);
 });

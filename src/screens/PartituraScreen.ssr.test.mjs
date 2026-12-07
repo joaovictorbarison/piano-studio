@@ -86,6 +86,20 @@ const PATTERN = {
   tags: [],
 };
 
+const HIGH_PATTERN = {
+  ...PATTERN,
+  id: "teste-midi-agudo",
+  voices: [
+    {
+      hand: "right",
+      notes: [
+        { step: 0, dur: 4, midi: [107], vel: 1, accent: false, every: null, tie: null, notation: null },
+      ],
+    },
+  ],
+  chords: [],
+};
+
 test("SSR PartituraScreen: módulo MIDI sem teto de largura; teclado w-full flex-1 min-w-0; sem max-w-5xl no teclado", { timeout: 60000 }, () => {
   const entry = `
 const React = require("react");
@@ -322,4 +336,32 @@ process.stdout.write(JSON.stringify({ html14, html21, html52 }));
   assert.ok(data.html14.includes('aria-label="C4"'));
   assert.ok(data.html14.includes('aria-label="B5"'));
   assert.ok(!data.html14.includes('aria-label="C6"'));
+});
+
+test("SSR PartituraScreen: janela do teclado clampa no topo do piano (não passa de C8)", { timeout: 60000 }, () => {
+  const entry = `
+const React = require("react");
+const { renderToString } = require("react-dom/server");
+const { PartituraScreen } = require(${JSON.stringify(join(ROOT, "src/screens/PartituraScreen.jsx"))});
+const { normalizePattern } = require(${JSON.stringify(join(ROOT, "src/lib/pattern.js"))});
+
+const pattern = normalizePattern(${JSON.stringify(HIGH_PATTERN)});
+const html = renderToString(React.createElement(PartituraScreen, {
+  pattern,
+  onBack: () => {},
+  onFinish: () => {},
+}));
+
+process.stdout.write(html);
+`;
+
+  const html = bundleAndRun(entry);
+  const keyboardIndex = html.indexOf('aria-label="Teclado virtual"');
+  const keyboardHtml = html.slice(keyboardIndex);
+
+  // SSR não mede largura: o padrão é 14 brancas. A peça é aguda (B7), então
+  // o início é clampado para a faixa ainda caber até C8 (D6..C8).
+  assert.ok(keyboardHtml.includes('aria-label="D6"'), "primeira branca D6");
+  assert.ok(keyboardHtml.includes('aria-label="C8"'), "última branca C8");
+  assert.ok(!keyboardHtml.includes('aria-label="C4"'), "não começa mais em C4");
 });

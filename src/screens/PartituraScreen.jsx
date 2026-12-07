@@ -23,6 +23,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight, FileText, Keyboard, Maximize2, Minimize2, Minus, Pause, Play, Plus, Square } from "lucide-react";
 
+import { maxStartMidi, teclasVisiveis } from "../lib/keyboardGeometry.js";
 import { MAX_BPM, MIN_BPM, clampBpm } from "../lib/metronome.js";
 import { connectMidi, supportsWebMidi } from "../lib/midiInput.js";
 import { createPatternTransport } from "../lib/patternPlayer.js";
@@ -255,9 +256,9 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   const { startMidi: inicioPeca } = tecladoDoPatternMemo;
 
   // A janela do teclado começa nas alturas da peça e cresce conforme a
-  // largura disponível (3 a 5 oitavas). O aluno pode levar a janela para
-  // outra parte do teclado com os botões — a decisão dele prevalece sobre
-  // a automática (que é o modo inicial).
+  // largura disponível (2 oitavas no mínimo, até o piano inteiro). O aluno
+  // pode levar a janela para outra parte do teclado com os botões — a
+  // decisão dele prevalece sobre a automática (que é o modo inicial).
   const tecladoContainerRef = useRef(null);
   const [larguraTeclado, setLarguraTeclado] = useState(0);
 
@@ -282,24 +283,36 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     return () => observer.disconnect();
   }, []);
 
-  const octavesTeclado = useMemo(() => {
-    if (larguraTeclado === 0) return 4;
+  // Quantas teclas brancas cabem na largura medida. Sem medição (SSR ou
+  // primeira renderização) o mínimo de 2 oitavas (14 brancas) vale.
+  const { whiteCount } = useMemo(
+    () => teclasVisiveis(larguraTeclado),
+    [larguraTeclado],
+  );
 
-    // ~160 px por oitava, teto de 5 oitavas: teclas em torno de 25 px —
-    // visíveis sem ocupar o piano inteiro em telas grandes.
-    return Math.max(3, Math.min(5, Math.floor(larguraTeclado / 160)));
-  }, [larguraTeclado]);
+  // O início mais agudo possível: a primeira branca da última faixa que
+  // ainda cabe até C8. Impede o teclado de passar do topo do piano.
+  const inicioMaximoTeclado = useMemo(
+    () => maxStartMidi(whiteCount),
+    [whiteCount],
+  );
 
   const [inicioTecladoTarget, setInicioTecladoTarget] = useState(() => inicioPeca);
   const [inicioTeclado, setInicioTeclado] = useState(() => inicioPeca);
 
   const startTeclado = useMemo(
     () =>
-      octavesTeclado >= 7
-        ? 21
-        : alignWhite(Math.min(inicioTeclado, 108 - octavesTeclado * 12 + 1)),
-    [octavesTeclado, inicioTeclado],
+      alignWhite(
+        Math.max(21, Math.min(inicioTeclado, inicioMaximoTeclado)),
+      ),
+    [inicioTeclado, inicioMaximoTeclado],
   );
+
+  // Quando a janela cresce (tela mais larga), o alvo pode ficar além do novo
+  // topo: traz de volta para dentro da faixa antes da animação.
+  useEffect(() => {
+    setInicioTecladoTarget((atual) => Math.min(atual, inicioMaximoTeclado));
+  }, [inicioMaximoTeclado]);
 
   const pending = estado?.pending ?? [];
 
@@ -343,10 +356,10 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     setInicioTecladoTarget((start) => {
       const alvo = alignWhite(start + delta * 12);
 
-      return Math.max(21, Math.min(61, alvo));
+      return Math.max(21, Math.min(inicioMaximoTeclado, alvo));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- alignWhite é estável
-  }, []);
+  }, [inicioMaximoTeclado]);
 
   // O passo do checkpoint pendente: só notas nesse passo (e com altura
   // pendente) são realçadas — não todas as futuras com a mesma altura.
@@ -1003,7 +1016,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
             height={300}
             elapsedMs={elapsedMs}
             startMidi={startTeclado}
-            octaves={octavesTeclado}
+            whiteCount={whiteCount}
             windowSeconds={windowSeconds}
             style={estiloCaindo ?? undefined}
           />
@@ -1021,14 +1034,14 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
         {/* O teclado virtual é o instrumento do aluno. As alturas do
             checkpoint pendente ficam acesas (anel âmbar) para ele saber o
             que tocar a seguir. `pressedExibidos` acende as teclas que ele
-            segura e as que estão soando do padrão. Os botões ‹ › mudam a
-            janela de 4 oitavas em qualquer direção — a escolha do aluno
-            prevalece; em modo automático, a janela segue o checkpoint. */}
+            segura e as que estão soando do padrão. Os botões ‹ › movem a
+            janela em 12 semitons — a escolha do aluno prevalece; em modo
+            automático, a janela segue o checkpoint. */}
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => moverTeclado(-1)}
-            disabled={octavesTeclado >= 7 || inicioTecladoTarget <= 21}
+            disabled={inicioTecladoTarget <= 21}
             aria-label="Janela de baixo (12 semitons)"
             className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 transition hover:bg-slate-800 disabled:opacity-30"
           >
@@ -1041,7 +1054,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
           >
             <PianoKeyboard
               startMidi={startTeclado}
-              octaves={octavesTeclado}
+              whiteCount={whiteCount}
               highlight={pending}
               pressed={pressedExibidos}
               onPress={handleKeyboardPress}
@@ -1051,10 +1064,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
           <button
             type="button"
             onClick={() => moverTeclado(1)}
-            disabled={
-              octavesTeclado >= 7 ||
-              inicioTecladoTarget >= 108 - octavesTeclado * 12 + 1
-            }
+            disabled={inicioTecladoTarget >= inicioMaximoTeclado}
             aria-label="Janela de cima (12 semitons)"
             className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 transition hover:bg-slate-800 disabled:opacity-30"
           >

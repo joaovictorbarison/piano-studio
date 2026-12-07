@@ -299,3 +299,27 @@ process.stdout.write(JSON.stringify({
   assert.deepEqual(data.soandoSemPendente, [67], "sem pendente, a nota soa");
   assert.deepEqual(data.soandoComPendente, [], "pendente não aparece como soando");
 });
+
+test("SSR PianoKeyboard: whiteCount define exatamente o número de teclas brancas", { timeout: 60000 }, () => {
+  const entry = `
+const React = require("react");
+const { renderToString } = require("react-dom/server");
+const { PianoKeyboard } = require(${JSON.stringify(join(ROOT, "src/components/PianoKeyboard.jsx"))});
+const html14 = renderToString(React.createElement(PianoKeyboard, { startMidi: 60, whiteCount: 14 }));
+const html21 = renderToString(React.createElement(PianoKeyboard, { startMidi: 60, whiteCount: 21 }));
+const html52 = renderToString(React.createElement(PianoKeyboard, { startMidi: 21, whiteCount: 52 }));
+process.stdout.write(JSON.stringify({ html14, html21, html52 }));
+`;
+
+  const data = JSON.parse(bundleAndRun(entry));
+  const brancas = (html) => (html.match(/min-h-24/g) || []).length;
+
+  assert.equal(brancas(data.html14), 14);
+  assert.equal(brancas(data.html21), 21);
+  assert.equal(brancas(data.html52), 52);
+
+  // Com 14 brancas a partir de C4, a faixa termina em B5.
+  assert.ok(data.html14.includes('aria-label="C4"'));
+  assert.ok(data.html14.includes('aria-label="B5"'));
+  assert.ok(!data.html14.includes('aria-label="C6"'));
+});

@@ -22,7 +22,7 @@
 
 import { classNames } from "../lib/classNames.js";
 import {
-  buildKeys,
+  buildKeysForWhiteCount,
   geometriaDoTeclado,
 } from "../lib/keyboardGeometry.js";
 import { noteName } from "../lib/pianoPlayer.js";
@@ -66,7 +66,8 @@ const HAND_NAMES = {
  *   andou, em milissegundos.
  * @param {number} [props.startMidi] Primeira altura do teclado (alinhada ao
  *   `PianoKeyboard` da tela).
- * @param {number} [props.octaves]
+ * @param {number} [props.whiteCount] Quantas teclas brancas o teclado
+ *   cobre (alinhado ao `PianoKeyboard` da tela).
  * @param {number} [props.windowSeconds] Quantos segundos de música cabem
  *   acima da linha de ataque (2/4/6; 4 por padrão).
  */
@@ -79,7 +80,7 @@ export function FallingNotes({
   height = 220,
   elapsedMs = 0,
   startMidi = 48,
-  octaves = 2,
+  whiteCount = 14,
   windowSeconds = 4,
   highlightStep = null,
   ref,
@@ -103,7 +104,7 @@ export function FallingNotes({
   const pxPorMs = (height * PLAYHEAD_RATIO) / janelaMs;
 
   // A mesma geometria do teclado: cada tecla vira uma coluna.
-  const { whiteKeys, blackKeys } = buildKeys(startMidi, octaves);
+  const { whiteKeys, blackKeys } = buildKeysForWhiteCount(startMidi, whiteCount);
   const {
     larguraPreta,
     larguraBranca,

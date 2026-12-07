@@ -2,7 +2,7 @@
  * Tela "Backing tracks" (F3).
  *
  * Reúne o transporte (metrônomo com bateria ou faixa) e uma biblioteca única:
- * os seis grooves prontos, as faixas do aluno e as faixas compartilhadas pelo
+ * os grooves prontos, as faixas do aluno e as faixas compartilhadas pelo
  * professor. Cada item tem um botão "Usar" que o coloca no transporte, então
  * não existem mais listas duplicadas de acompanhamento. O áudio das faixas
  * fica neste aparelho; a tela avisa quando um arquivo não está mais

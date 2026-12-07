@@ -29,8 +29,9 @@ caindo, Grade, Loop, Teclado):
   **2 oitavas visíveis** (14 teclas brancas) — nunca menos que isso.
 - Nenhum controle muda de posição (vertical ou horizontal) quando o texto do
   status, o botão Pausar/Continuar ou o rótulo do MIDI mudam.
-- Manter alinhamento notas caindo ↔ teclado e a janela automática que segue o
-  checkpoint.
+- Manter alinhamento notas caindo ↔ teclado e a janela inicial ancorada na
+  faixa da peça — sem deslize automático durante a execução; só as setas ‹ ›
+  movem a janela.
 
 ## Não-objetivos
 

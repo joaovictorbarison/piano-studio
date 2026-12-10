@@ -146,6 +146,36 @@ test("schema.sql: bucket faixas é privado e tem políticas de Storage", () => {
   }
 });
 
+test("schema.sql: anexos pessoais provisionam bucket attachments e upsert próprio", () => {
+  assert.match(schema, /VALUES \('attachments', 'attachments', false\)/);
+
+  const nomes = [
+    "ler próprio",
+    "upload próprio",
+    "atualizar próprio",
+    "apagar próprio",
+  ];
+  for (const nome of nomes) {
+    assert.match(schema, new RegExp(`DROP POLICY IF EXISTS "${nome}" ON storage\\.objects`));
+    assert.match(schema, new RegExp(`CREATE POLICY "${nome}"\\s+ON storage\\.objects`));
+  }
+
+  const updatePolicy = schema.match(
+    /CREATE POLICY "atualizar próprio"\s+ON storage\.objects FOR UPDATE[\s\S]*?;/,
+  )?.[0] ?? "";
+  assert.match(updatePolicy, /bucket_id = 'attachments'/);
+  assert.match(updatePolicy, /\(storage\.foldername\(name\)\)\[1\] = auth\.uid\(\)::text/);
+  assert.match(updatePolicy, /USING \([\s\S]*WITH CHECK/);
+  assert.match(updatePolicy, /WITH CHECK \([\s\S]*bucket_id = 'attachments'/);
+});
+
+test("schema.sql: RPCs de turma usadas pelo app estão provisionadas", () => {
+  assert.match(schema, /CREATE OR REPLACE FUNCTION public\.remover_aluno_da_turma\(p_classroom_id UUID, p_user_id UUID\)/);
+  assert.match(schema, /CREATE OR REPLACE FUNCTION public\.sair_da_turma\(p_classroom_id UUID\)/);
+  assert.match(schema, /GRANT EXECUTE ON FUNCTION public\.remover_aluno_da_turma\(UUID, UUID\) TO anon/);
+  assert.match(schema, /GRANT EXECUTE ON FUNCTION public\.sair_da_turma\(UUID\) TO anon/);
+});
+
 test("schema.sql: nenhuma política usa USING (true) (acesso irrestrito)", () => {
   const permissivas = [...schema.matchAll(
     /CREATE POLICY\s+"([^"]+)"\s+ON\s+(\w+)\s+FOR\s+(SELECT|INSERT|UPDATE|DELETE|ALL)\s+USING\s*\(\s*true\s*\)/gi,

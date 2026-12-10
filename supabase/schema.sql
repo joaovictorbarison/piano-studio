@@ -1331,3 +1331,76 @@ END;
 $$;
 
 GRANT EXECUTE ON FUNCTION public.atualizar_nome_da_turma(TEXT) TO anon;
+
+-- ── Anexos pessoais em cloud ───────────────────────────────────────────────
+-- Arquivos vivem no bucket privado `attachments`, em pastas `<auth.uid()>/`.
+-- Bucket `attachments` no app: até 10 MB; PDF, imagem (JPG/PNG/GIF/WebP) ou MIDI.
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('attachments', 'attachments', false)
+ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "ler próprio" ON storage.objects;
+CREATE POLICY "ler próprio"
+  ON storage.objects FOR SELECT
+  USING (
+    bucket_id = 'attachments'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+DROP POLICY IF EXISTS "upload próprio" ON storage.objects;
+CREATE POLICY "upload próprio"
+  ON storage.objects FOR INSERT
+  WITH CHECK (
+    bucket_id = 'attachments'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+DROP POLICY IF EXISTS "atualizar próprio" ON storage.objects;
+CREATE POLICY "atualizar próprio"
+  ON storage.objects FOR UPDATE
+  USING (
+    bucket_id = 'attachments'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  )
+  WITH CHECK (
+    bucket_id = 'attachments'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+DROP POLICY IF EXISTS "apagar próprio" ON storage.objects;
+CREATE POLICY "apagar próprio"
+  ON storage.objects FOR DELETE
+  USING (
+    bucket_id = 'attachments'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+-- ── RPCs de turma usadas pelo app (também existem em instâncias já provisionadas) ─
+CREATE OR REPLACE FUNCTION public.remover_aluno_da_turma(p_classroom_id UUID, p_user_id UUID) RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'Sem sessão ativa.');
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM classrooms WHERE id = p_classroom_id AND owner_id = auth.uid()) THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'Você não é o dono dessa turma.');
+  END IF;
+  DELETE FROM classroom_members WHERE classroom_id = p_classroom_id AND user_id = p_user_id;
+  RETURN jsonb_build_object('ok', true);
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.remover_aluno_da_turma(UUID, UUID) TO anon;
+
+CREATE OR REPLACE FUNCTION public.sair_da_turma(p_classroom_id UUID) RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'Sem sessão ativa.');
+  END IF;
+  DELETE FROM classroom_members WHERE classroom_id = p_classroom_id AND user_id = auth.uid();
+  RETURN jsonb_build_object('ok', true);
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.sair_da_turma(UUID) TO anon;

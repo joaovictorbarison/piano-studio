@@ -25,6 +25,7 @@ import {
   SaveErrorBanner,
   Toast,
 } from "./components/ui.jsx";
+import { mainClassName } from "./lib/appShell.js";
 import { classNames } from "./lib/classNames.js";
 import {
   createAudioTrack,
@@ -43,6 +44,7 @@ import {
 } from "./domain.js";
 import {
   createPieceFromCatalog,
+  getCatalogPiece,
   PIECE_CATALOG,
 } from "./data/pieceCatalog.js";
 import { LEVADA_CATALOG } from "./data/levadaCatalog.js";
@@ -59,6 +61,15 @@ import {
   readCurationCache,
   writeCurationCache,
 } from "./lib/curation.js";
+import {
+  cacheForStudent as cacheFaixasForStudent,
+  clearBackingTracksCache,
+  enviarFaixaCompartilhada,
+  listarFaixasDoProfessor,
+  removerFaixaCompartilhada,
+  readBackingTracksCache,
+  writeBackingTracksCache,
+} from "./lib/backingTracksCloud.js";
 import { parseSmf } from "./lib/midiFile.js";
 import { midiToPattern } from "./lib/midiToPattern.js";
 import {
@@ -95,6 +106,7 @@ import {
   cloudUserId,
   cloudUserType,
   contarNotificacoesNaoLidas,
+  desvincularProfessor,
   definirNomeNuvem,
   ensureCloudProfile,
   listarAtribuicoesAluno,
@@ -103,6 +115,7 @@ import {
   listarTurmasDoAluno,
   listarTurmasDoProfessor,
   marcarAtribuicaoConcluida,
+  atualizarNomeDaTurma,
   meuProfessorId,
 } from "./lib/cloudSync.js";
 import { AboutScreen } from "./screens/AboutScreen.jsx";
@@ -119,6 +132,7 @@ import { ProfessorScreen } from "./screens/ProfessorScreen.jsx";
 import { OnboardingScreen } from "./screens/OnboardingScreen.jsx";
 import { PartituraScreen } from "./screens/PartituraScreen.jsx";
 import { EscolaScreen } from "./screens/EscolaScreen.jsx";
+import { ChatScreen } from "./screens/ChatScreen.jsx";
 import { ExerciseScreen } from "./screens/ExerciseScreen.jsx";
 import { PieceCatalogScreen } from "./screens/PieceCatalogScreen.jsx";
 import { PieceDetailScreen } from "./screens/PieceDetailScreen.jsx";
@@ -200,6 +214,7 @@ const CATALOG_PIECE_PATTERN_IDS = new Set(
 export default function App() {
   const [state, setState] = useState(() => loadState());
   const [curadorias, setCuradorias] = useState(null);
+  const [professorAudioTracks, setProfessorAudioTracks] = useState([]);
 
   /**
    * Nome local mais recente, inclusive dentro de promessas iniciadas antes
@@ -232,6 +247,9 @@ export default function App() {
     busy: false,
     error: "",
   }));
+
+  /** O aluno logado está vinculado a um professor? */
+  const [alunoVinculado, setAlunoVinculado] = useState(false);
 
   /** No mount: ao abrir com sessão ativa, mostra "Conectado". */
   useEffect(() => {
@@ -276,9 +294,32 @@ export default function App() {
     setCuradorias(entry);
   }, [cloud.status, cloud.type]);
 
+  const carregarFaixasProfessor = useCallback(async () => {
+    const userId = await cloudUserId();
+    if (!userId) {
+      clearBackingTracksCache();
+      setProfessorAudioTracks([]);
+      return;
+    }
+    const cached = cacheFaixasForStudent(readBackingTracksCache(), userId);
+    if (cached) setProfessorAudioTracks(cached.tracks ?? []);
+    if (cloud.status !== "conectado" || cloud.type === "professor") return;
+    const result = await listarFaixasDoProfessor();
+    if (!result.ok) return;
+    const entry = {
+      studentId: userId,
+      professorId: result.professorId,
+      updatedAt: new Date().toISOString(),
+      tracks: result.tracks,
+    };
+    writeBackingTracksCache(entry);
+    setProfessorAudioTracks(result.tracks);
+  }, [cloud.status, cloud.type]);
+
   useEffect(() => {
     carregarCuradorias();
-  }, [carregarCuradorias]);
+    carregarFaixasProfessor();
+  }, [carregarCuradorias, carregarFaixasProfessor]);
 
   // Quando o app volta ao foco (ex.: aluno trocou de app ou o professor
   // acabou de reverter uma curadoria), re-puxa em segundo plano sem bloquear.
@@ -286,6 +327,7 @@ export default function App() {
     const handleVisibility = () => {
       if (document.visibilityState === "visible") {
         carregarCuradorias();
+        carregarFaixasProfessor();
       }
     };
     document.addEventListener("visibilitychange", handleVisibility);
@@ -352,6 +394,7 @@ export default function App() {
         const meu = await meuProfessorId();
         professorId = meu.ok ? meu.professorId : null;
       }
+      setAlunoVinculado(cloud.type === "aluno" && professorId !== null);
 
       const [rp, ra, rm] = await Promise.all([
         professorId ? listarPosts(professorId) : Promise.resolve({ ok: false }),
@@ -457,6 +500,8 @@ export default function App() {
 
   const navigate = (nextScreen) => {
     if (nextScreen === "sessao") return;
+    // A tela do professor só é acessível para quem está logado como professor.
+    if (nextScreen === "professor" && cloud.type !== "professor") return;
     pushTo(nextScreen);
     if (nextScreen !== "editor") {
       setEditingRoutine(null);
@@ -779,6 +824,7 @@ export default function App() {
     // síncrona e só re-renderiza quando a sincronização terminar. Assim o
     // aluno vê a curadoria (ou a sua remoção) sem bloquear a abertura.
     carregarCuradorias();
+    carregarFaixasProfessor();
   };
 
   const closePiece = () => {
@@ -891,13 +937,15 @@ export default function App() {
       title: "Peça adicionada",
       message: `"${piece.title}" entrou no seu repertório.`,
     });
+
+    return piece;
   };
 
   /**
    * Abre a peça do catálogo na mesma tela de detalhe do repertório
-   * (estágio, anotações, partitura, anexos). Se a peça ainda não está
-   * no repertório, ela é adicionada na hora — daí em diante é o mesmo
-   * objeto, com o mesmo histórico.
+   * (estágio, anotações, partitura, anexos). Abrir NÃO adiciona ao
+   * repertório; o aluno decide com o botão "Adicionar ao meu repertório".
+   * Se a peça já está no repertório, abre o objeto salvo.
    */
   const openCatalogPieceFromCatalog = (catalogPiece) => {
     const existing = state.pieces.find(
@@ -909,18 +957,40 @@ export default function App() {
       return;
     }
 
+    // Abrir NÃO adiciona ao repertório. O aluno decide com o botão
+    // "Adicionar ao meu repertório". Mostra os metadados numa peça temporária.
     const piece = createPieceFromCatalog(catalogPiece);
-
-    setState((previous) => ({
-      ...previous,
-      pieces: [...previous.pieces, piece],
-    }));
     setViewingPiece(piece);
     pushTo("peca");
-    setToast({
-      type: "success",
-      title: "Peça adicionada",
-      message: `"${piece.title}" entrou no seu repertório.`,
+  };
+
+  // Adiciona ao "Meu repertório" (a partir do catálogo ou de uma peça aberta).
+  const addCatalogPieceToRepertorio = (catalogId) => {
+    const catalogPiece = getCatalogPiece(catalogId);
+    if (!catalogPiece) return;
+    const saved = addPiece(catalogPiece);
+    // se estamos vendo a peça temporária (não salva), passa a usar a salva
+    if (saved) {
+      setViewingPiece((current) =>
+        current && current.catalogId === catalogId && current.id !== saved.id
+          ? saved
+          : current,
+      );
+    }
+  };
+
+  // Remove do "Meu repertório" (sem sair da página; volta a ser peça só de catálogo).
+  const removePieceFromRepertorio = (pieceIdOrCatalogId) => {
+    setState((previous) => {
+      const target = previous.pieces.find(
+        (p) => p.id === pieceIdOrCatalogId || p.catalogId === pieceIdOrCatalogId,
+      );
+      if (!target) return previous;
+      // apaga anexos do aparelho
+      for (const attachment of pieceAttachments(target)) {
+        deleteAttachment(attachment.id).catch(() => {});
+      }
+      return { ...previous, pieces: previous.pieces.filter((p) => p.id !== target.id) };
     });
   };
 
@@ -1130,6 +1200,7 @@ export default function App() {
     timeSignature,
     mode,
     durationSec,
+    share = false,
   }) => {
     const metadata = validateAudioMetadata({ name, originalBpm });
     if (!metadata.ok) return metadata;
@@ -1160,6 +1231,31 @@ export default function App() {
     }
 
     setState(nextState);
+
+    if (share) {
+      const cloudResult = await enviarFaixaCompartilhada(file, {
+        name,
+        originalBpm,
+        timeSignature,
+        mode,
+        durationSec,
+      });
+      if (!cloudResult.ok) {
+        setToast({
+          type: "error",
+          title: "Faixa salva localmente",
+          message: `Não foi possível compartilhar: ${cloudResult.error}`,
+        });
+        return { ok: true, track };
+      }
+      setState((previous) => ({
+        ...previous,
+        audioTracks: previous.audioTracks.map((item) =>
+          item.id === track.id ? { ...item, shared: true } : item,
+        ),
+      }));
+    }
+
     setToast({
       type: "success",
       title: "Faixa salva",
@@ -1167,6 +1263,26 @@ export default function App() {
     });
 
     return { ok: true, track };
+  };
+
+  const addSharedAudioTrack = async (payload) => {
+    return addAudioTrack({ ...payload, share: true });
+  };
+
+  const removeSharedAudioTrack = async (id) => {
+    const result = await removerFaixaCompartilhada(id);
+    if (!result.ok) {
+      setToast({ type: "error", title: "Erro", message: result.error });
+      return result;
+    }
+    // Remove localmente também (mesmo id).
+    setState((previous) => ({
+      ...previous,
+      audioTracks: previous.audioTracks.filter((item) => item.id !== id),
+    }));
+    await deleteAudioTrack(id);
+    setToast({ type: "success", title: "Faixa removida", message: "O compartilhamento foi desfeito." });
+    return { ok: true };
   };
 
   const removeAudioTrack = async (track) => {
@@ -1410,6 +1526,8 @@ export default function App() {
     await clearAttachments();
     clearCurationCache();
     setCuradorias(null);
+    clearBackingTracksCache();
+    setProfessorAudioTracks([]);
     await clearAudioTracks();
 
     setState(result.state);
@@ -1426,6 +1544,7 @@ export default function App() {
     window.scrollTo(0, 0);
 
     await carregarCuradorias();
+    await carregarFaixasProfessor();
     return result;
   };
 
@@ -1436,6 +1555,8 @@ export default function App() {
   const nuvemEntrar = useCallback(async (email, password) => {
     clearCurationCache();
     setCuradorias(null);
+    clearBackingTracksCache();
+    setProfessorAudioTracks([]);
     setCloud((prev) => ({ ...prev, busy: true, error: "" }));
 
     const login = await cloudLogin(email, password);
@@ -1484,8 +1605,22 @@ export default function App() {
 
     const signup = await cloudSignup(email, password, type);
     if (!signup.ok) {
-      setCloud((prev) => ({ ...prev, busy: false, error: signup.error }));
-      return { ok: false, error: signup.error };
+      // Sem sessão (e-mail ainda não confirmado), a conta existe na nuvem
+      // mas não pode sincronizar nem ser apagada pelo app: não marcamos
+      // "conectado" para não prometer uma sessão que não existe.
+      setCloud((prev) => ({
+        ...prev,
+        busy: false,
+        error: signup.error,
+        ...(signup.needsConfirmation
+          ? { status: "sem_conta", email: "", type: null }
+          : {}),
+      }));
+      return {
+        ok: false,
+        needsConfirmation: Boolean(signup.needsConfirmation),
+        error: signup.error,
+      };
     }
 
     const userId = signup.userId ?? (await cloudUserId());
@@ -1549,9 +1684,46 @@ export default function App() {
     await cloudLogout();
     clearCurationCache();
     setCuradorias(null);
+    clearBackingTracksCache();
+    setProfessorAudioTracks([]);
     setCloud({ status: "sem_conta", email: "", type: null, busy: false, error: "" });
     return { ok: true };
   }, []);
+
+  /**
+   * Desvincula o aluno do professor (sair da turma). A confirmação é feita
+   * através do diálogo global de confirmação do App.
+   */
+  const handleDesvincularTurma = useCallback(async () => {
+    const confirmado = await requestConfirm({
+      title: "Sair da turma?",
+      description:
+        "Você será desvinculado do seu professor e não verá mais os materiais, tarefas e avisos da turma. Essa ação não pode ser desfeita.",
+      confirmLabel: "Sair da turma",
+      cancelLabel: "Cancelar",
+      tone: "danger",
+    });
+    if (!confirmado) return;
+    const resultado = await desvincularProfessor();
+    if (resultado.ok) {
+      setAlunoVinculado(false);
+      back();
+    }
+  }, [desvincularProfessor, back]);
+
+  /**
+   * Atualiza o nome da turma (escola) do professor e reflete imediatamente
+   * no estado local para que a tela Escola mostre o novo nome sem recarregar.
+   */
+  const handleAtualizarNomeDaTurma = useCallback(async (nome) => {
+    if (!nome?.trim()) return { ok: false, error: "Nome não informado." };
+    const resultado = await atualizarNomeDaTurma(nome.trim());
+    if (resultado.ok) {
+      setTurmaNome(nome.trim());
+      return { ok: true };
+    }
+    return { ok: false, error: resultado.error };
+  }, [atualizarNomeDaTurma, setTurmaNome]);
 
   /**
    * F7C/LGPD — Apaga a conta na nuvem e os dados locais deste aparelho.
@@ -1578,6 +1750,8 @@ export default function App() {
     await clearAttachments();
     clearCurationCache();
     setCuradorias(null);
+    clearBackingTracksCache();
+    setProfessorAudioTracks([]);
     await clearAudioTracks();
     clearState();
     setState(createEmptyState());
@@ -1851,6 +2025,8 @@ export default function App() {
     await clearAttachments();
     clearCurationCache();
     setCuradorias(null);
+    clearBackingTracksCache();
+    setProfessorAudioTracks([]);
     await clearAudioTracks();
 
     clearState();
@@ -2022,6 +2198,8 @@ export default function App() {
         return (
           <BackingTracksScreen
             audioTracks={state.audioTracks}
+            professorTracks={professorAudioTracks}
+            isProfessor={cloud.type === "professor"}
             onAddTrack={addAudioTrack}
             onRemoveTrack={removeAudioTrack}
             onResendTrack={resendAudioTrack}
@@ -2034,6 +2212,7 @@ export default function App() {
           <PieceCatalogScreen
             pieces={state.pieces}
             onAddPiece={addPiece}
+            onRemovePiece={(item) => removePieceFromRepertorio(item.id)}
             onAttachToPiece={attachFilesToPiece}
             onAttachToCatalogPiece={attachToCatalogPiece}
             onOpenPiece={openPiece}
@@ -2071,6 +2250,17 @@ export default function App() {
             onDelete={deletePiece}
             onOpenPattern={openPattern}
             onOpenPatternDraft={openPatternDraft}
+            isInRepertorio={state.pieces.some(
+              (p) =>
+                p.id === viewingPiece.id ||
+                (viewingPiece.catalogId != null && p.catalogId === viewingPiece.catalogId),
+            )}
+            onAddToRepertorio={() =>
+              viewingPiece.catalogId != null
+                ? addCatalogPieceToRepertorio(viewingPiece.catalogId)
+                : null
+            }
+            onRemoveFromRepertorio={() => removePieceFromRepertorio(viewingPiece.id)}
             curation={
               viewingPiece?.catalogId
                 ? curadorias?.byCatalogId?.[viewingPiece.catalogId] ?? null
@@ -2123,8 +2313,14 @@ export default function App() {
             notificationCount={notificationCount}
             turmaNome={turmaNome}
             conectado={cloud.status === "conectado"}
+            tipo={cloud.type}
+            alunoVinculado={alunoVinculado}
+            onDesvincularTurma={handleDesvincularTurma}
           />
         );
+
+      case "chat":
+        return <ChatScreen cloud={cloud} onBack={back} />;
 
       case "aulas":
         return <AulasScreen cloud={cloud} onBack={back} />;
@@ -2169,8 +2365,12 @@ export default function App() {
             key={state.settings.userName}
             cloud={cloud}
             state={state}
+            nomeEscola={turmaNome}
+            setNomeEscola={handleAtualizarNomeDaTurma}
             onBack={back}
             onOpenCuration={openCuration}
+            onAddSharedTrack={addSharedAudioTrack}
+            onRemoveSharedTrack={removeSharedAudioTrack}
           />
         );
 
@@ -2235,7 +2435,7 @@ export default function App() {
           userName={state.settings.userName}
         />
 
-        <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-8">
+        <main className={mainClassName(screen)}>
           {saveError && <SaveErrorBanner message={saveError} />}
           {renderScreen()}
         </main>

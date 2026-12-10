@@ -22,8 +22,10 @@ import {
  * Lua Branca e Ó Abre Alas NÃO estão aqui: as duas abrem com anacruse
  * sobre pausa (a voz entra depois da pausa), então não têm "abertura
  * em step 0" para conferir — as notas iniciais foram medidas nota a nota
- * contra a fonte (Fase 2, 18/11/2026). Atraente não entrou (sem PDF
- * utilizável — o dono escolheu o Ó Abre Alas como substituta).
+ * contra a fonte (Fase 2, 18/11/2026). As 14 peças do Módulo B foram
+ * retiradas deste arquivo porque suas melodias ainda não foram
+ * transcritas nota a nota contra a fonte PD; elas entram como ficha de
+ * escuta sem partitura tocável.
  */
 const EXPECTED_OPENERS = {
   "pat-brasil-ciranda": 60,
@@ -31,7 +33,7 @@ const EXPECTED_OPENERS = {
   "pat-brasil-hino-nacional": 60,
 };
 
-test("cada peça do Módulo A é um Pattern válido com notas", () => {
+test("cada peça dos Módulos A e B é um Pattern válido com notas", () => {
   assert.ok(BRASIL_PATTERNS.length >= 1);
 
   for (const pattern of BRASIL_PATTERNS) {

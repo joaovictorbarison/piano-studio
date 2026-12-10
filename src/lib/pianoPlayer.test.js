@@ -260,3 +260,198 @@ test("arquivo ausente (404) é lembrado: a nota não busca de novo", async () =>
     assert.equal(tentativas, 1);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Sem estouro + roteamento pela saída do piano (pianoOutput)
+// ---------------------------------------------------------------------------
+
+import { scheduleSample } from "./pianoPlayer.js";
+
+/** Contexto falso que registra os gains criados e o que se conecta. */
+class TrackingContext {
+  constructor() {
+    this.currentTime = 0;
+    this.destination = { kind: "destination" };
+    this.gains = [];
+    this.bufferSources = [];
+    this.compressors = [];
+  }
+  createGain() {
+    const node = {
+      kind: "gain",
+      gain: { value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {}, cancelScheduledValues() {} },
+      connections: [],
+      connect(target) { this.connections.push(target); },
+      disconnect() { this.connections = []; },
+    };
+    this.gains.push(node);
+    return node;
+  }
+  createOscillator() {
+    return { type: "sine", frequency: { setValueAtTime() {} }, connect() {}, start() {}, stop() {}, disconnect() {} };
+  }
+  createBufferSource() {
+    const fonte = { buffer: null, connections: [], connect(t) { this.connections.push(t); }, start() {}, stop() {}, disconnect() {} };
+    this.bufferSources.push(fonte);
+    return fonte;
+  }
+  createDynamicsCompressor() {
+    const node = {
+      kind: "compressor",
+      threshold: { value: -24 }, knee: { value: 30 }, ratio: { value: 12 }, attack: { value: 0.003 }, release: { value: 0.25 },
+      connections: [],
+      connect(target) { this.connections.push(target); },
+      disconnect() { this.connections = []; },
+    };
+    this.compressors.push(node);
+    return node;
+  }
+}
+
+async function comTracking(fn) {
+  resetAudioContextForTests();
+  const contextoOriginal = globalThis.AudioContext;
+  const ctx = new TrackingContext();
+  globalThis.AudioContext = class { constructor() { return ctx; } };
+  try { return await fn(ctx); } finally {
+    globalThis.AudioContext = contextoOriginal;
+    resetAudioContextForTests();
+    clearPianoCache();
+  }
+}
+
+test("scheduleSample ganho = clamp(velocity*masterVolume, 0, 1)", async () => {
+  await comTracking((ctx) => {
+    scheduleSample({}, 0.5, 0, 1);
+    scheduleSample({}, 0.5, 0, 0.5);
+    scheduleSample({}, 2, 0, 1); // velocity absurda → clamp
+    scheduleSample({}, 0.5, 0, 5); // masterVolume absurdo → master clampado a 1
+    scheduleSample({}, -1, 0, 1); // negativo → 0
+    scheduleSample({}, NaN, 0, 1); // inválido → não produz gain NaN
+
+    const gainsDeNota = ctx.gains.filter((g) => ctx.bufferSources.some((s) => s.connections.includes(g)));
+    const valores = gainsDeNota.map((g) => g.gain.value);
+
+    assert.equal(valores[0], 0.5);
+    assert.equal(valores[1], 0.25, "clamp(velocity*masterVolume,0,1)");
+    assert.equal(valores[2], 1, "clamp ≤ 1");
+    assert.equal(valores[3], 0.5, "masterVolume clampado a 1 (0.5×1), resultado clampado");
+    assert.equal(valores[4], 0);
+    assert.ok(valores.every((v) => Number.isFinite(v) && v >= 0 && v <= 1), `gains: ${valores}`);
+  });
+});
+
+test("scheduleSample ganho ≤ 1 e conecta em input → compressor → master → destination, não em destination", async () => {
+  await comTracking((ctx) => {
+    scheduleSample({}, 0.9, 0, 1);
+
+    const fonte = ctx.bufferSources[0];
+    const ganhoNota = fonte.connections[0];
+
+    assert.ok(ganhoNota.gain.value <= 1);
+    // ganho da nota NÃO vai direto no destination
+    assert.ok(!ganhoNota.connections.includes(ctx.destination));
+    // há compressor + master no caminho
+    assert.ok(ctx.compressors.length >= 1, "DynamicsCompressorNode");
+    const master = ctx.compressors[0].connections[0];
+    assert.deepEqual(master.connections, [ctx.destination]);
+  });
+});
+
+test("scheduleSample normaliza velocity [0,1]", async () => {
+  await comTracking((ctx) => {
+    scheduleSample({}, 50, 0); // sem masterVolume → padrão
+    const gainsDeNota = ctx.gains.filter((g) => ctx.bufferSources.some((s) => s.connections.includes(g)));
+    assert.ok(gainsDeNota[0].gain.value <= 1, `gain=${gainsDeNota[0].gain.value}`);
+  });
+});
+
+test("nunca silencia total: amostra faltando → sintetizador; sem Web Audio não quebra", async () => {
+  // sem Web Audio
+  resetAudioContextForTests();
+  const original = globalThis.AudioContext;
+  delete globalThis.AudioContext;
+  try {
+    assert.doesNotThrow(() => playPianoNote(60, { velocity: 0.8 }));
+  } finally {
+    globalThis.AudioContext = original;
+    resetAudioContextForTests();
+  }
+
+  // amostra faltando → synth (já coberto acima); garantimos aqui que o
+  // volume do piano nunca força total silêncio no caminho de agendamento.
+  await comTracking((ctx) => {
+    scheduleSample({}, 0.8, 0, 1);
+    const fonte = ctx.bufferSources[0];
+    assert.ok(fonte.connections.length >= 1, "fonte conectada ao grafo de saída");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Fix-loop: scheduleSample parsing estrito + clamp final único + master clampado
+// ---------------------------------------------------------------------------
+
+test("scheduleSample: velocity/masterVolume inválidos (null/''/' '/false/[]/{}/NaN/Infinity/lixo) → default seguro, não 0 acidental", async () => {
+  await comTracking((ctx) => {
+    const gainsDeNota = () => ctx.gains.filter((g) => ctx.bufferSources.some((s) => s.connections.includes(g)));
+
+    // velocity inválida → DEFAULT (não silêncio total); master=1
+    for (const bad of [null, "", " ", false, true, [], {}, NaN, Infinity, -Infinity, "não"]) {
+      const before = gainsDeNota().length;
+      scheduleSample({}, bad, 0, 1);
+      const g = gainsDeNota()[before];
+      assert.ok(Number.isFinite(g.gain.value) && g.gain.value > 0 && g.gain.value <= 1, `velocity=${JSON.stringify(bad)} gain=${g.gain.value}`);
+    }
+
+    // masterVolume inválido → 1 (sem efeito); resultado finito [0,1]
+    const base = gainsDeNota().length;
+    scheduleSample({}, 0.5, 0, null);
+    scheduleSample({}, 0.5, 0, "");
+    scheduleSample({}, 0.5, 0, " ");
+    scheduleSample({}, 0.5, 0, false);
+    scheduleSample({}, 0.5, 0, NaN);
+    scheduleSample({}, 0.5, 0, Infinity);
+    scheduleSample({}, 0.5, 0, "não");
+    scheduleSample({}, 0.5, 0, {});
+    scheduleSample({}, 0.5, 0, []);
+    const valores = gainsDeNota().slice(base).map((g) => g.gain.value);
+    assert.ok(valores.every((v) => v === 0.5), `master inválido→1: ${valores}`);
+  });
+});
+
+test("scheduleSample clampa velocity E master e clampa o resultado UMA vez", async () => {
+  await comTracking((ctx) => {
+    const gainsDeNota = () => ctx.gains.filter((g) => ctx.bufferSources.some((s) => s.connections.includes(g)));
+
+    scheduleSample({}, 0.5, 0, 5); // master clampado a 1 → 0.5*1=0.5
+    scheduleSample({}, 0.5, 0, Infinity); // master inválido → 1 → 0.5
+    scheduleSample({}, 2, 0, 1); // velocity clampada a 1 → 1
+    scheduleSample({}, 0.5, 0, -1); // master clampado a 0 → 0
+    scheduleSample({}, 0.5, 0, 0.5); // 0.25
+
+    const v = gainsDeNota().map((g) => g.gain.value);
+    assert.equal(v[0], 0.5, `master 5 clampado→1: ${v}`);
+    assert.equal(v[1], 0.5);
+    assert.equal(v[2], 1, `velocity clampada→1: ${v}`);
+    assert.equal(v[3], 0, `master -1→0: ${v}`);
+    assert.equal(v[4], 0.25);
+    assert.ok(v.every((x) => Number.isFinite(x) && x >= 0 && x <= 1));
+  });
+});
+
+test("scheduleSample aceita velocity como string numérica não-vazia; 0 explícito→nota silenciosa por escolha", async () => {
+  await comTracking((ctx) => {
+    const gainsDeNota = () => ctx.gains.filter((g) => ctx.bufferSources.some((s) => s.connections.includes(g)));
+
+    scheduleSample({}, "0.5", 0, 1);
+    scheduleSample({}, "1", 0, "1");
+    scheduleSample({}, 0, 0, 1); // 0 explícito
+    scheduleSample({}, "0", 0, 1); // "0" numérico explícito
+
+    const v = gainsDeNota().map((g) => g.gain.value);
+    assert.equal(v[0], 0.5);
+    assert.equal(v[1], 1);
+    assert.equal(v[2], 0);
+    assert.equal(v[3], 0);
+  });
+});

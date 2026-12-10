@@ -30,6 +30,14 @@ const BUTTON_VARIANTS = {
   primary: "bg-amber-500 text-slate-950 hover:bg-amber-400 shadow-sm",
   secondary:
     "border border-slate-700 bg-slate-800 text-slate-100 hover:bg-slate-700",
+  /**
+   * Item selecionado/em uso, no mesmo tom dos chips de filtro ativos.
+   *
+   * Variant próprio porque, no Tailwind, as cores de `secondary` são geradas
+   * depois das âmbar no CSS e venceriam um ajuste via `className`.
+   */
+  selected:
+    "border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20",
   ghost:
     "border border-slate-800 bg-transparent text-slate-300 hover:bg-slate-900",
   danger:

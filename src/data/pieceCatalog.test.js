@@ -62,9 +62,9 @@ function withTrailFixtures(run) {
   }
 }
 
-test("catálogo tem 25 peças com ids únicos", () => {
-  assert.equal(PIECE_CATALOG.length, 25);
-  assert.equal(new Set(PIECE_CATALOG.map((p) => p.id)).size, 25);
+test("catálogo tem 44 peças com ids únicos", () => {
+  assert.equal(PIECE_CATALOG.length, 44);
+  assert.equal(new Set(PIECE_CATALOG.map((p) => p.id)).size, 44);
 });
 
 const ERUDITAS_ESPERADAS = [
@@ -234,6 +234,25 @@ test("filterPieces com collection devolve só a trilha em ordem crescente de tra
         "trilha-fixture-03",
         "lua-branca",
         "o-abre-alas",
+        "brejeiro",
+        "tico-tico-no-fuba",
+        "jura",
+        "com-que-roupa",
+        "peixe-vivo",
+        "o-cravo-e-a-rosa",
+        "se-esta-rua-fosse-minha",
+        "terezinha-de-jesus",
+        "a-canoa-virou",
+        "fui-no-tororo",
+        "sapo-cururu",
+        "cai-cai-balao",
+        "marcha-soldado",
+        "a-barata-diz-que-tem",
+        "odeon",
+        "corta-jaca",
+        "fita-amarela",
+        "palpite-infeliz",
+        "ultimo-desejo",
         "garota-de-ipanema",
         "carinhoso",
         "choros-no-1",
@@ -251,7 +270,13 @@ test("filterPieces com collection e busca mantém a ordem por trailOrder", () =>
 
     assert.deepEqual(
       result.map((piece) => piece.id),
-      ["trilha-fixture-01", "trilha-fixture-02", "trilha-fixture-sem-ordem"],
+      [
+        "trilha-fixture-01",
+        "trilha-fixture-02",
+        "brejeiro",
+        "odeon",
+        "trilha-fixture-sem-ordem",
+      ],
     );
   });
 });
@@ -275,35 +300,62 @@ test("filterPieces com collection deixa entradas sem trailOrder por último, com
   });
 });
 
-test("peças public-domain da coleção brasil-de-raiz resolvem patternId, license e externalUrl", () => {
-  const embutidas = PIECE_CATALOG.filter(
+test("peças public-domain da coleção brasil-de-raiz resolvem patternId, exceto as fichas de escuta", () => {
+  const rows = PIECE_CATALOG.filter(
     (p) => p.collection === "brasil-de-raiz" && p.source === "public-domain",
   );
 
-  assert.equal(embutidas.length, 5);
-  for (const piece of embutidas) {
-    assert.ok(
-      piece.patternId,
-      `${piece.id} deveria ter patternId`,
-    );
+  const embedded = rows.filter((p) => p.patternId);
+  assert.equal(embedded.length, 5, "só o Módulo A tem partitura tocável");
+  for (const piece of embedded) {
     assert.ok(
       getPattern(piece.patternId),
       `${piece.id} aponta para patternId inexistente: ${piece.patternId}`,
     );
-    assert.ok(piece.license.length > 0, `${piece.id} deveria ter license`);
+  }
+
+  const listen = rows.filter((p) => !p.patternId);
+  assert.deepEqual(
+    listen.map((p) => p.id).sort(),
+    [
+      "a-barata-diz-que-tem",
+      "a-canoa-virou",
+      "brejeiro",
+      "cai-cai-balao",
+      "com-que-roupa",
+      "corta-jaca",
+      "fita-amarela",
+      "fui-no-tororo",
+      "jura",
+      "marcha-soldado",
+      "odeon",
+      "o-cravo-e-a-rosa",
+      "palpite-infeliz",
+      "peixe-vivo",
+      "sapo-cururu",
+      "se-esta-rua-fosse-minha",
+      "terezinha-de-jesus",
+      "tico-tico-no-fuba",
+      "ultimo-desejo",
+    ].sort(),
+  );
+  for (const piece of listen) {
     assert.ok(
       piece.externalUrl.length > 0,
-      `${piece.id} deveria ter externalUrl`,
+      `${piece.id} ficha sem externalUrl`,
     );
+    assert.ok(piece.license.length > 0, `${piece.id} ficha sem license`);
   }
+
+  assert.equal(rows.length, 24, "5 embutidas (Módulo A) + 19 fichas de escuta");
 });
 
-test("filterPieces com collection brasil-de-raiz devolve a trilha em [1..5, 91..94]", () => {
+test("filterPieces com collection brasil-de-raiz devolve a trilha em [1..5, 6..19, 81..85, 91..94]", () => {
   const result = filterPieces({ collection: "brasil-de-raiz" });
 
   assert.deepEqual(
     result.map((piece) => piece.trailOrder),
-    [1, 2, 3, 4, 5, 91, 92, 93, 94],
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 81, 82, 83, 84, 85, 91, 92, 93, 94],
   );
   assert.deepEqual(
     result.map((piece) => piece.id),
@@ -313,6 +365,25 @@ test("filterPieces com collection brasil-de-raiz devolve a trilha em [1..5, 91..
       "hino-nacional",
       "lua-branca",
       "o-abre-alas",
+      "brejeiro",
+      "tico-tico-no-fuba",
+      "jura",
+      "com-que-roupa",
+      "peixe-vivo",
+      "o-cravo-e-a-rosa",
+      "se-esta-rua-fosse-minha",
+      "terezinha-de-jesus",
+      "a-canoa-virou",
+      "fui-no-tororo",
+      "sapo-cururu",
+      "cai-cai-balao",
+      "marcha-soldado",
+      "a-barata-diz-que-tem",
+      "odeon",
+      "corta-jaca",
+      "fita-amarela",
+      "palpite-infeliz",
+      "ultimo-desejo",
       "garota-de-ipanema",
       "carinhoso",
       "choros-no-1",

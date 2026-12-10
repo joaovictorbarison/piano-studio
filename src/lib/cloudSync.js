@@ -11,6 +11,7 @@
  */
 
 import { createBackupPayload } from "./backup.js";
+import { createId } from "../domain.js";
 import { supabaseClient } from "./supabase.js";
 
 /**
@@ -248,13 +249,50 @@ export async function cloudLogin(email, password) {
 }
 
 /**
+ * Interpreta a resposta de `auth.signUp`.
+ *
+ * Com a confirmação de e-mail ligada no Supabase, o cadastro cria o usuário
+ * mas não devolve sessão. Sem sessão não dá para sincronizar nem apagar a
+ * conta; o app precisa pedir a confirmação em vez de fingir que entrou.
+ *
+ * @param {{ user?: { id?: string, email?: string }, session?: object | null } | null | undefined} data
+ * @returns {{
+ *   ok: boolean,
+ *   needsConfirmation: boolean,
+ *   email: string,
+ *   userId: string | null,
+ *   session: object | null,
+ *   error?: string
+ * }}
+ */
+export function resultadoDeSignup(data) {
+  const email = data?.user?.email ?? "";
+  const userId = data?.user?.id ?? null;
+  const session = data?.session ?? null;
+
+  if (!session) {
+    const destino = email || "seu e-mail";
+    return {
+      ok: false,
+      needsConfirmation: true,
+      email,
+      userId,
+      session: null,
+      error: `Conta criada, mas falta confirmar o e-mail. Abra o link enviado para ${destino} e depois toque em Entrar.`,
+    };
+  }
+
+  return { ok: true, needsConfirmation: false, email, userId, session };
+}
+
+/**
  * Cria a conta (aluno por padrão). O perfil (aluno/professor) é
  * inserido ao entrar com sessão ativa — o RLS só permite inserir a si mesmo.
  *
  * @param {string} email
  * @param {string} password
  * @param {"aluno" | "professor"} type
- * @returns {Promise<{ ok: true, email: string } | { ok: false, error: string }>}
+ * @returns {Promise<ReturnType<typeof resultadoDeSignup> | { ok: false, needsConfirmation?: false, error: string }>}
  */
 export async function cloudSignup(email, password, type = "aluno") {
   try {
@@ -270,12 +308,7 @@ export async function cloudSignup(email, password, type = "aluno") {
     if (data.session) {
       await supabaseClient().auth.setSession(data.session);
     }
-    return {
-      ok: true,
-      email: data.user.email,
-      userId: data.user.id,
-      session: data.session,
-    };
+    return resultadoDeSignup(data);
   } catch (error) {
     return failure(error?.message ?? "Não foi possível criar a conta.");
   }
@@ -600,6 +633,27 @@ export async function listarTurmasDoAluno() {
     return { ok: true, classrooms };
   } catch (error) {
     return failure(error?.message ?? "Não foi possível listar as turmas.");
+  }
+}
+
+/**
+ * Atualiza o nome da turma (escola) do professor.
+ *
+ * @param {string} nome
+ * @returns {Promise<{ ok: true } | { ok: false, error: string }>}
+ */
+export async function atualizarNomeDaTurma(nome) {
+  if (!nome?.trim()) return failure("Nome não informado.");
+  try {
+    const { data, error } = await supabaseClient().rpc("atualizar_nome_da_turma", {
+      p_nome: nome.trim(),
+    });
+    if (error) return failure(error.message);
+    const result = typeof data === "string" ? JSON.parse(data) : data;
+    if (!result?.ok) return failure(result?.error ?? "Não foi possível atualizar.");
+    return { ok: true };
+  } catch (error) {
+    return failure(error?.message ?? "Não foi possível atualizar o nome da turma.");
   }
 }
 
@@ -1203,6 +1257,60 @@ export async function listarMateriaisAlunoDireto() {
     return error ? failure(error.message) : { ok: true, materials: data ?? [] };
   } catch (error) {
     return failure(error?.message ?? "Não foi possível listar materiais.");
+  }
+}
+
+// Envia um arquivo de material (áudio, vídeo, docx, PDF) do professor para o
+// Storage privado e devolve o caminho para o registro do material.
+export async function uploadMaterialFile(file) {
+  const userId = await cloudUserId();
+  if (!userId) return { ok: false, error: "Sem sessão ativa." };
+  try {
+    const id = createId("mat");
+    const path = `${userId}/materiais/${id}`;
+    const { error } = await supabaseClient().storage.from("curadoria").upload(path, file, { upsert: false });
+    if (error) return { ok: false, error: error?.message ?? "Falha no upload." };
+    return { ok: true, path };
+  } catch (error) {
+    return { ok: false, error: error?.message ?? "Falha no upload." };
+  }
+}
+
+// ── Chat privado professor–aluno ──────────────────────────────────────────
+
+export async function listarChatMessages(professorId, studentId, limite = 50, deslocamento = 0) {
+  if (!professorId || !studentId) return failure("Dados incompletos.");
+  try {
+    const { data, error, count } = await supabaseClient()
+      .from("chat_messages")
+      .select("id, sender_id, content, read_at, created_at", { count: "exact" })
+      .eq("professor_id", professorId)
+      .eq("student_id", studentId)
+      .order("created_at", { ascending: false })
+      .range(deslocamento, deslocamento + limite - 1);
+    // Retorna do mais novo para o mais velho; o caller inverte para exibição.
+    return error
+      ? failure(error.message)
+      : { ok: true, messages: data ?? [], total: count ?? 0 };
+  } catch (error) {
+    return failure(error?.message ?? "Não foi possível carregar o chat.");
+  }
+}
+
+export async function enviarChatMessage(professorId, studentId, content) {
+  if (!professorId || !studentId || !content?.trim()) return failure("Dados incompletos.");
+  try {
+    const { data, error } = await supabaseClient().rpc("enviar_chat_message", {
+      p_professor_id: professorId,
+      p_student_id: studentId,
+      p_content: content.trim(),
+    });
+    if (error) return failure(error.message);
+    const result = typeof data === "string" ? JSON.parse(data) : data;
+    if (!result?.ok) return failure(result?.error ?? "Não foi possível enviar.");
+    return { ok: true };
+  } catch (error) {
+    return failure(error?.message ?? "Não foi possível enviar.");
   }
 }
 

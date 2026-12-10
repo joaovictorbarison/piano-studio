@@ -75,6 +75,7 @@ export function Metronome({
   audioTracks = [],
   onCollapse = null,
   bpmSignal = null,
+  backingSelectorDisabled = false,
 }) {
   const initialAccompaniment = normalizeAccompaniment(initial ?? {});
   const [bpm, setBpm] = useState(() => clampBpm(initial?.bpm ?? DEFAULT_BPM));
@@ -555,12 +556,14 @@ export function Metronome({
         </div>
       </div>
 
-      <BackingSelector
-        audioTracks={audioTracks}
-        value={accompaniment}
-        onChange={handleAccompanimentChange}
-        disabled={running || busy}
-      />
+      {!backingSelectorDisabled && (
+        <BackingSelector
+          audioTracks={audioTracks}
+          value={accompaniment}
+          onChange={handleAccompanimentChange}
+          disabled={running || busy}
+        />
+      )}
 
       {accompanimentLabel && (
         <p className="mt-2 text-[11px] text-slate-500">{accompanimentLabel}</p>
@@ -728,7 +731,7 @@ export function Metronome({
           )}
         </div>
 
-        {activeGrooveId && (
+        {(activeGrooveId || activeAudioTrackId) && (
           <div>
             <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
               Entrada

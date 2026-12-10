@@ -211,7 +211,7 @@ export function TheoryKeyboard() {
       </Card>
 
       <Card padding="p-4">
-        <PianoKeyboard startMidi={60} octaves={2} highlight={highlighted} />
+        <PianoKeyboard startMidi={60} whiteCount={14} highlight={highlighted} />
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
           <div>

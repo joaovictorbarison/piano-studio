@@ -421,7 +421,8 @@ export function CuradoriaEditorScreen({ catalogId, onBack, requestConfirm }) {
           Partituras e fotos
         </p>
         <p className="mt-1 text-xs leading-relaxed text-slate-500">
-          PDF, imagem ou MIDI, até 10 MB cada.
+          PDF, imagem ou MIDI, até 10 MB cada. Limite na nuvem: 25 MB por
+          arquivo.
         </p>
 
         {attachments.length > 0 && (

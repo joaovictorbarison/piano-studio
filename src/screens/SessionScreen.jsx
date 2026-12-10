@@ -31,6 +31,7 @@ import { ScoreViewer } from "../components/ScoreViewer.jsx";
 import { isReadableAttachment } from "../lib/attachments.js";
 import { pieceAttachments } from "../domain.js";
 import { patternIdForItem } from "../lib/patternLookup.js";
+import { getCatalogPlayback } from "../lib/catalogPlayability.js";
 import { exerciseBpmKey } from "../lib/exerciseBpm.js";
 import { clampBpm } from "../lib/metronome.js";
 
@@ -79,6 +80,11 @@ export function SessionScreen({
     () => pieceAttachments(currentPiece).filter(isReadableAttachment),
     [currentPiece],
   );
+  // Partitura tocável (MIDI/pattern) OU PDF de domínio público (kind: 'pdf').
+  const scorePlayback = currentPiece ? getCatalogPlayback(currentPiece) : null;
+  const kindPdf = scorePlayback?.kind === "pdf";
+  const kindScore = scorePlayback?.kind === "score";
+  const podeAbrirPartitura = Boolean(currentPatternId) || kindPdf || kindScore;
 
   const currentExBpmKey = currentItem ? exerciseBpmKey(currentItem) : null;
   const rememberedBpm = currentExBpmKey
@@ -363,12 +369,21 @@ export function SessionScreen({
           </p>
           </Card>
 
-          {partituraVisivel ? (
+          {podeAbrirPartitura ? (
             <div className="mt-4">
-              <h2 className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
-                Partitura do exercício
-              </h2>
-              <ExerciseScore patternId={currentPatternId} fluid />
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <h2 className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
+                  Partitura da peça
+                </h2>
+              </div>
+              {partituraVisivel ? <ExerciseScore patternId={currentPatternId} fluid /> : null}
+              {kindPdf ? (
+                <ScoreViewer
+                  pdfUrl={scorePlayback.src}
+                  title={currentPiece?.title}
+                  heightClassName="h-[52vh]"
+                />
+              ) : null}
             </div>
           ) : null}
 

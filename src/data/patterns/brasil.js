@@ -533,6 +533,10 @@ const O_ABRE_ALAS = normalizePattern({
 /**
  * As peças embutidas do Módulo A da trilha Brasil de Raiz.
  *
+ * O Módulo B (peças 6-19) foi retirado porque suas melodias ainda não foram
+ * transcritas nota a nota contra a fonte PD; elas entram como ficha de escuta
+ * sem partitura tocável.
+ *
  * @type {Pattern[]}
  */
 export const BRASIL_PATTERNS = [CIRANDA, ATIREI, HINO, LUA_BRANCA, O_ABRE_ALAS];

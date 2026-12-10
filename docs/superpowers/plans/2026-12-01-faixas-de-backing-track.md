@@ -31,7 +31,7 @@
 - `src/screens/BackingTracksScreen.jsx` — mescla e selo "Do professor", download sob demanda.
 - `src/screens/ProfessorScreen.jsx` — aba "Faixas".
 
-## Task F1: Schema, bucket e guarda
+## Task 1: Schema, bucket e guarda
 
 **Files:** `supabase/schema.sql`, `supabase/schema.test.mjs`
 
@@ -41,7 +41,7 @@
 - [ ] **Step 4:** Rodar → GREEN; `npm test`.
 - [ ] **Step 5:** Commit (com autorização).
 
-## Task F2: Operações de nuvem e cache
+## Task 2: Operações de nuvem e cache
 
 **Files:** `src/lib/backingTracksCloud.js`, `src/lib/backingTracksCloud.test.js`
 
@@ -59,7 +59,7 @@
 - [ ] **Step 4:** Rodar testes + lint.
 - [ ] **Step 5:** Commit.
 
-## Task F3: Sincronização no aluno
+## Task 3: Sincronização no aluno
 
 **Files:** `src/App.jsx`
 
@@ -69,7 +69,7 @@
 - [ ] **Step 4:** `npm test && npm run lint && npm run build`.
 - [ ] **Step 5:** Commit.
 
-## Task F4: UI do aluno (mescla + download sob demanda)
+## Task 4: UI do aluno (mescla + download sob demanda)
 
 **Files:** `src/screens/BackingTracksScreen.jsx`
 
@@ -80,7 +80,7 @@
 - [ ] **Step 5:** Testes manuais + suite.
 - [ ] **Step 6:** Commit.
 
-## Task F5: UI do professor (upload com compartilhamento + aba)
+## Task 5: UI do professor (upload com compartilhamento + aba)
 
 **Files:** `src/screens/BackingTracksScreen.jsx`, `src/screens/ProfessorScreen.jsx`
 
@@ -89,7 +89,7 @@
 - [ ] **Step 3:** Suite + lint + build.
 - [ ] **Step 4:** Commit.
 
-## Task F6: Verificação final
+## Task 6: Verificação final
 
 - [ ] **Step 1:** `npm test && npm run lint && npm run build`.
 - [ ] **Step 2:** Teste manual com professor + aluno.

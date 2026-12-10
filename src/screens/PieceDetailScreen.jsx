@@ -17,6 +17,7 @@ import {
   FileText,
   Music,
   Play,
+  Plus,
   Save,
   Trash2,
   Upload,
@@ -24,8 +25,6 @@ import {
 
 import { Badge, Button, Card, PageHeader } from "../components/ui.jsx";
 import {
-  LEVELS,
-  PIECE_SOURCES,
   PIECE_STAGES,
   pieceAttachments,
 } from "../domain.js";
@@ -43,46 +42,35 @@ import { ScoreViewer } from "../components/ScoreViewer.jsx";
 import { ReferenceVideos } from "../components/ReferenceVideos.jsx";
 import { curationForPiece, loadCurationFile } from "../lib/curation.js";
 import { getEruditeScore } from "../data/eruditeScores.js";
+import { getCatalogPlayback } from "../lib/catalogPlayability.js";
 import { parseSmf } from "../lib/midiFile.js";
 import { midiToPattern } from "../lib/midiToPattern.js";
-import { formatSeconds, getPieceSeconds } from "../lib/stats.js";
 
-const LEVEL_LABELS = Object.fromEntries(
-  LEVELS.map((level) => [level.id, level.label]),
-);
-
-const STAGE_LABELS = Object.fromEntries(
-  PIECE_STAGES.map((stage) => [stage.id, stage.label]),
-);
-
-const SOURCE_LABELS = Object.fromEntries(
-  PIECE_SOURCES.map((source) => [source.id, source.label]),
-);
-
-const SOURCE_TONES = {
-  "public-domain": "green",
-  link: "blue",
-  "user-file": "amber",
-};
 
 export function PieceDetailScreen({
   piece,
-  sessions = [],
+  sessions: _sessions = [],
   requestConfirm,
   onBack,
   onUpdate,
   onDelete,
   onOpenPattern,
   onOpenPatternDraft,
+  isInRepertorio = false,
+  onAddToRepertorio,
+  onRemoveFromRepertorio,
   curation = null,
 }) {
   const [stage, setStage] = useState(piece.stage);
   const [notes, setNotes] = useState(piece.notes);
 
-  const practiceSeconds = getPieceSeconds(sessions, piece.id);
   const merged = curationForPiece(piece, curation);
   const videoRefs = merged.videos;
   const eruditeScore = getEruditeScore(piece.catalogId);
+  const pdfPlayback = getCatalogPlayback(piece);
+  const isPdfPlayback = pdfPlayback?.kind === "pdf";
+
+  const [pdfOpen, setPdfOpen] = useState(false);
 
   const fileInputRef = useRef(null);
   const [attachmentBusy, setAttachmentBusy] = useState(false);
@@ -315,26 +303,37 @@ export function PieceDetailScreen({
         subtitle={piece.composer || "Compositor não informado"}
       />
 
+      {/* Adicionar/remover do "Meu repertório". Abrir NÃO adiciona sozinho. */}
+      <div className="mb-4">
+        {isInRepertorio ? (
+          <Button
+            variant="secondary"
+            className="w-full"
+            onClick={() => onRemoveFromRepertorio?.(piece)}
+          >
+            <Trash2 className="h-4 w-4" />
+            Remover do meu repertório
+          </Button>
+        ) : (
+          <Button
+            variant="secondary"
+            className="w-full"
+            onClick={() => onAddToRepertorio?.(piece)}
+          >
+            <Plus className="h-4 w-4" />
+            Adicionar ao meu repertório
+          </Button>
+        )}
+      </div>
+
       <div className="mb-4 flex flex-wrap gap-1.5">
-        <Badge tone="amber">
-          {STAGE_LABELS[piece.stage] ?? piece.stage}
-        </Badge>
-        {piece.level ? (
-          <Badge tone="blue">
-            {LEVEL_LABELS[piece.level] ?? piece.level}
+        {pdfPlayback?.kind === "pdf" ? (
+          <Badge tone="green" title="Partitura original (PDF) — leitura sem notas caindo">
+            Partitura (PDF)
           </Badge>
+        ) : eruditeScore || piece.patternId ? (
+          <Badge tone="green">MIDI</Badge>
         ) : null}
-        {piece.key ? <Badge>{piece.key}</Badge> : null}
-        {piece.timeSignature ? <Badge>{piece.timeSignature}</Badge> : null}
-        {piece.bpm ? <Badge>{piece.bpm} BPM</Badge> : null}
-        {practiceSeconds > 0 ? (
-          <Badge tone="green">
-            Tempo nesta peça: {formatSeconds(practiceSeconds)}
-          </Badge>
-        ) : null}
-        <Badge tone={SOURCE_TONES[piece.source] ?? "slate"}>
-          {SOURCE_LABELS[piece.source] ?? piece.source}
-        </Badge>
       </div>
 
       {eruditeScore ? (
@@ -405,7 +404,70 @@ export function PieceDetailScreen({
         </Button>
       ) : null}
 
-      {piece.externalUrl ? (
+      {isPdfPlayback && (
+        <>
+          <Button
+            variant="secondary"
+            className="mb-4 w-full"
+            onClick={() => setPdfOpen(true)}
+          >
+            <FileText className="h-4 w-4" />
+            Ver partitura (PDF)
+          </Button>
+          {pdfOpen && (
+            <Card className="mb-4">
+              <div className="mb-2 flex items-center justify-between">
+                <h3 className="text-sm font-medium">
+                  Partitura original — {piece.title}
+                </h3>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPdfOpen(false)}
+                >
+                  Fechar
+                </Button>
+              </div>
+              <ScoreViewer
+                pdfUrl={pdfPlayback.src}
+                title={piece.title}
+                heightClassName="h-[70vh]"
+              />
+              <p className="mt-2 text-[10px] text-slate-500">
+                {pdfPlayback.credit}
+              </p>
+              <p className="mt-1 text-[10px] text-slate-500">
+                Licença:{" "}
+                {pdfPlayback.licenseUrl ? (
+                  <a
+                    href={pdfPlayback.licenseUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline decoration-slate-600 underline-offset-2 hover:text-slate-300"
+                  >
+                    {pdfPlayback.license}
+                  </a>
+                ) : (
+                  pdfPlayback.license
+                )}
+              </p>
+              {pdfPlayback.sourceUrl ? (
+                <a
+                  href={pdfPlayback.sourceUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-1 inline-flex items-center gap-1 text-xs text-sky-500 hover:underline"
+                >
+                  <ExternalLink className="h-3 w-3" />
+                  Ver fonte
+                </a>
+              ) : null}
+            </Card>
+          )}
+        </>
+      )}
+
+      {piece.externalUrl && !isPdfPlayback ? (
         <Card className="mb-4">
           <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-500">
             Onde encontrar
@@ -560,7 +622,8 @@ export function PieceDetailScreen({
 
         <p className="mt-1 text-xs leading-relaxed text-slate-500">
           PDF ou fotos, um ou mais arquivos, de até 10 MB cada. Ficam só
-          neste aparelho e não entram no backup JSON.
+          neste aparelho e não entram no backup JSON. Limite na nuvem: 25 MB
+          por arquivo.
         </p>
 
         {!storageAvailable ? (
@@ -626,7 +689,10 @@ export function PieceDetailScreen({
             <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {midiAttachment ? (
                 <Button
-                  onClick={handlePlayMidi}
+                  // Sem argumento: passar o handler direto no onClick entregaria
+                  // o evento de clique como se fosse o anexo, e a leitura
+                  // falharia com "arquivo não encontrado".
+                  onClick={() => handlePlayMidi()}
                   disabled={attachmentBusy || openingAttachment}
                 >
                   <Play className="h-4 w-4" />
@@ -684,14 +750,16 @@ export function PieceDetailScreen({
         ) : null}
       </Card>
 
-      <Button
-        variant="danger"
-        className="mt-6 w-full"
-        onClick={handleDelete}
-      >
-        <Trash2 className="h-4 w-4" />
-        Excluir peça
-      </Button>
+      {isInRepertorio ? (
+        <Button
+          variant="danger"
+          className="mt-6 w-full"
+          onClick={handleDelete}
+        >
+          <Trash2 className="h-4 w-4" />
+          Excluir peça
+        </Button>
+      ) : null}
     </div>
   );
 }

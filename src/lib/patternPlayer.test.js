@@ -475,3 +475,45 @@ test("loop de trecho: antes de passar do fim, o transporte termina normalmente s
   }
   assert.equal(transporte.getState().status, "finished");
 });
+
+test("no modo espera o app não toca a nota do checkpoint", () => {
+  const ctx = new FakeContext();
+  const tocadas = []; // cada som que saiu: { midi, when }
+  const transporte = createPatternTransport({
+    pattern: PADRAO,
+    bpm: 120,
+    mode: "wait",
+    context: ctx,
+    playNote: (midi, opts) => tocadas.push({ midi, when: opts.when }),
+  });
+  transporte.start();
+  // Pré-roll de um compasso; depois o transporte para no primeiro checkpoint
+  // (passo 0, midi 48 no PADRAO).
+  ctx.advance(2.5);
+  transporte.tick();
+
+  const estado = transporte.getState();
+  assert.equal(estado.status, "paused");
+  assert.ok(estado.pending.includes(48), "pending contém a altura do checkpoint");
+
+  // No checkpoint só o aluno toca: o app NÃO toca a nota do checkpoint
+  // automaticamente no modo espera. (Nada soou automático antes deste ponto
+  // sem aluno.)
+  assert.ok(!tocadas.some((t) => t.midi === 48), "midi do checkpoint não soou automaticamente");
+
+  // Nota errada: soa, não completa, transporte segue pausado no checkpoint.
+  const rErrada = transporte.pressMidi(72);
+  assert.equal(rErrada.complete, false, "nota errada não completa");
+  assert.equal(tocadas.at(-1).midi, 72, "pressMidi errada soa");
+  assert.equal(tocadas.at(-1).when, 0);
+  assert.equal(transporte.getState().status, "paused", "nota errada mantém o checkpoint esperando");
+  assert.deepEqual(transporte.getState().pending, [48]);
+
+  // Nota certa: soa, completa o checkpoint e retoma (retomar).
+  const rCerta = transporte.pressMidi(48);
+  assert.equal(rCerta.complete, true, "nota certa completa o checkpoint");
+  assert.equal(tocadas.at(-1).midi, 48, "pressMidi certa soa");
+  assert.equal(tocadas.at(-1).when, 0);
+  assert.equal(transporte.getState().status, "running", "checkpoint completo retoma");
+  assert.equal(transporte.getState().checkpointIndex, 1);
+});

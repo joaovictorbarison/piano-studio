@@ -1,7 +1,8 @@
 /**
  * Player do Instagram (F7D).
  *
- * Busca o embed via oEmbed oficial e injeta somente o HTML higienizado. Se a
+ * Busca o embed via oEmbed oficial para confirmar que o post existe. Se existir,
+ * renderiza um <iframe> do próprio Instagram (sem injetar HTML externo). Se a
  * conta for privada, o Story não existir ou o embed estiver desativado, o
  * componente mostra um link externo — nunca um card vazio. Nenhum dado da
  * resposta é persistido.
@@ -12,7 +13,11 @@
 
 import { useEffect, useState } from "react";
 
-import { resultadoDoOEmbed, urlDoOEmbed } from "../lib/instagramEmbed.js";
+import {
+  resultadoDoOEmbed,
+  urlDoOEmbed,
+  urlDoEmbedIframe,
+} from "../lib/instagramEmbed.js";
 import { providerDoVideo } from "../lib/videoLinks.js";
 
 export function InstagramPlayer({ url }) {
@@ -55,20 +60,6 @@ export function InstagramPlayer({ url }) {
     return () => controlador.abort();
   }, [url]);
 
-  useEffect(() => {
-    if (estado.estado !== "embed" || typeof document === "undefined") return;
-
-    if (!document.getElementById("instagram-embed-js")) {
-      const script = document.createElement("script");
-      script.id = "instagram-embed-js";
-      script.src = "https://www.instagram.com/embed.js";
-      script.async = true;
-      document.body.appendChild(script);
-    }
-
-    window.instgrm?.Embeds?.process();
-  }, [estado]);
-
   const rotuloLink =
     providerDoVideo(url) === "youtube" ? "Abrir no YouTube" : "Abrir no Instagram";
 
@@ -100,12 +91,38 @@ export function InstagramPlayer({ url }) {
     );
   }
 
+  const embedUrl = urlDoEmbedIframe(url);
+
   return (
     <div className="mt-3">
-      <div
-        className="rounded-xl border border-slate-800 bg-slate-950/40 p-2"
-        dangerouslySetInnerHTML={{ __html: estado.html }}
-      />
+      {embedUrl ? (
+        <div
+          className="aspect-video rounded-xl border border-slate-800 bg-slate-950/40"
+        >
+          <iframe
+            src={embedUrl}
+            title="Postagem do Instagram"
+            className="w-full h-full"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            sandbox="allow-scripts allow-same-origin"
+          />
+        </div>
+      ) : (
+        <div className="mt-3 rounded-xl border border-slate-800 bg-slate-950/40 p-3">
+          <p aria-live="polite" className="text-xs text-slate-400">
+            Não foi possível embutir este vídeo.
+          </p>
+          <a
+            className="mt-2 inline-flex text-xs text-indigo-300 underline hover:text-indigo-200"
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            {rotuloLink}
+          </a>
+        </div>
+      )}
       <p aria-live="polite" className="mt-1.5 text-xs text-slate-500">
         Player embutido do Instagram — termos e condições do Instagram se
         aplicam.

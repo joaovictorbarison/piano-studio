@@ -144,6 +144,89 @@ export const GROOVES = [
       ...[0, 2, 4, 6].map((at) => event(at, "kick", 0.55)),
     ],
   },
+  {
+    id: "samba-rock",
+    name: "Samba-rock",
+    description:
+      "Samba-rock em 4/4 com caixa nos tempos 2 e 4 e bumbo sincopado. Aproximação em bateria.",
+    kit: "stick",
+    timeSignature: "4/4",
+    swing: 0.5,
+    bpm: { min: 80, default: 100, max: 150 },
+    bars: 2,
+    pattern: [
+      event(0, "kick", 0.72),
+      event(2.5, "kick", 0.45),
+      event(4, "kick", 0.72),
+      event(6.5, "kick", 0.45),
+      ...[1, 3, 5, 7].map((at) => event(at, "snare", 0.8)),
+      ...EIGHTHS.map((at) =>
+        event(at, "hatClosed", hatVel(at), { accent: Number.isInteger(at) }),
+      ),
+    ],
+  },
+  {
+    id: "marcha-popular",
+    name: "Marcha",
+    description:
+      "Marcha popular 4/4: bumbo em 1 e 3, caixa em 2 e 4 e hi-hat em colcheias.",
+    kit: "stick",
+    timeSignature: "4/4",
+    swing: 0.5,
+    bpm: { min: 80, default: 110, max: 160 },
+    bars: 2,
+    pattern: [
+      ...[0, 4].map((at) => event(at, "kick", 0.75)),
+      ...[1, 3, 5, 7].map((at) => event(at, "snare", 0.8)),
+      ...EIGHTHS.map((at) =>
+        event(at, "hatClosed", hatVel(at), { accent: Number.isInteger(at) }),
+      ),
+      event(0, "crash", 0.45, { every: 8 }),
+    ],
+  },
+  {
+    id: "funk-backbeat",
+    name: "Funk",
+    description:
+      "Funk em 4/4 com síncope no bumbo e caixa em 2 e 4.",
+    kit: "stick",
+    timeSignature: "4/4",
+    swing: 0.5,
+    bpm: { min: 80, default: 100, max: 130 },
+    bars: 2,
+    pattern: [
+      event(0, "kick", 0.72),
+      event(0.5, "kick", 0.45),
+      event(2.5, "kick", 0.55),
+      event(4, "kick", 0.72),
+      event(4.5, "kick", 0.45),
+      event(6.5, "kick", 0.55),
+      ...[1, 3, 5, 7].map((at) => event(at, "snare", 0.8)),
+      ...EIGHTHS.map((at) =>
+        event(at, "hatClosed", Number.isInteger(at) ? 0.45 : 0.55, {
+          accent: !Number.isInteger(at),
+        }),
+      ),
+    ],
+  },
+  {
+    id: "reggae-one-drop",
+    name: "Reggae one-drop",
+    description:
+      "Reggae one-drop com bumbo e caixa no tempo 3 e hi-hat em colcheias.",
+    kit: "stick",
+    timeSignature: "4/4",
+    swing: 0.5,
+    bpm: { min: 60, default: 80, max: 110 },
+    bars: 2,
+    pattern: [
+      ...[2, 6].map((at) => event(at, "kick", 0.7)),
+      ...[2, 6].map((at) => event(at, "snare", 0.75)),
+      ...EIGHTHS.map((at) =>
+        event(at, "hatClosed", 0.4, { accent: !Number.isInteger(at) }),
+      ),
+    ],
+  },
 ];
 
 export const GROOVE_IDS = GROOVES.map((groove) => groove.id);

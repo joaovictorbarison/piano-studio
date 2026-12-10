@@ -556,6 +556,226 @@ export const VIDEO_REFERENCES_BY_PIECE = {
       source: "YouTube",
     },
   ],
+  "brejeiro": [
+    {
+      id: "v-brejeiro1",
+      title: "E. Nazareth - Brejeiro - Piano",
+      url: "https://www.youtube.com/watch?v=k1C_fNNdFI8",
+      credit: "Home Piano With Renza",
+      source: "YouTube",
+    },
+    {
+      id: "v-brejeiro2",
+      title: "Ernesto Nazareth Brejeiro Piano Tutorial",
+      url: "https://www.youtube.com/watch?v=BhMbVA2f4Ks",
+      credit: "Jane",
+      source: "YouTube",
+    },
+  ],
+  "tico-tico-no-fuba": [
+    {
+      id: "v-tico1",
+      title: "Brazilian Music - Tico Tico no fuba on piano",
+      url: "https://www.youtube.com/watch?v=yMMycSccobc",
+      credit: "Vinheteiro",
+      source: "YouTube",
+    },
+    {
+      id: "v-tico2",
+      title: "\"Tico-Tico no fubá\" Zequinha Abreu - P. Barton, piano",
+      url: "https://www.youtube.com/watch?v=KyEuFpJuwfc",
+      credit: "Paul Barton",
+      source: "YouTube",
+    },
+  ],
+  "jura": [
+    {
+      id: "v-jura1",
+      title: "Jura (Sinhô) - Claudia Castelo Branco #culturapresentenasredes2",
+      url: "https://www.youtube.com/watch?v=UjLsw1aMHXc",
+      credit: "Claudia Castelo Branco",
+      source: "YouTube",
+    },
+  ],
+  "com-que-roupa": [
+    {
+      id: "v-comque1",
+      title: "Com que Roupa ? (Noel Rosa)",
+      url: "https://www.youtube.com/watch?v=vEMWcr8OMXU",
+      credit: "Encanto - Brasilianischer Chor Stuttgart",
+      source: "YouTube",
+    },
+  ],
+  "peixe-vivo": [
+    {
+      id: "v-peixe1",
+      title: "Peixe vivo com piano e voz",
+      url: "https://www.youtube.com/watch?v=RF7bjras328",
+      credit: "Canal Nossa Música",
+      source: "YouTube",
+    },
+    {
+      id: "v-peixe2",
+      title: "Peixe Vivo - Bob Zoom | Tutorial de Piano | Karaoke",
+      url: "https://www.youtube.com/watch?v=edB2etnKBys",
+      credit: "Pianocor",
+      source: "YouTube",
+    },
+  ],
+  "o-cravo-e-a-rosa": [
+    {
+      id: "v-cravo1",
+      title: "O Cravo E a Rosa",
+      url: "https://www.youtube.com/watch?v=VxEjalT6NPg",
+      credit: "Bob Zoom - Topic",
+      source: "YouTube",
+    },
+  ],
+  "se-esta-rua-fosse-minha": [
+    {
+      id: "v-rua1",
+      title: "Se Essa Rua Fosse Minha (Cantiga de Roda Infantil) - Bogdan Plech",
+      url: "https://www.youtube.com/watch?v=KLNiIJRerUg",
+      credit: "Bogdan Plech",
+      source: "YouTube",
+    },
+  ],
+  "terezinha-de-jesus": [
+    {
+      id: "v-terezinha1",
+      title: "Terezinha de Jesus | As melhores músicas infantis | 25 minutos",
+      url: "https://www.youtube.com/watch?v=d7RhGY6XU8Y",
+      credit: "MundoDasCriancasTV",
+      source: "YouTube",
+    },
+  ],
+  "a-canoa-virou": [
+    {
+      id: "v-canoa1",
+      title: "Palavra Cantada | A Canoa Virou",
+      url: "https://www.youtube.com/watch?v=_vmxj-adiPo",
+      credit: "Palavra Cantada Oficial",
+      source: "YouTube",
+    },
+  ],
+  "fui-no-tororo": [
+    {
+      id: "v-tororo1",
+      title: "Fui no Tororó - 20 Minutos de Música Infantil - Canções Populares",
+      url: "https://www.youtube.com/watch?v=rBbUvkIMMB0",
+      credit: "MundoDasCriancasTV",
+      source: "YouTube",
+    },
+  ],
+  "sapo-cururu": [
+    {
+      id: "v-sapo1",
+      title: "Sapo Cururu - Galinha Pintadinha 2 - OFICIAL",
+      url: "https://www.youtube.com/watch?v=ZrxjmULA9Ug",
+      credit: "Galinha Pintadinha",
+      source: "YouTube",
+    },
+  ],
+  "cai-cai-balao": [
+    {
+      id: "v-balao1",
+      title: "Cai cai Balão - Musica Infantil por Bella Lisa Show",
+      url: "https://www.youtube.com/watch?v=Qgy2Jv_9W-w",
+      credit: "Bella e Lucca Show",
+      source: "YouTube",
+    },
+  ],
+  "marcha-soldado": [
+    {
+      id: "v-marcha1",
+      title: "Final livro Piano e divertido I- Marcha Soldado",
+      url: "https://www.youtube.com/watch?v=rfPHIzValVw",
+      credit: "Silvana Cris Musicais",
+      source: "YouTube",
+    },
+    {
+      id: "v-marcha2",
+      title: "Marcha Soldado - Galinha Pintadinha | Tutorial de Piano | Karaoke",
+      url: "https://www.youtube.com/watch?v=Hj9nom3YxYc",
+      credit: "Pianocor",
+      source: "YouTube",
+    },
+  ],
+  "a-barata-diz-que-tem": [
+    {
+      id: "v-barata1",
+      title: "A Barata Diz Que Tem - A Baratinha - Música Infantil",
+      url: "https://www.youtube.com/watch?v=mBTgC3tGCNk",
+      credit: "MundoDasCriancasTV",
+      source: "YouTube",
+    },
+  ],
+  "odeon": [
+    {
+      id: "v-odeon1",
+      title: "Ernesto Nazareth: Odeon  - Tango Brasileiro (with score)",
+      url: "https://www.youtube.com/watch?v=P96sx8zhZC4",
+      credit: "Christian Dillig",
+      source: "YouTube",
+    },
+    {
+      id: "v-odeon2",
+      title: "Ernesto Nazareth  Odeon (Tango Brasileiro) Piano Tutorial",
+      url: "https://www.youtube.com/watch?v=BjnKPUTjqbo",
+      credit: "Jane",
+      source: "YouTube",
+    },
+  ],
+  "corta-jaca": [
+    {
+      id: "v-curta1",
+      title: "Gonzaga: Gaúcho, aka  Corta Jaca (Markus Staab, piano)",
+      url: "https://www.youtube.com/watch?v=kegCWQlbV7Y",
+      credit: "Christopher MacIntyre",
+      source: "YouTube",
+    },
+    {
+      id: "v-curta2",
+      title: "Gaúcho (Corta Jaca) - Chiquinha Gonzaga | Piano with Sheet Music",
+      url: "https://www.youtube.com/watch?v=ESY9TtIraBI",
+      credit: "Stanislav Stanchev",
+      source: "YouTube",
+    },
+  ],
+  "fita-amarela": [
+    {
+      id: "v-fita1",
+      title: "Fita Amarela (Noel Rosa )",
+      url: "https://www.youtube.com/watch?v=gcB3_zvJyOI",
+      credit: "Cadinho Faria",
+      source: "YouTube",
+    },
+    {
+      id: "v-fita2",
+      title: "🎵FITA AMARELA🎵 (Noel Rosa)",
+      url: "https://www.youtube.com/watch?v=ie3OuKblV-s",
+      credit: "Rômulo Gomes Music",
+      source: "YouTube",
+    },
+  ],
+  "palpite-infeliz": [
+    {
+      id: "v-palpite1",
+      title: "Noel Rosa - Palpite Infeliz (Aracy de Almeida)",
+      url: "https://www.youtube.com/watch?v=7v864cmZNYg",
+      credit: "Noel Rosa",
+      source: "YouTube",
+    },
+  ],
+  "ultimo-desejo": [
+    {
+      id: "v-ultimo1",
+      title: "Último Desejo (Noel Rosa) - piano solo",
+      url: "https://www.youtube.com/watch?v=gKTfli15gDM",
+      credit: "Turi Collura",
+      source: "YouTube",
+    },
+  ],
 };
 
 /** Sugestões por padrão do motor de partitura, keyada por `patternId`. */

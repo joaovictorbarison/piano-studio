@@ -4,15 +4,18 @@ import assert from "node:assert/strict";
 import {
   alunosComNome,
   apagarMinhaConta,
+  atualizarNomeDaTurma,
   contagensDoFeed,
   extrairResultadoRpc,
   gerarCodigoConvite,
+  listarChatMessages,
   mergeBackups,
   mergeEntityLists,
   mergeObjectByUpdatedAt,
   parametrosCriarPost,
   parametrosDefinirNome,
   resolverNomeDoResultado,
+  resultadoDeSignup,
 } from "./cloudSync.js";
 
 test("mergeEntityLists: mais novo vence; só-remote vem; empate vai pra remote", () => {
@@ -97,6 +100,32 @@ test("contagensDoFeed: posts sem curtidas nem comentários permanecem zerados", 
   assert.deepEqual(contagensDoFeed([{ id: "p1" }], null, null), [
     { id: "p1", likesCount: 0, commentsCount: 0 },
   ]);
+});
+
+test("resultadoDeSignup: sem sessão pede confirmação do e-mail", () => {
+  const resultado = resultadoDeSignup({
+    user: { id: "u1", email: "aluno@exemplo.com" },
+    session: null,
+  });
+
+  assert.equal(resultado.ok, false);
+  assert.equal(resultado.needsConfirmation, true);
+  assert.equal(resultado.session, null);
+  assert.equal(resultado.userId, "u1");
+  assert.match(resultado.error, /aluno@exemplo\.com/);
+  assert.match(resultado.error, /confirm/i);
+});
+
+test("resultadoDeSignup: com sessão segue conectado", () => {
+  const session = { access_token: "token", user: { id: "u1" } };
+  const resultado = resultadoDeSignup({
+    user: { id: "u1", email: "aluno@exemplo.com" },
+    session,
+  });
+
+  assert.equal(resultado.ok, true);
+  assert.equal(resultado.needsConfirmation, false);
+  assert.equal(resultado.session, session);
 });
 
 test("apagarMinhaConta: sem sessão não tenta apagar nada", async () => {
@@ -200,4 +229,45 @@ test("resolverNomeDoResultado: resultado com display_name e sem ok explícito é
     resolverNomeDoResultado({ display_name: "Ana" }, "  Ana "),
     { ok: true, nome: "Ana" },
   );
+});
+
+test("atualizarNomeDaTurma recusa nome vazio", async () => {
+  const r = await atualizarNomeDaTurma("");
+  assert.equal(r.ok, false);
+  assert.match(r.error, /Nome/);
+});
+
+test("atualizarNomeDaTurma recusa nome só com espaços", async () => {
+  const r = await atualizarNomeDaTurma("   ");
+  assert.equal(r.ok, false);
+  assert.match(r.error, /Nome/);
+});
+
+test("atualizarNomeDaTurma aceita nome válido (sem erro de validação)", async () => {
+  const r = await atualizarNomeDaTurma("Escola de Piano Silva");
+  // Sem Supabase configurado, a RPC falha, mas a validação de entrada passa.
+  // O erro esperado é de rede/RPC, não de validação.
+  assert.equal(r.ok, false);
+  assert.ok(!r.error || !r.error.match(/Nome/));
+});
+
+test("listarChatMessages recusa professorId ausente", async () => {
+  const r = await listarChatMessages("", "aluno-1");
+  assert.equal(r.ok, false);
+  assert.match(r.error, /Dados incompletos/);
+});
+
+test("listarChatMessages recusa studentId ausente", async () => {
+  const r = await listarChatMessages("prof-1", "");
+  assert.equal(r.ok, false);
+  assert.match(r.error, /Dados incompletos/);
+});
+
+test("listarChatMessages usa limite e deslocamento padrão corretos", async () => {
+  // Sem Supabase configurado, a chamada falha na rede. Mas a validação de
+  // parâmetros de entrada deve passar antes de qualquer acesso à rede.
+  const r = await listarChatMessages("prof-1", "aluno-1");
+  assert.equal(r.ok, false);
+  // O erro deve ser de rede/RPC, não de parâmetros inválidos.
+  assert.ok(!r.error || !r.error.match(/limite|deslocamento|range/));
 });

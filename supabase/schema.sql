@@ -193,10 +193,11 @@ CREATE TABLE IF NOT EXISTS invites (
 
 ALTER TABLE invites ENABLE ROW LEVEL SECURITY;
 
--- Qualquer pessoa autenticada pode ler convite por código (o código é o segredo).
+-- Somente o dono da turma lê os convites dela (o código é o segredo da turma).
 DROP POLICY IF EXISTS "ler convite por código" ON invites;
-CREATE POLICY "ler convite por código"
-  ON invites FOR SELECT USING (true);
+DROP POLICY IF EXISTS "dono lê convites da própria turma" ON invites;
+CREATE POLICY "dono lê convites da própria turma" ON invites FOR SELECT
+USING (classroom_id IN (SELECT id FROM classrooms WHERE owner_id = auth.uid()));
 
 -- Professor cria convite para turma própria.
 DROP POLICY IF EXISTS "professor cria convite" ON invites;
@@ -454,10 +455,58 @@ CREATE TABLE IF NOT EXISTS professor_invites (
   code TEXT PRIMARY KEY,
   professor_id UUID NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  expires_at TIMESTAMPTZ,
+  expires_at TIMESTAMPICTZ,
   max_uses INTEGER,
   uses INTEGER NOT NULL DEFAULT 0
 );
+
+-- Chat privado entre professor e aluno vinculado.
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  professor_id UUID NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  student_id UUID NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  sender_id UUID NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  content TEXT NOT NULL,
+  read_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE chat_messages ENABLE ROW LEVEL SECURITY;
+
+-- Somente professor e aluno da conversa veem as mensagens.
+DROP POLICY IF EXISTS "participantes veem mensagens do chat" ON chat_messages;
+CREATE POLICY "participantes veem mensagens do chat" ON chat_messages FOR SELECT
+USING (professor_id = auth.uid() OR student_id = auth.uid());
+
+-- Somente o remetente envia mensagens na conversa em que participa.
+DROP POLICY IF EXISTS "remetente envia mensagem de chat" ON chat_messages;
+CREATE POLICY "remetente envia mensagem de chat" ON chat_messages FOR INSERT
+WITH CHECK (
+  sender_id = auth.uid()
+  AND (
+    professor_id = auth.uid()
+    OR student_id = auth.uid()
+  )
+  AND EXISTS (
+    SELECT 1 FROM professor_students
+    WHERE professor_id = chat_messages.professor_id
+      AND student_id = chat_messages.student_id
+  )
+);
+
+-- Necessário para o Supabase Realtime (postgres_changes) capturar INSERTs.
+ALTER TABLE chat_messages REPLICA IDENTITY FULL;
+
+-- Somente o remetente edita/apaga sua própria mensagem.
+DROP POLICY IF EXISTS "remetente edita própria mensagem de chat" ON chat_messages;
+CREATE POLICY "remetente edita própria mensagem de chat" ON chat_messages FOR UPDATE
+USING (sender_id = auth.uid());
+
+DROP POLICY IF EXISTS "remetente apaga própria mensagem de chat" ON chat_messages;
+CREATE POLICY "remetente apaga própria mensagem de chat" ON chat_messages FOR DELETE
+USING (sender_id = auth.uid());
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE chat_messages TO anon;
 
 ALTER TABLE professor_students ENABLE ROW LEVEL SECURITY;
 ALTER TABLE professor_invites ENABLE ROW LEVEL SECURITY;
@@ -486,9 +535,11 @@ CREATE POLICY "professor vê perfil dos próprios alunos" ON profiles FOR SELECT
   );
 
 -- professor_invites: professor gerencia os próprios; todos podem ler por código.
+-- Somente o próprio professor lê seus convites.
 DROP POLICY IF EXISTS "ler convite professor por código" ON professor_invites;
-CREATE POLICY "ler convite professor por código"
-  ON professor_invites FOR SELECT USING (true);
+DROP POLICY IF EXISTS "professor lê próprios convites" ON professor_invites;
+CREATE POLICY "professor lê próprios convites" ON professor_invites FOR SELECT
+USING (professor_id = auth.uid());
 DROP POLICY IF EXISTS "professor cria convite" ON professor_invites;
 CREATE POLICY "professor cria convite"
   ON professor_invites FOR INSERT
@@ -699,6 +750,75 @@ GRANT EXECUTE ON FUNCTION public.atribuir_rotina_direto(UUID, TEXT, JSONB) TO an
 GRANT EXECUTE ON FUNCTION public.enviar_feedback_direto(UUID, TEXT, TEXT) TO anon;
 GRANT EXECUTE ON FUNCTION public.criar_material_direto(UUID, TEXT, TEXT, TEXT, TEXT) TO anon;
 
+-- Envia mensagem no chat privado professor–aluno.
+-- SECURITY DEFINER porque valida o vínculo professor_students antes de inserir.
+CREATE OR REPLACE FUNCTION public.enviar_chat_message(
+  p_professor_id UUID, p_student_id UUID, p_content TEXT
+) RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'Sem sessão ativa.');
+  END IF;
+
+  -- Somente o professor ou o aluno vinculado podem enviar.
+  IF NOT EXISTS (
+    SELECT 1 FROM professor_students
+    WHERE professor_id = p_professor_id AND student_id = p_student_id
+  ) THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'Vínculo professor–aluno não existe.');
+  END IF;
+
+  IF auth.uid() <> p_professor_id AND auth.uid() <> p_student_id THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'Você não participa dessa conversa.');
+  END IF;
+
+  INSERT INTO chat_messages (professor_id, student_id, sender_id, content)
+  VALUES (p_professor_id, p_student_id, auth.uid(), p_content);
+
+  RETURN jsonb_build_object('ok', true);
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.enviar_chat_message(UUID, UUID, TEXT) TO anon, authenticated;
+
+-- Aluno entra numa turma por código de convite.
+-- SECURITY DEFINER porque o aluno não tem SELECT livre em invites/classrooms;
+-- a função valida o código, insere a membresia e incrementa o uso do convite.
+CREATE OR REPLACE FUNCTION public.entrar_na_turma(
+  p_code TEXT, p_user_id UUID, p_display_name TEXT
+) RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+DECLARE v_classroom_id UUID; v_classroom_name TEXT;
+BEGIN
+  IF auth.uid() IS NULL OR auth.uid() <> p_user_id THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'Sessão inválida.');
+  END IF;
+
+  SELECT id, name INTO v_classroom_id, v_classroom_name
+  FROM invites
+  WHERE code = upper(trim(p_code))
+    AND (expires_at IS NULL OR expires_at >= now())
+    AND (max_uses IS NULL OR uses < max_uses)
+  LIMIT 1;
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'Código inválido ou expirado.');
+  END IF;
+
+  INSERT INTO classroom_members (classroom_id, user_id, display_name)
+  VALUES (v_classroom_id, p_user_id, p_display_name);
+
+  UPDATE invites SET uses = uses + 1 WHERE code = upper(trim(p_code));
+
+  RETURN jsonb_build_object(
+    'ok', true, 'classroom_id', v_classroom_id, 'classroom_name', v_classroom_name
+  );
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.entrar_na_turma(TEXT, UUID, TEXT) TO anon, authenticated;
+
 -- Atualiza RPCs antigas para usar professor_id (compatibilidade com redesign).
 CREATE OR REPLACE FUNCTION public.remover_atribuicao(p_assignment_id UUID) RETURNS JSONB
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
@@ -796,7 +916,16 @@ DROP POLICY IF EXISTS "comunidade lê posts" ON posts;
 CREATE POLICY "comunidade lê posts" ON posts FOR SELECT
   USING (professor_id = auth.uid() OR professor_id IN (SELECT professor_id FROM professor_students WHERE student_id = auth.uid()));
 DROP POLICY IF EXISTS "autor cria post" ON posts;
-CREATE POLICY "autor cria post" ON posts FOR INSERT WITH CHECK (author_id = auth.uid());
+CREATE POLICY "autor cria post" ON posts FOR INSERT
+WITH CHECK (
+  author_id = auth.uid()
+  AND (
+    professor_id = auth.uid()
+    OR professor_id IN (
+      SELECT professor_id FROM professor_students WHERE student_id = auth.uid()
+    )
+  )
+);
 DROP POLICY IF EXISTS "autor ou professor remove post" ON posts;
 CREATE POLICY "autor ou professor remove post" ON posts FOR DELETE
   USING (author_id = auth.uid() OR professor_id = auth.uid());
@@ -805,7 +934,17 @@ DROP POLICY IF EXISTS "comunidade lê comentários" ON post_comments;
 CREATE POLICY "comunidade lê comentários" ON post_comments FOR SELECT
   USING (post_id IN (SELECT id FROM posts WHERE professor_id = auth.uid() OR professor_id IN (SELECT professor_id FROM professor_students WHERE student_id = auth.uid())));
 DROP POLICY IF EXISTS "autor cria comentário" ON post_comments;
-CREATE POLICY "autor cria comentário" ON post_comments FOR INSERT WITH CHECK (author_id = auth.uid());
+CREATE POLICY "autor cria comentário" ON post_comments FOR INSERT
+WITH CHECK (
+  author_id = auth.uid()
+  AND post_id IN (
+    SELECT id FROM posts
+    WHERE professor_id = auth.uid()
+       OR professor_id IN (
+         SELECT professor_id FROM professor_students WHERE student_id = auth.uid()
+       )
+  )
+);
 DROP POLICY IF EXISTS "autor ou professor remove comentário" ON post_comments;
 CREATE POLICY "autor ou professor remove comentário" ON post_comments FOR DELETE
   USING (author_id = auth.uid() OR post_id IN (SELECT id FROM posts WHERE professor_id = auth.uid()));
@@ -1074,3 +1213,121 @@ CREATE POLICY "professor remove arquivo da curadoria"
     bucket_id = 'curadoria'
     AND (storage.foldername(name))[1] = auth.uid()::text
   );
+
+-- ── Faixas de backing track compartilhadas pelo professor ─────────────────
+CREATE TABLE IF NOT EXISTS backing_tracks (
+  id TEXT PRIMARY KEY,
+  professor_id UUID NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  original_bpm INTEGER NOT NULL,
+  time_signature TEXT NOT NULL DEFAULT '4/4',
+  mode TEXT NOT NULL DEFAULT 'original',
+  duration_sec INTEGER NOT NULL DEFAULT 0,
+  size BIGINT NOT NULL DEFAULT 0,
+  type TEXT NOT NULL DEFAULT '',
+  path TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (professor_id, id)
+);
+
+ALTER TABLE backing_tracks ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "professor lê próprias faixas" ON backing_tracks;
+CREATE POLICY "professor lê próprias faixas"
+  ON backing_tracks FOR SELECT USING (professor_id = auth.uid());
+
+DROP POLICY IF EXISTS "aluno lê faixas do professor" ON backing_tracks;
+CREATE POLICY "aluno lê faixas do professor"
+  ON backing_tracks FOR SELECT USING (
+    professor_id IN (
+      SELECT professor_id FROM professor_students WHERE student_id = auth.uid()
+    )
+  );
+
+DROP POLICY IF EXISTS "professor cria faixa" ON backing_tracks;
+CREATE POLICY "professor cria faixa"
+  ON backing_tracks FOR INSERT WITH CHECK (professor_id = auth.uid());
+
+DROP POLICY IF EXISTS "professor atualiza faixa" ON backing_tracks;
+CREATE POLICY "professor atualiza faixa"
+  ON backing_tracks FOR UPDATE
+  USING (professor_id = auth.uid())
+  WITH CHECK (professor_id = auth.uid());
+
+DROP POLICY IF EXISTS "professor remove faixa" ON backing_tracks;
+CREATE POLICY "professor remove faixa"
+  ON backing_tracks FOR DELETE USING (professor_id = auth.uid());
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE backing_tracks TO anon;
+
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('faixas', 'faixas', false)
+ON CONFLICT (id) DO NOTHING;
+
+-- Limite de 25 MB e apenas arquivos de áudio no bucket de faixas.
+UPDATE storage.buckets
+SET file_size_limit = 26214400,
+    allowed_mime_types = ARRAY[
+      'audio/mpeg', 'audio/mp4', 'audio/wav',
+      'audio/ogg', 'audio/aac', 'audio/flac', 'audio/x-m4a'
+    ]
+WHERE id = 'faixas';
+
+DROP POLICY IF EXISTS "professor lê arquivos de faixas" ON storage.objects;
+CREATE POLICY "professor lê arquivos de faixas"
+  ON storage.objects FOR SELECT
+  USING (
+    bucket_id = 'faixas'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+DROP POLICY IF EXISTS "aluno lê arquivos de faixas" ON storage.objects;
+CREATE POLICY "aluno lê arquivos de faixas"
+  ON storage.objects FOR SELECT
+  USING (
+    bucket_id = 'faixas'
+    AND (storage.foldername(name))[1] IN (
+      SELECT professor_id::text FROM professor_students WHERE student_id = auth.uid()
+    )
+  );
+
+DROP POLICY IF EXISTS "professor envia arquivo de faixa" ON storage.objects;
+CREATE POLICY "professor envia arquivo de faixa"
+  ON storage.objects FOR INSERT
+  WITH CHECK (
+    bucket_id = 'faixas'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+DROP POLICY IF EXISTS "professor remove arquivo de faixa" ON storage.objects;
+CREATE POLICY "professor remove arquivo de faixa"
+  ON storage.objects FOR DELETE
+  USING (
+    bucket_id = 'faixas'
+    AND (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+-- Atualiza o nome da turma (escola) do professor.
+-- SECURITY DEFINER porque valida que o dono da turma é quem está atualizando.
+CREATE OR REPLACE FUNCTION public.atualizar_nome_da_turma(p_nome TEXT) RETURNS JSONB
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'Sem sessão ativa.');
+  END IF;
+
+  UPDATE classrooms
+  SET name = p_nome
+  WHERE owner_id = auth.uid()
+    AND id = (SELECT id FROM classrooms WHERE owner_id = auth.uid() ORDER BY created_at DESC LIMIT 1);
+
+  IF NOT FOUND THEN
+    RETURN jsonb_build_object('ok', false, 'error', 'Turma não encontrada.');
+  END IF;
+
+  RETURN jsonb_build_object('ok', true);
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.atualizar_nome_da_turma(TEXT) TO anon;

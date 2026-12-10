@@ -15,9 +15,7 @@
 import { useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
-  Check,
   ChevronDown,
-  Music,
   Paperclip,
   Play,
   Plus,
@@ -44,10 +42,6 @@ import { getCatalogPlayback } from "../lib/catalogPlayability.js";
 import { parseSmf } from "../lib/midiFile.js";
 import { midiToPattern } from "../lib/midiToPattern.js";
 
-const LEVEL_LABELS = Object.fromEntries(
-  LEVELS.map((level) => [level.id, level.label]),
-);
-
 const GENRE_ORDER = [...PIECE_GENRES, "Pessoal"];
 
 const PIECE_KEYS = [...new Set(PIECE_CATALOG.map((piece) => piece.key))]
@@ -57,6 +51,7 @@ const PIECE_KEYS = [...new Set(PIECE_CATALOG.map((piece) => piece.key))]
 export function PieceCatalogScreen({
   pieces,
   onAddPiece,
+  onRemovePiece,
   onAttachToPiece,
   onAttachToCatalogPiece,
   onOpenPiece,
@@ -432,6 +427,19 @@ export function PieceCatalogScreen({
                               ) : null}
                             </button>
                             {playback ? (
+                              <Badge
+                                tone="green"
+                                className="shrink-0"
+                                title={
+                                  playback.kind === "pdf"
+                                    ? "Partitura original (PDF) — leitura sem notas caindo"
+                                    : "MIDI — partitura tocável"
+                                }
+                              >
+                                {playback.kind === "pdf" ? "Partitura (PDF)" : "MIDI"}
+                              </Badge>
+                            ) : null}
+                            {playback ? (
                               <Button
                                 variant="primary"
                                 className="min-h-9 shrink-0 px-3 text-xs"
@@ -472,30 +480,7 @@ export function PieceCatalogScreen({
 
                           {cardOpen ? (
                             <div className="border-t border-slate-800 px-3 py-2.5">
-                              <div className="flex flex-wrap gap-1.5">
-                                {item.key ? <Badge>{item.key}</Badge> : null}
-                                {item.level ? (
-                                  <Badge tone="blue">
-                                    {LEVEL_LABELS[item.level] ?? item.level}
-                                  </Badge>
-                                ) : null}
-                                {item.kind === "own" ? (
-                                  <Badge tone="amber">Arquivo pessoal</Badge>
-                                ) : null}
-                                {attached ? (
-                                  <Badge tone="amber">
-                                    <Paperclip
-                                      className="h-3 w-3"
-                                      aria-hidden="true"
-                                    />
-                                    Partitura anexada
-                                  </Badge>
-                                ) : null}
-                                {playback ? (
-                                  <Badge tone="green">Partitura tocável</Badge>
-                                ) : null}
-                              </div>
-                              <p className="mt-2 text-xs leading-relaxed text-slate-400">
+                              <p className="text-xs leading-relaxed text-slate-400">
                                 {item.description}
                               </p>
                               <div className="mt-2.5 flex flex-wrap items-center gap-2">
@@ -509,20 +494,23 @@ export function PieceCatalogScreen({
                                       Abrir
                                     </Button>
                                     <Button
-                                      variant={alreadyAdded ? "ghost" : "secondary"}
+                                      variant="secondary"
                                       className="min-h-9 px-3 text-xs"
-                                      disabled={alreadyAdded}
-                                      onClick={() => onAddPiece(item)}
+                                      onClick={() =>
+                                        alreadyAdded
+                                          ? onRemovePiece?.(item)
+                                          : onAddPiece(item)
+                                      }
                                     >
                                       {alreadyAdded ? (
                                         <>
-                                          <Check className="h-4 w-4" />
-                                          No repertório
+                                          <X className="h-4 w-4" />
+                                          Remover do meu repertório
                                         </>
                                       ) : (
                                         <>
                                           <Plus className="h-4 w-4" />
-                                          Adicionar
+                                          Adicionar ao meu repertório
                                         </>
                                       )}
                                     </Button>
@@ -540,7 +528,8 @@ export function PieceCatalogScreen({
                                   variant="ghost"
                                   className="min-h-9 px-3 text-xs"
                                   onClick={() => pickFilesFor(item)}
-                                  aria-label={`Anexar partitura a ${item.title}`}
+                                  aria-label={`Anexar partitura a ${item.title} (limite na nuvem: 25 MB por arquivo)`}
+                                  title="Limite na nuvem: 25 MB por arquivo"
                                 >
                                   <Paperclip className="h-3.5 w-3.5" />
                                   Anexar

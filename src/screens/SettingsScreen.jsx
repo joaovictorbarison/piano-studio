@@ -53,6 +53,25 @@ export function SettingsScreen({
   const [nuvemEmail, setNuvemEmail] = useState("");
   const [nuvemSenha, setNuvemSenha] = useState("");
   const [nuvemTipo, setNuvemTipo] = useState("aluno");
+  const [contaErro, setContaErro] = useState("");
+  const [apagandoConta, setApagandoConta] = useState(false);
+
+  /**
+   * A exclusão devolve o motivo da falha; mostrar aqui evita o clique que
+   * "não faz nada" quando a nuvem recusa (por exemplo, sem sessão ativa).
+   */
+  const handleApagarConta = async () => {
+    setContaErro("");
+    setApagandoConta(true);
+    try {
+      const resultado = await onApagarConta();
+      if (resultado?.ok === false && !resultado.cancelled) {
+        setContaErro(resultado.error ?? "Não foi possível apagar a conta.");
+      }
+    } finally {
+      setApagandoConta(false);
+    }
+  };
 
   const handleSave = () => {
     const trimmed = name.trim();
@@ -296,14 +315,22 @@ export function SettingsScreen({
                   </Button>
                   <Button
                     variant="danger"
-                    onClick={() => onApagarConta()}
-                    disabled={cloud.busy}
+                    onClick={handleApagarConta}
+                    disabled={cloud.busy || apagandoConta}
                     className="text-xs"
                   >
                     <Trash2 className="h-4 w-4" />
-                    Apagar minha conta
+                    {apagandoConta ? "Apagando…" : "Apagar minha conta"}
                   </Button>
                 </div>
+                {contaErro ? (
+                  <p
+                    className="mt-2 rounded-lg border border-red-500/20 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-200"
+                    role="alert"
+                  >
+                    {contaErro}
+                  </p>
+                ) : null}
               </div>
             ) : (
               <div className="mt-3 grid gap-2">

@@ -9,7 +9,6 @@ import {
   Plus,
   Users,
   BookOpen,
-  MessageSquare,
   FileText,
   Link2,
   Trash2,
@@ -18,34 +17,49 @@ import {
   Music,
 } from "lucide-react";
 
+import { AudioTrackForm } from "../components/AudioTrackForm.jsx";
 import { Badge, Button, Card, PageHeader } from "../components/ui.jsx";
 import { PIECE_CATALOG, normalizePieceSearch } from "../data/pieceCatalog.js";
 import { listarMinhasCuradorias } from "../lib/curation.js";
+import { listarMinhasFaixas, removerFaixaCompartilhada } from "../lib/backingTracksCloud.js";
 import {
   atribuirRotinaDireto,
   buscarProgressoAluno,
   criarMaterialDireto,
-  enviarFeedbackDireto,
   gerarConviteProfessor,
   listarAlunosDoProfessor,
   listarAtribuicoesProfessorDireto,
   listarConvitesProfessor,
-  listarFeedbacksProfessorDireto,
   listarMateriaisProfessorDireto,
   removerAlunoDoProfessor,
   removerAtribuicao,
   removerMaterial,
+  uploadMaterialFile,
 } from "../lib/cloudSync.js";
 
-export function ProfessorScreen({ cloud, state, onBack, onOpenCuration }) {
+export function ProfessorScreen({
+  cloud,
+  state,
+  nomeEscola,
+  setNomeEscola,
+  onBack,
+  onOpenCuration,
+  sharedTracks = [],
+  onAddSharedTrack,
+  onRemoveSharedTrack,
+}) {
   const [alunos, setAlunos] = useState([]);
   const [convites, setConvites] = useState([]);
   const [atribuicoes, setAtribuicoes] = useState([]);
-  const [feedbacks, setFeedbacks] = useState([]);
   const [materiais, setMateriais] = useState([]);
   const [curadorias, setCuradorias] = useState([]);
   const [buscaCuradoria, setBuscaCuradoria] = useState("");
+  const [showFaixaForm, setShowFaixaForm] = useState(false);
+  const [sharedFaixas, setSharedFaixas] = useState([]);
   const [progressoPorAluno, setProgressoPorAluno] = useState({});
+
+  const [nomeEscolaInput, setNomeEscolaInput] = useState(nomeEscola ?? "");
+  const [salvandoNomeEscola, setSalvandoNomeEscola] = useState(false);
 
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
@@ -57,17 +71,12 @@ export function ProfessorScreen({ cloud, state, onBack, onOpenCuration }) {
   const [alunoSelecionadoId, setAlunoSelecionadoId] = useState("");
   const [atribuindo, setAtribuindo] = useState(false);
 
-  // Feedback
-  const [feedbackAlunoId, setFeedbackAlunoId] = useState("");
-  const [feedbackSessaoId, setFeedbackSessaoId] = useState("");
-  const [feedbackTexto, setFeedbackTexto] = useState("");
-  const [enviandoFeedback, setEnviandoFeedback] = useState(false);
-
   // Material
   const [materialTitulo, setMaterialTitulo] = useState("");
   const [materialDesc, setMaterialDesc] = useState("");
   const [materialUrl, setMaterialUrl] = useState("");
   const [materialAlunoId, setMaterialAlunoId] = useState("");
+  const [materialFile, setMaterialFile] = useState(null);
   const [criandoMaterial, setCriandoMaterial] = useState(false);
 
   const rotinas = state?.routines ?? [];
@@ -75,26 +84,44 @@ export function ProfessorScreen({ cloud, state, onBack, onOpenCuration }) {
   const carregar = useCallback(async () => {
     setCarregando(true);
     setErro("");
-    const [ra, rc, rattr, rfb, rmat, rcur] = await Promise.all([
+    const [ra, rc, rattr, rmat, rcur, rfx] = await Promise.all([
       listarAlunosDoProfessor(),
       listarConvitesProfessor(),
       listarAtribuicoesProfessorDireto(),
-      listarFeedbacksProfessorDireto(),
       listarMateriaisProfessorDireto(),
       listarMinhasCuradorias(),
+      listarMinhasFaixas(),
     ]);
     if (ra.ok) setAlunos(ra.members ?? []);
     if (rc.ok) setConvites(rc.invites ?? []);
     if (rattr.ok) setAtribuicoes(rattr.assignments ?? []);
-    if (rfb.ok) setFeedbacks(rfb.feedbacks ?? []);
     if (rmat.ok) setMateriais(rmat.materials ?? []);
     if (rcur.ok) setCuradorias(rcur.curations ?? []);
+    if (rfx.ok) setSharedFaixas(rfx.tracks ?? []);
     setCarregando(false);
   }, []);
 
   useEffect(() => {
     carregar();
   }, [carregar]);
+
+  const handleSalvarNomeEscola = useCallback(async () => {
+    const nome = nomeEscolaInput.trim();
+    if (!nome) return;
+    setSalvandoNomeEscola(true);
+    setErro("");
+    const result = await setNomeEscola(nome);
+    setSalvandoNomeEscola(false);
+    if (!result.ok) {
+      setErro(result.error);
+    }
+  }, [nomeEscolaInput, setNomeEscola]);
+
+  // Re-sync do input quando o nome da escola muda externamente (ex.: outro
+  // dispositivo salvou um nome diferente).
+  useEffect(() => {
+    setNomeEscolaInput(nomeEscola ?? "");
+  }, [nomeEscola]);
 
   const handleGerarConvite = useCallback(async () => {
     setErro("");
@@ -150,32 +177,26 @@ export function ProfessorScreen({ cloud, state, onBack, onOpenCuration }) {
     setAtribuindo(false);
   }, [rotinaSelecionadaId, alunoSelecionadoId, rotinas, carregar]);
 
-  const handleEnviarFeedback = useCallback(async () => {
-    if (!feedbackAlunoId || !feedbackTexto.trim()) return;
-    setEnviandoFeedback(true);
-    setErro("");
-    const result = await enviarFeedbackDireto(feedbackAlunoId, feedbackSessaoId, feedbackTexto);
-    if (!result.ok) {
-      setErro(result.error);
-      setEnviandoFeedback(false);
-      return;
-    }
-    setFeedbackTexto("");
-    setFeedbackSessaoId("");
-    await carregar();
-    setEnviandoFeedback(false);
-  }, [feedbackAlunoId, feedbackSessaoId, feedbackTexto, carregar]);
-
   const handleCriarMaterial = useCallback(async () => {
     if (!materialTitulo.trim()) return;
     setCriandoMaterial(true);
     setErro("");
+    let storagePath = null;
+    if (materialFile) {
+      const upload = await uploadMaterialFile(materialFile);
+      if (!upload.ok) {
+        setCriandoMaterial(false);
+        setErro(upload.error ?? "Falha no upload do arquivo.");
+        return;
+      }
+      storagePath = upload.path;
+    }
     const result = await criarMaterialDireto(
       materialAlunoId || null,
       materialTitulo,
       materialDesc || null,
       materialUrl || null,
-      null,
+      storagePath,
     );
     if (!result.ok) {
       setErro(result.error);
@@ -186,9 +207,10 @@ export function ProfessorScreen({ cloud, state, onBack, onOpenCuration }) {
     setMaterialDesc("");
     setMaterialUrl("");
     setMaterialAlunoId("");
+    setMaterialFile(null);
     await carregar();
     setCriandoMaterial(false);
-  }, [materialTitulo, materialDesc, materialUrl, materialAlunoId, carregar]);
+  }, [materialTitulo, materialDesc, materialUrl, materialAlunoId, materialFile, carregar]);
 
   const handleRemoverMaterial = useCallback(async (id) => {
     setErro("");
@@ -217,7 +239,7 @@ export function ProfessorScreen({ cloud, state, onBack, onOpenCuration }) {
       <PageHeader
         eyebrow="Professor"
         title="Meus alunos"
-        subtitle="Gerencie alunos, tarefas, feedback e materiais."
+        subtitle="Gerencie alunos, tarefas e materiais."
         action={
           <Button variant="ghost" onClick={onBack} className="shrink-0">
             <ArrowLeft className="h-4 w-4" />
@@ -232,15 +254,43 @@ export function ProfessorScreen({ cloud, state, onBack, onOpenCuration }) {
         </p>
       )}
 
+      {/* Nome da escola (exibido na tela Escola para alunos e professor) */}
+      <Card className="mb-4">
+        <div className="px-4 py-3">
+          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-2">
+            Nome da escola
+          </p>
+          <div className="flex items-end gap-2">
+            <input
+              value={nomeEscolaInput}
+              onChange={(e) => setNomeEscolaInput(e.target.value)}
+              placeholder="Ex.: Escola de Piano da Silva"
+              aria-label="Nome da escola"
+              className="min-h-11 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none focus:border-amber-500"
+            />
+            <Button
+              onClick={handleSalvarNomeEscola}
+              disabled={salvandoNomeEscola || !nomeEscolaInput.trim()}
+              className="shrink-0"
+            >
+              {salvandoNomeEscola ? "Salvando…" : "Salvar"}
+            </Button>
+          </div>
+          <p className="mt-1 text-[10px] text-slate-500">
+            Aparece para os alunos na tela "Escola".
+          </p>
+        </div>
+      </Card>
+
       {/* Abas */}
       <div className="mb-4 flex flex-wrap gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1">
         {[
           { id: "alunos", label: "Alunos", icon: Users },
           { id: "convites", label: "Convites", icon: Plus },
           { id: "atribuicoes", label: "Tarefas", icon: BookOpen },
-          { id: "feedback", label: "Feedback", icon: MessageSquare },
           { id: "materiais", label: "Materiais", icon: FileText },
           { id: "curadoria", label: "Curadoria", icon: Music },
+          { id: "faixas", label: "Faixas", icon: Music },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -390,69 +440,6 @@ export function ProfessorScreen({ cloud, state, onBack, onOpenCuration }) {
             </div>
           )}
 
-          {aba === "feedback" && (
-            <div className="space-y-3">
-              <Card>
-                <h2 className="text-sm font-bold text-slate-100">Enviar feedback</h2>
-                <div className="mt-3 grid gap-2">
-                  <select
-                    value={feedbackAlunoId}
-                    onChange={(e) => setFeedbackAlunoId(e.target.value)}
-                    aria-label="Aluno"
-                    className="min-h-11 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none"
-                  >
-                    <option value="">Selecione o aluno</option>
-                    {alunos.map((a) => (
-                      <option key={a.user_id} value={a.user_id}>{a.display_name || "Aluno"}</option>
-                    ))}
-                  </select>
-                  <input
-                    type="text"
-                    value={feedbackSessaoId}
-                    onChange={(e) => setFeedbackSessaoId(e.target.value)}
-                    placeholder="ID da sessão (opcional)"
-                    aria-label="ID da sessão"
-                    className="min-h-11 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none"
-                  />
-                  <textarea
-                    value={feedbackTexto}
-                    onChange={(e) => setFeedbackTexto(e.target.value)}
-                    placeholder="Comentário para o aluno…"
-                    aria-label="Comentário"
-                    rows={3}
-                    className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none"
-                  />
-                  <Button
-                    onClick={handleEnviarFeedback}
-                    disabled={enviandoFeedback || !feedbackAlunoId || !feedbackTexto.trim()}
-                    className="shrink-0"
-                  >
-                    <Send className="h-4 w-4" />
-                    {enviandoFeedback ? "Enviando…" : "Enviar"}
-                  </Button>
-                </div>
-              </Card>
-
-              <Card>
-                <h2 className="text-sm font-bold text-slate-100">Feedbacks enviados ({feedbacks.length})</h2>
-                {feedbacks.length === 0 ? (
-                  <p className="mt-2 text-xs text-slate-500">Nenhum feedback enviado ainda.</p>
-                ) : (
-                  <ul className="mt-3 space-y-2">
-                    {feedbacks.map((f) => (
-                      <li key={f.id} className="rounded-xl border border-slate-800 bg-slate-950/40 px-3 py-2">
-                        <p className="text-sm text-slate-200">{f.comment}</p>
-                        <p className="mt-0.5 text-[11px] text-slate-500">
-                          Aluno: {nomeAluno(f.student_id)} · {new Date(f.created_at).toLocaleDateString("pt-BR")}
-                        </p>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </Card>
-            </div>
-          )}
-
           {aba === "materiais" && (
             <div className="space-y-3">
               <Card>
@@ -482,6 +469,21 @@ export function ProfessorScreen({ cloud, state, onBack, onOpenCuration }) {
                     aria-label="Link"
                     className="min-h-11 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 outline-none"
                   />
+                  <div>
+                    <label
+                      htmlFor="material-arquivo"
+                      className="text-[10px] font-bold uppercase tracking-wider text-slate-500"
+                    >
+                      Anexo (opcional)
+                    </label>
+                    <input
+                      id="material-arquivo"
+                      type="file"
+                      accept="application/pdf,image/*,.mid,.midi,audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac,video/*,.mp4,.mov,.avi"
+                      onChange={(e) => setMaterialFile(e.target.files?.[0] ?? null)}
+                      className="mt-1.5 block min-h-11 w-full cursor-pointer rounded-xl border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-800 file:px-3 file:py-2 file:text-xs file:font-semibold file:text-slate-200"
+                    />
+                  </div>
                   <select
                     value={materialAlunoId}
                     onChange={(e) => setMaterialAlunoId(e.target.value)}
@@ -598,6 +600,79 @@ export function ProfessorScreen({ cloud, state, onBack, onOpenCuration }) {
                         </li>
                       );
                     })}
+                  </ul>
+                )}
+              </Card>
+            </div>
+          )}
+
+          {aba === "faixas" && (
+            <div className="space-y-3">
+              <Card>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-sm font-bold text-slate-100">
+                    Faixas compartilhadas ({sharedFaixas.length})
+                  </h2>
+                  <Button onClick={() => setShowFaixaForm((v) => !v)}>
+                    <Plus className="h-4 w-4" />
+                    Faixa
+                  </Button>
+                </div>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Faixas de áudio enviadas para a escola. Os alunos as veem em
+                  "Minhas faixas".
+                </p>
+              </Card>
+
+              {showFaixaForm && (
+                <AudioTrackForm
+                  onSubmit={async (payload) => {
+                    const result = await onAddSharedTrack?.(payload);
+                    if (result?.ok) {
+                      setShowFaixaForm(false);
+                      const refreshed = await listarMinhasFaixas();
+                      if (refreshed.ok) setSharedFaixas(refreshed.tracks ?? []);
+                    }
+                    return result;
+                  }}
+                  onCancel={() => setShowFaixaForm(false)}
+                  shareEnabled={true}
+                  defaultShare={true}
+                />
+              )}
+
+              <Card>
+                {sharedFaixas.length === 0 ? (
+                  <p className="text-xs text-slate-500">Nenhuma faixa compartilhada ainda.</p>
+                ) : (
+                  <ul className="space-y-2">
+                    {sharedFaixas.map((track) => (
+                      <li
+                        key={track.id}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950/40 px-3 py-2"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium text-slate-200">{track.name}</p>
+                          <p className="text-[11px] text-slate-500">
+                            {track.originalBpm} BPM · {track.timeSignature}
+                          </p>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          onClick={async () => {
+                            const result = await onRemoveSharedTrack?.(track.id);
+                            if (result.ok) {
+                              setSharedFaixas((prev) => prev.filter((t) => t.id !== track.id));
+                            } else {
+                              setErro(result.error);
+                            }
+                          }}
+                          className="shrink-0 text-red-300"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </li>
+                    ))}
                   </ul>
                 )}
               </Card>

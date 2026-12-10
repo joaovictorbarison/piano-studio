@@ -32,8 +32,11 @@ import { playPianoNote } from "./pianoPlayer.js";
 /** Quanto tempo à frente o transporte agenda (segundos). */
 const LOOKAHEAD_SECONDS = 0.1;
 
-/** Velocidade do toque do aluno (o teclado virtual não tem dinamômetro). */
-const VELOCIDADE_ALUNO = 0.8;
+/**
+ * Velocidade do toque do aluno (o teclado virtual não tem dinamômetro).
+ * Conservadora, para não estourar somando acordes/notas sobrepostas.
+ */
+const VELOCIDADE_ALUNO = 0.75;
 
 /** Andamento usado quando ninguém informa um BPM válido. */
 const DEFAULT_BPM = 80;
@@ -745,7 +748,14 @@ export function createPatternTransport({
 
       if (modo === "wait" && evento.timeSec > parada) break;
 
-      tocar(evento.midi, evento.vel, Math.max(0, evento.timeSec - tempo));
+      // No modo espera, a nota do checkpoint **não soa pelo app**: no
+      // checkpoint só o aluno toca. O evento antes do checkpoint
+      // (evento.timeSec < parada) continua tocando; o evento do checkpoint
+      // (evento.timeSec === parada) só avança o ponteiro/agendado e entrega
+      // a pausa — quem soa a altura é o `pressMidi` do aluno.
+      if (!(modo === "wait" && evento.timeSec === parada)) {
+        tocar(evento.midi, evento.vel, Math.max(0, evento.timeSec - tempo));
+      }
 
       agendados.push({ step: evento.step, at: origem + evento.timeSec });
       ponteiro += 1;

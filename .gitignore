@@ -10,6 +10,9 @@ dist-ssr/
 # scratch de análise e brainstorm (scans de referência, scripts de inspeção)
 .superpowers/
 
+# grafo gerado localmente
+graphify-out/
+
 # worktrees de feature
 .worktrees/
 

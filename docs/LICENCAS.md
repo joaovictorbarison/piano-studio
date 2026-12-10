@@ -130,14 +130,67 @@ a letra e serve de registro, não de partitura.
 | Carinhoso | Metadados + link | Musica Brasilis — musicabrasilis.org.br/pt-br/partituras/pixinguinha-carinhoso/ | Uso pessoal (link); obra protegida no Brasil até 2037/2044 (João de Barro †1966; Pixinguinha †1973) | 15/11/2026 |
 | Chôros nº 1 | Metadados + link | IMSLP — imslp.org/wiki/Chôros_No.1,_W161_(Villa-Lobos,_Heitor) | Uso pessoal (link); obra protegida no Brasil até 2030 (Villa-Lobos †1959) | 15/11/2026 |
 | Marina | Metadados + link | Dorival Caymmi (1914–2008) — Musica Brasilis (hospedada com autorização do Instituto Antonio Carlos Jobim) — musicabrasilis.org.br/pt-br/partituras/dorival-caymmi-marina/ | Uso pessoal (link); obra protegida (Caymmi †2008); nunca notação embutida | 15/11/2026 |
+| Brejeiro | PDF embutido (partitura) | Ernesto Nazareth (1863–1934) — tango brasileiro, 1893; 1ª ed. Fontes & Cia. (PD) — imslp.org/wiki/Brejeiro_(Nazareth,_Ernesto) ; `public/scores/brejeiro.pdf` | Domínio público — Brasil (vida+70) — Nazareth †1934 — PDF da edição de 1893 em PD; letra não embutida na ficha; melodia no motor não exigida | 10/12/2026 |
+| Tico-Tico no Fubá | PDF embutido (partitura) | Zequinha de Abreu (1880–1935) — choro, 1917; IMSLP scan PD — imslp.org/wiki/Tico-Tico_no_fub%C3%A1_(Abreu,_Zequinha) ; `public/scores/tico-tico-no-fuba.pdf` | Domínio público — Brasil (vida+70) — Zequinha †1935 — PDF da edição PD; letra de Eurico Barreiros não embutida | 10/12/2026 |
+| Jura | PDF embutido (partitura) | Sinhô (1888–1930) — samba primordial, 1928; edição PD — `public/scores/jura.pdf`; referência Musica Brasilis (voz+piano, Col. Tinhorão, CC BY-SA 4.0, **não** embutida) — musicabrasilis.org.br/pt-br/partituras/sinho-jura | Domínio público — Brasil (vida+70) — Sinhô †1930 — PDF da edição-fonte PD; letra não embutida; edição Musica Brasilis CC BY-SA não usada | 10/12/2026 |
+| Com que roupa? | PDF embutido (partitura) | Noel Rosa (1910–1937) — samba, c. 1930; Musica Brasilis, editoração Marcílio Lopes (Instituto Moreira Salles) — musicabrasilis.org.br/pt-br/partituras/noel-rosa-com-que-roupa/ ; obra em domínio público (Noel Rosa †1937); `public/scores/com-que-roupa.pdf` | Obra PD + edição **CC BY-SA 4.0** (Instituto Musica Brasilis); atribuição: Noel Rosa + Marcílio Lopes + Instituto Moreira Salles + Musica Brasilis; licença creativecommons.org/licenses/by-sa/4.0/ ; mudanças na cópia embutida: nenhuma; obra musical permanece PD | 07/12/2026 |
+| Peixe Vivo | PDF embutido (partitura) | Cantiga de roda tradicional — PD; letra referência pt.wikisource.org/wiki/Peixe_vivo ; `public/scores/peixe-vivo.pdf` | Domínio público (tradicional) — PDF da edição-fonte PD; letra não embutida; melodia no motor não exigida | 10/12/2026 |
+| O Cravo e a Rosa | PDF embutido (partitura) | Fac-símile de Alexina de Magalhães Pinto, *Cantigas das creanças e do povo e danças populares* (1911), p. 69/70 — BBM/USP digital.bbm.usp.br/handle/bbm/7999 ; letra referência pt.wikisource.org/wiki/O_cravo_e_a_rosa ; `public/scores/o-cravo-e-a-rosa.pdf` | Domínio público — cantiga tradicional + obra publicada em 1911; fac-símile BBM/USP; cópia de página integral extraída do fac-símile, sem retoque nem mudança; letra na partitura-fonte (não há cifra própria) | 07/12/2026 |
+| Se Esta Rua Fosse Minha | Metadados + link (ficha de escuta) | Cantiga de roda tradicional — PD; letra referência pt.wikisource.org/wiki/Se_esta_rua_fosse_minha | Domínio público (tradicional) — ficha de escuta, melodia NÃO transcrita nota a nota da tradição oral; letra não embutida; sem partitura embutida nesta rodada | 04/12/2026 |
+| Terezinha de Jesus | PDF embutido (partitura) | Fac-símile de Alexina de Magalhães Pinto, *Cantigas das creanças e do povo e danças populares* (1911), p. 64 — BBM/USP digital.bbm.usp.br/handle/bbm/7999 ; letra referência pt.wikisource.org/wiki/Terezinha_de_jesus ; `public/scores/terezinha-de-jesus.pdf` | Domínio público — cantiga tradicional + obra publicada em 1911; fac-símile BBM/USP; cópia de página integral extraída do fac-símile, sem retoque nem mudança | 07/12/2026 |
+| A Canoa Virou | Metadados + link (ficha de escuta) | Cantiga de roda tradicional — PD; letra referência pt.wikisource.org/wiki/A_canoa_virou | Domínio público (tradicional) — ficha de escuta, melodia NÃO transcrita nota a nota da tradição oral; letra não embutida; sem partitura embutida nesta rodada | 04/12/2026 |
+| Fui no Tororó | Metadados + link (ficha de escuta) | Cantiga de roda tradicional — PD; letra referência pt.wikisource.org/wiki/Fui_no_tororo | Domínio público (tradicional) — ficha de escuta, melodia NÃO transcrita nota a nota da tradição oral; letra não embutida; sem partitura embutida nesta rodada | 04/12/2026 |
+| Sapo Cururu | PDF embutido (partitura) | Fac-símile de Alexina de Magalhães Pinto, *Cantigas das creanças e do povo e danças populares* (1911), p. 41 — BBM/USP digital.bbm.usp.br/handle/bbm/7999 ; letra referência pt.wikisource.org/wiki/Sapo_cururu ; `public/scores/sapo-cururu.pdf` | Domínio público — cantiga tradicional + obra publicada em 1911; fac-símile BBM/USP; cópia de página integral extraída do fac-símile, sem retoque nem mudança | 07/12/2026 |
+| Cai, Cai, Balão | Metadados + link (ficha de escuta) | Cantiga de roda tradicional — PD; letra referência pt.wikisource.org/wiki/Cai_cai_balao | Domínio público (tradicional) — ficha de escuta, melodia NÃO transcrita nota a nota da tradição oral; letra não embutida; sem partitura embutida nesta rodada | 04/12/2026 |
+| Marcha Soldado | Metadados + link (ficha de escuta) | Cantiga de roda tradicional — PD; letra referência pt.wikisource.org/wiki/Marcha_soldado | Domínio público (tradicional) — ficha de escuta, melodia NÃO transcrita nota a nota da tradição oral; letra não embutida; sem partitura embutida nesta rodada | 04/12/2026 |
+| A Barata Diz Que Tem | Metadados + link (ficha de escuta) | Cantiga de roda tradicional — PD; letra referência pt.wikisource.org/wiki/A_barata_diz_que_tem | Domínio público (tradicional) — ficha de escuta, melodia NÃO transcrita nota a nota da tradição oral; letra não embutida; sem partitura embutida nesta rodada | 04/12/2026 |
+| Odeon | PDF embutido (partitura) | Ernesto Nazareth (1863–1934) — tango brasileiro, 1910; IMSLP PD — imslp.org/wiki/Odeon_(Nazareth,_Ernesto) ; `public/scores/odeon.pdf` | Domínio público — Brasil (vida+70) — Nazareth †1934 — PDF da edição PD; melodia no motor não transcrita | 10/12/2026 |
+| Corta-Jaca (Gaúcho) | PDF embutido (partitura) | Chiquinha Gonzaga (1847–1935) — tango/maxixe, 1895 (publ. 1896); Musica Brasilis / Acervo Chiquinha Gonzaga — musicabrasilis.org.br/pt-br/partituras/chiquinha-gonzaga-corta-jaca ; `public/scores/corta-jaca.pdf` | Domínio público — Brasil (vida+70) — Gonzaga †1935 — PDF da edição PD; melodia no motor não transcrita | 10/12/2026 |
+| Fita amarela | PDF embutido (partitura) | Noel Rosa (1910–1937) — samba, c. 1933; Musica Brasilis, editoração Thiago Rocha (Instituto Moreira Salles / Coleção José Ramos Tinhorão) — musicabrasilis.org.br/pt-br/partituras/noel-rosa-fita-amarela/ ; `public/scores/fita-amarela.pdf` | Obra PD + edição **CC BY-SA 4.0** (Instituto Musica Brasilis); atribuição: Noel Rosa + Thiago Rocha + Instituto Moreira Salles + Coleção José Ramos Tinhorão + Musica Brasilis; mudanças na cópia embutida: nenhuma; obra musical permanece PD | 07/12/2026 |
+| Palpite infeliz | PDF embutido (partitura) | Noel Rosa (1910–1937) — samba, 1935; Musica Brasilis, editoração Thiago Rocha (Instituto Moreira Salles / Coleção José Ramos Tinhorão) — musicabrasilis.org.br/pt-br/partituras/noel-rosa-palpite-infeliz/ ; `public/scores/palpite-infeliz.pdf` | Obra PD + edição **CC BY-SA 4.0** (Instituto Musica Brasilis); atribuição: Noel Rosa + Thiago Rocha + Instituto Moreira Salles + Coleção José Ramos Tinhorão + Musica Brasilis; mudanças na cópia embutida: nenhuma; obra musical permanece PD | 07/12/2026 |
+| Último desejo | PDF embutido (partitura) | Noel Rosa (1910–1937) — samba, 1937; Musica Brasilis, editoração Thiago Rocha (Instituto Moreira Salles / Coleção José Ramos Tinhorão) — musicabrasilis.org.br/pt-br/partituras/noel-rosa-ultimo-desejo/ ; `public/scores/ultimo-desejo.pdf` | Obra PD + edição **CC BY-SA 4.0** (Instituto Musica Brasilis); atribuição: Noel Rosa + Thiago Rocha + Instituto Moreira Salles + Coleção José Ramos Tinhorão + Musica Brasilis; mudanças na cópia embutida: nenhuma; obra musical permanece PD; autoria sem Vadico, verificada | 07/12/2026 |
 
-Nenhuma das peças acima embute áudio, letra ou arranjo moderno de autor
-vivo/protegido. As quatro de link permanecem sem notação no app até a
+Nenhuma das peças acima embute áudio; letra só pode entrar em domínio
+público; nenhum arranjo moderno de autor vivo/protegido. As edições
+**CC BY-SA 4.0** embutidas (Musica Brasilis) exigem atribuição e, em
+redistribuição de derivados, mesma licença CC BY-SA; ver registro em
+`src/data/pdScores.js`. As quatro de link permanecem sem notação no app até a
 obra cair em DP (Carinhoso: 2044; Chôros nº 1: 2030; Marina: 2079;
 Garota de Ipanema: 2065). O `trailOrder` 91 do Garota de
 Ipanema e o `collection: "brasil-de-raiz"` entraram na Fase 1. Lua Branca e
 Atraente (candidatas da Fase 0) **não** entraram na Fase 1 — ver
 `docs/trilha-brasil-de-raiz-verificacao.md`, seção "Estado final da Fase 1".
+
+**PDFs de partitura (Módulo B):** as peças registradas em
+`src/data/pdScores.js` (`PD_PDFS`) têm um PDF para leitura no ScoreViewer.
+Coloque os arquivos em `public/scores/<id>.pdf` (ex.: `public/scores/brejeiro.pdf`);
+o teste `src/data/pdScores.test.js` falha se uma entrada registrada não
+tiver arquivo em `public/scores` com assinatura `%PDF`.
+
+Fonte preferida: scans de edições antigas em domínio público (IMSLP,
+BBM/USP, BnF/Gallica). Quando a obra está em domínio público mas não há
+edição antiga localizada, é permitido embutir a **edição publicada pelo
+Instituto Musica Brasilis sob CC BY-SA 4.0**, com atribuição explícita
+(obra + compositor + editor + instituição + licença + fonte + indicação
+de que não houve mudanças), conforme autorização do dono em 07/12/2026.
+Casos atuais em CC BY-SA 4.0 (obra PD + edição CC BY-SA; editoração sob
+o Instituto Moreira Salles / Coleção José Ramos Tinhorão, publicada pela
+Musica Brasilis; cópia verbatim, sem alterações):
+- *Com que roupa?* — editoração Marcílio Lopes;
+- *Fita amarela*, *Palpite infeliz*, *Último desejo* (Noel Rosa) —
+  editoração Thiago Rocha.
+
+Cantigas de roda em PDF: *O Cravo e a Rosa*, *Terezinha de Jesus*,
+*Sapo Cururu* (fac-símiles de Alexina de Magalhães Pinto, *Cantigas das
+creanças e do povo e danças populares*, 1911, pp. 69–70 / 64 / 41;
+Biblioteca Brasiliana Guita e José Mindlin/USP; cópia de página integral,
+sem retoque); *Peixe Vivo* (fac-símile PD); já em PDF em PD: *Brejeiro*,
+*Tico-Tico no Fubá*, *Jura*, *Odeon*, *Corta-Jaca*.
+
+Sem scan em domínio público localizado (ficha de escuta, sem PDF):
+*Se Esta Rua Fosse Minha*, *A Canoa Virou*, *Fui no Tororó*,
+*Cai, Cai, Balão*, *Marcha Soldado*, *A Barata Diz Que Tem*. Peças sem
+PDF registrado não mostram o botão "Ver partitura (PDF)".
 **Fase 2 (18/11/2026):** Lua Branca entra `trailOrder` 4 e Ó Abre Alas
 (escolha do dono, substituindo a Atraente) entra em `trailOrder` 5 —
 ver `docs/trilha-brasil-de-raiz-verificacao.md` (correção do compasso de

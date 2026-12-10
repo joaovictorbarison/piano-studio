@@ -126,3 +126,40 @@ if (typeof MaterialCard !== "function") {
   assert.match(html, /Aula 2/);
   assert.match(html, /Data não informada/);
 });
+
+test("material com storage_path mostra acoes de visualizacao (Baixar e Ver)", { timeout: 60000 }, () => {
+  const entry = `
+const React = require("react");
+const { renderToString } = require("react-dom/server");
+const { MaterialCard } = require(${JSON.stringify(join(ROOT, "src/screens/AulasScreen.jsx"))});
+
+const html = renderToString(React.createElement(MaterialCard, {
+  material: { id: "m1", title: "Aula 1", storage_path: "aluno-1/materiais/mat-1", created_at: "2026-11-26T12:00:00Z" },
+}));
+process.stdout.write(html);
+`;
+
+  const html = bundleAndRun(entry);
+
+  assert.match(html, /Aula 1/);
+  assert.match(html, /Baixar arquivo/);
+  assert.match(html, /Ver/);
+});
+
+test("material sem storage_path nao mostra acoes de visualizacao", { timeout: 60000 }, () => {
+  const entry = `
+const React = require("react");
+const { renderToString } = require("react-dom/server");
+const { MaterialCard } = require(${JSON.stringify(join(ROOT, "src/screens/AulasScreen.jsx"))});
+
+const html = renderToString(React.createElement(MaterialCard, {
+  material: { id: "m3", title: "Aula 3", created_at: "2026-11-26T12:00:00Z" },
+}));
+process.stdout.write(html);
+`;
+
+  const html = bundleAndRun(entry);
+
+  assert.doesNotMatch(html, /Baixar arquivo/);
+  assert.doesNotMatch(html, /Ver/);
+});

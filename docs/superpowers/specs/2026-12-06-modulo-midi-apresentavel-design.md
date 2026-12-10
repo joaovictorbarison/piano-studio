@@ -37,8 +37,8 @@ pt-BR, mobile-first 390px + desktop.
    estados vazios/erro; pt-BR; `npm test` + lint + build + smoke.
 
 ## Não-objetivos / anti-objetivos
-- **Não reescrever** `Pattern`/`patternPlayer`/VexFlow/arquitetura (opção A). 
-- **Não** tocar **partitura PDF**. **Web MIDI USB separado.** 
+- **Não reescrever** `Pattern`/`patternPlayer`/VexFlow/arquitetura (opção A).
+- **Não** tocar **partitura PDF**. **Web MIDI USB separado.**
 - **Não entra:** **F6-05 partitura sincronizada**, **correção de notas em tempo real**, **OMR**.
 - Não mudar PDF; não remover volume existente; não inventar nova fonte de áudio.
 
@@ -78,26 +78,26 @@ pt-BR, mobile-first 390px + desktop.
 1. **Reprodução + testes vermelhos** dos 5 (`ScoreView`, `patternPlayer`, `PianoKeyboard`,
    `pianoPlayer/pianoSynth`, `keyboardGeometry`, `PartituraScreen`).
 2. **#1** recolor nota inteira + acorde na mesma posição laranja `#f59e0b`; corrigir matching
-   `pending`/`highlightStep`/`globalStep`/VexFlow; Pentagrama (+manter linha). 
+   `pending`/`highlightStep`/`globalStep`/VexFlow; Pentagrama (+manter linha).
 3. **#2** posicionar linha como **f(tempo real)→px constante**, sem `Math.round`+`stepX`+
    `transition` fixa; pausa Esperar; constante entre esperas; smoke duração variável/swing/loop.
 4. **#3** `modo==='wait'`: **não `tocar()` a nota do checkpoint** (Opção Y); antes continua; aluno sempre.
 5. **#4** remover `max-w-5xl` no módulo MIDI (+`Card`); `w-full`; manter `keyboardGeometry`/
-   `ResizeObserver`; mobile landscape. 
+   `ResizeObserver`; mobile landscape.
 6. **#5** controle de volume no módulo + consertar clipping (master `GainNode` + `DynamicsCompressor`/
-   limiter + clamp `gain≤1` + `velocity` normalizada + reduzir partials; persistir volume). 
-7. **Limpeza apresentável:** sem `em breve`/placeholder/debug no módulo; pt-BR; estados. 
-8. **QA:** `npm test`, lint, build; smoke `.mid` + (separado Web MIDI) + 390px/landscape. 
+   limiter + clamp `gain≤1` + `velocity` normalizada + reduzir partials; persistir volume).
+7. **Limpeza apresentável:** sem `em breve`/placeholder/debug no módulo; pt-BR; estados.
+8. **QA:** `npm test`, lint, build; smoke `.mid` + (separado Web MIDI) + 390px/landscape.
 
 ## Minhas escolhas (o builder pode decidir; sinalizadas para o dono corrigir)
 - Laranja **`#f59e0b`**; nota inteira + acorde; só Pentagrama.
 - `wait` Opção **Y**. Linha px/tempo real; pausa Esperar; loop/BPM realtime ok.
-- Volume **0–100%** persistido, default conservador; master + limiter + clamp. 
-- Web MIDI USB separado. Sem `em breve`. 
+- Volume **0–100%** persistido, default conservador; master + limiter + clamp.
+- Web MIDI USB separado. Sem `em breve`.
 
 ## Deixado ao builder
 Estrutura de código, nomes, testes, **valores exatos** (px, gain, volume default, transição
-removida/substituída), ordem micro, detalhes de VexFlow. 
+removida/substituída), ordem micro, detalhes de VexFlow.
 
 ## O que precisa do dono (não decidido aqui)
 Nada crítico além da **aprovação**; pontos finos acima podem ser corrigidos.

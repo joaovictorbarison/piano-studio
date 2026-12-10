@@ -853,9 +853,9 @@ sem estados quebrados, sem subsistemas "meio funcionando".
    acordes/notas sobrepostas.)*
 
 - **Geração de pentagrama:** acidentes/armadura, clave, compasso, ligaduras, divisão de mãos,
-  notas sem altura, legibilidade 390px, zoom; testes de render. 
+  notas sem altura, legibilidade 390px, zoom; testes de render.
 - **Notas caindo:** sincronização BPM/metrônomo/áudio, latência, loop, mãos, pitchless, `PLAYHEAD`.
-- **Grade:** `PatternGrid`. **Loop:** `patternPlayer`. 
+- **Grade:** `PatternGrid`. **Loop:** `patternPlayer`.
 - **MIDI USB** `midiInput`; aviso de suporte. **MIDI→Pattern** quantização + relatório.
 - **Decisão pendente:** consertar vs. reescrever; remover qualquer estado "meio funcionando";
   **`systematic-debugging`** + **reprodução real** + **teste antes/depois** (`test-driven-development`).
@@ -864,15 +864,15 @@ sem estados quebrados, sem subsistemas "meio funcionando".
 **Subtrilha B — Textos e UX:** varrer strings (pt-BR consistente; sem "em breve" sobrando;
 sem placeholder/debug/TODO; sem texto perdido de desenvolvimento); `docs`/`AGENTS` reais;
 estados vazios/erro/loading; mensagens claras. ⚠ `ChatScreen`, `SoonScreen`, `MoreScreen`
-"em breve", `react(set-state-in-effect)`, `abcjs` não usado. 
+"em breve", `react(set-state-in-effect)`, `abcjs` não usado.
 
 **Subtrilha C — Qualidade & acabamento:** acessibilidade (teclado/foco/contraste/movimento
 reduzido/44px); responsivo 390/768/desktop; `npm run lint` 0 erros; `npm test` verde;
 `npm run build`; **CI**; smoke manual **Android + iOS + 2 contas Supabase**; PWA/offline;
-deploy. 
+deploy.
 
 **Subtrilha D — Pendências Fase 7** (operacional): aplicar `supabase/schema.sql`, smoke 2
-contas, bucket `attachments`, push, denúncia, consentimento/LGPD, `ChatScreen`. 
+contas, bucket `attachments`, push, denúncia, consentimento/LGPD, `ChatScreen`.
 
 **Fase 4 (rotinas inteligentes) e Fase 8 original** entram **depois** da apresentável,
 a confirmar com o dono.

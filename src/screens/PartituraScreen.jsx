@@ -17,19 +17,20 @@
  * @param {Object} props
  * @param {Object} props.pattern O padrão pronto. O App faz o lookup e passa o objeto.
  * @param {() => void} props.onBack Sai da tela (volta para a biblioteca).
- * @param {{ patternId: string, seconds: number }} props.onFinish Avvisa o tempo praticado ao sair.
+ * @param {{ patternId: string, seconds: number }} props.onFinish Avisa o tempo praticado ao sair.
  */
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight, FileText, Keyboard, Maximize2, Minimize2, Minus, Pause, Play, Plus, Square } from "lucide-react";
 
+import { buildKeysForWhiteCount, maxStartMidi, MAX_WHITE_KEYS, MIN_VISIBLE_WHITE_KEYS, teclasVisiveis } from "../lib/keyboardGeometry.js";
 import { MAX_BPM, MIN_BPM, clampBpm } from "../lib/metronome.js";
 import { connectMidi, supportsWebMidi } from "../lib/midiInput.js";
 import { createPatternTransport } from "../lib/patternPlayer.js";
 import {
   patternCheckpoints,
   patternNotes,
-  stepAtTime,
+  stepAtTimeFractional,
   totalSteps,
 } from "../lib/pattern.js";
 import {
@@ -39,6 +40,7 @@ import {
   patternToStaff,
 } from "../lib/patternViews.js";
 import { soundingNow } from "../lib/soundingNow.js";
+import { clampPianoVolume, getPianoVolume, setPianoVolume } from "../lib/pianoOutput.js";
 import { FallingNotes } from "../components/FallingNotes.jsx";
 import { PatternGrid } from "../components/PatternGrid.jsx";
 import { PianoKeyboard } from "../components/PianoKeyboard.jsx";
@@ -53,6 +55,9 @@ const TICK_MS = 25;
 
 /** Teclas brancas, por classe de altura (semitom dentro da oitava). */
 const WHITE_PITCHES = [0, 2, 4, 5, 7, 9, 11];
+
+/** As 52 teclas brancas do piano (A0–C8), na ordem — referência da âncora. */
+const PIANO_BRANCAS = buildKeysForWhiteCount(21, MAX_WHITE_KEYS).whiteKeys;
 
 /** Rótulo de cada nível do padrão, em português. */
 const LEVEL_LABELS = {
@@ -74,8 +79,58 @@ const STATUS_LABELS = {
 };
 
 /**
- * O alcance do teclado virtual: cobre as alturas do padrão com uma oitava
- * de margem para baixo, começando sempre numa tecla branca.
+ * Texto do status do transporte, em português.
+ *
+ * "Pausado" no modo Ouvir não é espera de nota: só o modo Esperar para o
+ * transporte à espera do aluno. Sem isso, o modo Ouvir pausado exibiria
+ * "Esperando a sua nota", que é texto de outro modo.
+ *
+ * @param {string|null|undefined} status
+ * @param {"play"|"wait"} mode
+ * @returns {string}
+ */
+export function rotuloDoStatus(status, mode) {
+  if (status === "paused" && mode === "play") return "Pausado";
+  return STATUS_LABELS[status] ?? "";
+}
+
+/**
+ * Alturas que o teclado deve acender como "soando" agora.
+ *
+ * No modo Esperar o transporte para **em cima** do checkpoint: o instante
+ * cai dentro da duração da nota do checkpoint, mas o app não a tocou (quem
+ * toca é o aluno — Opção Y). Sem este filtro, a tecla do checkpoint
+ * apareceria preenchida como se estivesse soando, escondendo o anel de
+ * "pendente". Fora da pausa do modo Esperar, a lista é a do `soundingNow`.
+ *
+ * @param {Array<{ midi: number, timeSec: number, durSec: number }>} eventos
+ * @param {number} elapsedMs
+ * @param {{ mode?: "play"|"wait", status?: string, pending?: number[] }} [contexto]
+ * @returns {number[]}
+ */
+export function alturasSoando(eventos, elapsedMs, contexto = {}) {
+  const alturas = soundingNow(eventos, Number(elapsedMs) / 1000);
+
+  if (contexto.mode === "wait" && contexto.status === "paused") {
+    const pendentes = new Set(
+      Array.isArray(contexto.pending) ? contexto.pending : [],
+    );
+
+    return alturas.filter((midi) => !pendentes.has(midi));
+  }
+
+  return alturas;
+}
+
+/**
+ * O alcance inicial do teclado virtual: ancora na faixa da peça, usando a
+ * janela mínima (14 brancas) como orçamento.
+ *
+ * Quando a peça cabe na janela mínima, sobra até uma oitava de margem
+ * abaixo — contexto para o aluno enxergar o acompanhamento. Quando ela é
+ * mais larga, a margem é zero e a janela começa na nota mais grave: a
+ * primeira nota e o primeiro checkpoint nunca ficam fora do teclado. O teto
+ * final mantém a faixa inteira dentro do piano, inclusive perto de C8.
  *
  * @param {Object} pattern
  * @returns {{ startMidi: number, octaves: number }}
@@ -87,18 +142,34 @@ function tecladoDoPattern(pattern) {
 
   if (alturas.length === 0) return { startMidi: 48, octaves: 2 };
 
-  // O limite inferior começa uma oitava abaixo da altura mais grave.
-  let startMidi = Math.max(21, Math.min(...alturas) - 12);
+  const grave = Math.min(...alturas);
+  const aguda = Math.max(...alturas);
 
-  // A primeira tecla é uma branca no ou abaixo desse limite.
-  while (
-    startMidi > 21 &&
-    !WHITE_PITCHES.includes(((startMidi % 12) + 12) % 12)
-  ) {
-    startMidi -= 1;
+  // A última branca no ou abaixo da nota mais grave e a primeira no ou
+  // acima da mais aguda delimitam a faixa da peça no piano.
+  let iGrave = -1;
+  let iAguda = -1;
+
+  for (let i = 0; i < PIANO_BRANCAS.length; i += 1) {
+    if (PIANO_BRANCAS[i] <= grave) iGrave = i;
+    if (iAguda === -1 && PIANO_BRANCAS[i] >= aguda) iAguda = i;
   }
 
-  const maisAguda = Math.min(108, Math.max(...alturas) + 12);
+  if (iGrave === -1 || iAguda === -1) return { startMidi: 48, octaves: 2 };
+
+  const necessarias = iAguda - iGrave + 1;
+  // Até uma oitava de contexto abaixo, só com a folga que a janela mínima
+  // tiver — peça mais larga que ela começa na própria nota mais grave.
+  const margem = Math.min(
+    7,
+    Math.max(0, MIN_VISIBLE_WHITE_KEYS - necessarias),
+  );
+  const startMidi = Math.min(
+    PIANO_BRANCAS[Math.max(0, iGrave - margem)],
+    maxStartMidi(MIN_VISIBLE_WHITE_KEYS),
+  );
+
+  const maisAguda = Math.min(108, aguda + 12);
   const octaves = Math.max(1, Math.ceil((maisAguda - startMidi + 1) / 12));
 
   return { startMidi, octaves: Math.min(4, octaves) };
@@ -113,6 +184,8 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   const [fullScoreOpen, setFullScoreOpen] = useState(false);
   const [mode, setMode] = useState("wait"); // "play" | "wait"
   const [bpm, setBpm] = useState(() => clampBpm(bpmDoPattern));
+  /** Volume do piano (0..1), persistido; slider 0–100%. Só o piano. */
+  const [pianoVolume, setPianoVolumeState] = useState(() => getPianoVolume());
 
   /** O BPM da montagem — o efeito de criação só usa este valor (mudanças
       depois vão pelo `setBpm`, nunca recriando o transporte). */
@@ -188,12 +261,17 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     estado?.status === "running" || estado?.status === "paused";
 
   const soando = useMemo(
-    () => (soandoAtivo ? soundingNow(eventos, elapsedMs / 1000) : []),
-    [eventos, elapsedMs, soandoAtivo],
+    () =>
+      soandoAtivo
+        ? alturasSoando(eventos, elapsedMs, {
+            mode,
+            status: estado?.status,
+            pending: estado?.pending,
+          })
+        : [],
+    [eventos, elapsedMs, soandoAtivo, mode, estado],
   );
 
-  // Teclado acende sozinho: quem toca (o aluno ou o padrão durante a
-  // execução) aparece acesa — união sem duplicar.
   const pressedExibidos = useMemo(
     () => [...new Set([...pressed, ...soando])],
     [pressed, soando],
@@ -202,11 +280,10 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   const tecladoDoPatternMemo = useMemo(() => tecladoDoPattern(pattern), [pattern]);
   const { startMidi: inicioPeca } = tecladoDoPatternMemo;
 
-  // A janela do teclado: 4 oitavas, as mais graves por padrão. O aluno
-  // pode levar a janela para qualquer parte do teclado com os botões —
-  // a decisão do aluno prevalece sobre a automática (que é o modo inicial).
-  // Quantas oitavas cabem na tela: observa a largura do container do
-  // teclado e cresce até o piano inteiro (A0..C8) conforme a tela permite.
+  // A janela do teclado começa nas alturas da peça e cresce conforme a
+  // largura disponível (2 oitavas no mínimo, até o piano inteiro). O aluno
+  // pode levar a janela para outra parte do teclado com os botões — a
+  // decisão dele prevalece sobre a automática (que é o modo inicial).
   const tecladoContainerRef = useRef(null);
   const [larguraTeclado, setLarguraTeclado] = useState(0);
 
@@ -231,23 +308,34 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     return () => observer.disconnect();
   }, []);
 
-  const octavesTeclado = useMemo(() => {
-    if (larguraTeclado === 0) return 4;
+  // Quantas teclas brancas cabem na largura medida. Sem medição (SSR ou
+  // primeira renderização) o mínimo de 2 oitavas (14 brancas) vale.
+  const { whiteCount } = useMemo(
+    () => teclasVisiveis(larguraTeclado),
+    [larguraTeclado],
+  );
 
-    // ~160 px por oitava, teto de 5 oitavas: teclas em torno de 25 px —
-    // visíveis sem ocupar o piano inteiro em telas grandes.
-    return Math.max(3, Math.min(5, Math.floor(larguraTeclado / 160)));
-  }, [larguraTeclado]);
+  // O início mais agudo possível: a primeira branca da última faixa que
+  // ainda cabe até C8. Impede o teclado de passar do topo do piano.
+  const inicioMaximoTeclado = useMemo(
+    () => maxStartMidi(whiteCount),
+    [whiteCount],
+  );
 
   const [inicioTecladoTarget, setInicioTecladoTarget] = useState(() => inicioPeca);
   const [inicioTeclado, setInicioTeclado] = useState(() => inicioPeca);
 
+  // O clamp é só de exibição: o alvo continua guardando a âncora da peça.
+  // Se o alvo fosse mutado para o teto da janela atual, abrir numa janela
+  // larga e estreitar depois perderia a âncora para sempre (`maxStartMidi`
+  // cai conforme `whiteCount` cresce). O deslize manual do aluno é
+  // clampado em `moverTeclado`.
   const startTeclado = useMemo(
     () =>
-      octavesTeclado >= 7
-        ? 21
-        : alignWhite(Math.min(inicioTeclado, 108 - octavesTeclado * 12 + 1)),
-    [octavesTeclado, inicioTeclado],
+      alignWhite(
+        Math.max(21, Math.min(inicioTeclado, inicioMaximoTeclado)),
+      ),
+    [inicioTeclado, inicioMaximoTeclado],
   );
 
   const pending = estado?.pending ?? [];
@@ -292,10 +380,10 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     setInicioTecladoTarget((start) => {
       const alvo = alignWhite(start + delta * 12);
 
-      return Math.max(21, Math.min(61, alvo));
+      return Math.max(21, Math.min(inicioMaximoTeclado, alvo));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- alignWhite é estável
-  }, []);
+  }, [inicioMaximoTeclado]);
 
   // O passo do checkpoint pendente: só notas nesse passo (e com altura
   // pendente) são realçadas — não todas as futuras com a mesma altura.
@@ -310,7 +398,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   // Progresso contínuo no pentagrama (0..1) — orienta a tira a acompanhar
   // a música, como a letra de um teleprompter.
   const passoAtual = useMemo(
-    () => stepAtTime(patternEfetivo, bpm, elapsedMs / 1000),
+    () => stepAtTimeFractional(patternEfetivo, bpm, elapsedMs / 1000),
     [patternEfetivo, bpm, elapsedMs],
   );
   const progressoPentagrama = useMemo(() => {
@@ -637,7 +725,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     };
   }, [deliverFinish]);
 
-  const statusLabel = STATUS_LABELS[estado?.status ?? "idle"] ?? "";
+  const statusLabel = rotuloDoStatus(estado?.status ?? "idle", mode);
 
   return (
     <div className="space-y-5">
@@ -681,193 +769,247 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
         </Button>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="flex gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1">
-          <Button
-            variant={mode === "play" ? "primary" : "ghost"}
-            onClick={() => setMode("play")}
-          >
-            <Play className="h-4 w-4 shrink-0" /> Ouvir
-          </Button>
-          <Button
-            variant={mode === "wait" ? "primary" : "ghost"}
-            onClick={() => setMode("wait")}
-          >
-            Esperar
-          </Button>
-        </div>
-
-        {hasBothHands ? (
-          <div
-            role="group"
-            aria-label="Mãos"
-            className="flex gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
-          >
+      <div className="space-y-2">
+        <div data-row="modo" className="flex flex-wrap items-center gap-2">
+          <div className="flex gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1">
             <Button
-              variant={mao === "ambas" ? "primary" : "ghost"}
-              onClick={() => setMao("ambas")}
+              variant={mode === "play" ? "primary" : "ghost"}
+              onClick={() => setMode("play")}
             >
-              Ambas
+              <Play className="h-4 w-4 shrink-0" /> Ouvir
             </Button>
             <Button
-              variant={mao === "direita" ? "primary" : "ghost"}
-              onClick={() => setMao("direita")}
+              variant={mode === "wait" ? "primary" : "ghost"}
+              onClick={() => setMode("wait")}
             >
-              Só direita
-            </Button>
-            <Button
-              variant={mao === "esquerda" ? "primary" : "ghost"}
-              onClick={() => setMao("esquerda")}
-            >
-              Só esquerda
+              Esperar
             </Button>
           </div>
-        ) : null}
 
-        {/* F6-03 — Loop de trecho: marca o passo atual como início/fim do
-            trecho que se repete. */}
-        <div
-          role="group"
-          aria-label="Loop de trecho"
-          className="flex gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
-        >
-          <Button
-            variant={loopAtivo ? "primary" : "ghost"}
-            onClick={handleMarcarLoopInicio}
-            className="shrink-0 rounded-lg px-2"
+          {hasBothHands ? (
+            <div
+              role="group"
+              aria-label="Mãos"
+              className="flex gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
+            >
+              <Button
+                variant={mao === "ambas" ? "primary" : "ghost"}
+                onClick={() => setMao("ambas")}
+              >
+                Ambas
+              </Button>
+              <Button
+                variant={mao === "direita" ? "primary" : "ghost"}
+                onClick={() => setMao("direita")}
+              >
+                Só direita
+              </Button>
+              <Button
+                variant={mao === "esquerda" ? "primary" : "ghost"}
+                onClick={() => setMao("esquerda")}
+              >
+                Só esquerda
+              </Button>
+            </div>
+          ) : null}
+
+          {/* F6-03 — Loop de trecho: marca o passo atual como início/fim do
+              trecho que se repete. */}
+          <div
+            role="group"
+            aria-label="Loop de trecho"
+            className="flex max-w-full flex-wrap gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
           >
-            <Play className="h-4 w-4 shrink-0 mr-1" />
-            Início do loop
+            <Button
+              variant={loopAtivo ? "primary" : "ghost"}
+              onClick={handleMarcarLoopInicio}
+              className="shrink-0 rounded-lg px-2"
+            >
+              <Play className="h-4 w-4 shrink-0 mr-1" />
+              Início do loop
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={handleMarcarLoopFim}
+              disabled={loopInicio === null}
+              className="shrink-0 rounded-lg px-2"
+            >
+              <Square className="h-4 w-4 shrink-0 mr-1" />
+              Fim do loop
+            </Button>
+            <Button
+              variant="ghost"
+              onClick={handleSemLoop}
+              disabled={!loopInicio && !loopFim}
+              className="shrink-0 rounded-lg px-2"
+            >
+              Sem loop
+            </Button>
+          </div>
+        </div>
+
+        {/* Linha de transporte: os mesmos controles nas mesmas posições em
+            qualquer estado. A pausa tem slot fixo e os rótulos que mudam de
+            texto têm largura fixa, para nada deslocar durante o estudo. */}
+        <div data-row="transporte" className="flex flex-wrap items-center gap-2">
+          <div
+            role="group"
+            className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
+            aria-label="Andamento"
+          >
+            <button
+              type="button"
+              onClick={() => setBpm((atual) => clampBpm(atual - 1))}
+              disabled={bpm <= MIN_BPM}
+              aria-label="Diminuir andamento em 1 BPM"
+              className="grid h-11 w-11 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Minus className="h-4 w-4" />
+            </button>
+            <span className="min-w-20 px-1 text-center font-mono text-sm font-bold tabular-nums text-slate-100">
+              {bpm}
+              <span className="ml-1 text-[10px] font-semibold text-slate-500">BPM</span>
+            </span>
+            <button
+              type="button"
+              onClick={() => setBpm((atual) => clampBpm(atual + 1))}
+              disabled={bpm >= MAX_BPM}
+              aria-label="Aumentar andamento em 1 BPM"
+              className="grid h-11 w-11 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          </div>
+
+          <input
+            type="range"
+            min={MIN_BPM}
+            max={MAX_BPM}
+            value={bpm}
+            onChange={(event) => setBpm(clampBpm(Number(event.target.value)))}
+            aria-label="Andamento em BPM"
+            className="h-11 w-28 accent-amber-500"
+          />
+
+          {/* Volume do piano sem estouro: slider 0–100%, persistido. Só o
+              piano; metrônomo, trilha e bateria não são afetados. */}
+          <div
+            role="group"
+            className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
+            aria-label="Volume do piano"
+          >
+            <span className="px-1 text-[10px] font-semibold uppercase text-slate-500">Volume</span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              value={Math.round(pianoVolume * 100)}
+              onChange={(event) => {
+                const volume = clampPianoVolume(Number(event.target.value) / 100);
+                setPianoVolumeState(volume);
+                setPianoVolume(volume);
+              }}
+              aria-label="Volume do piano em porcentagem"
+              aria-valuetext={`${Math.round(pianoVolume * 100)}%`}
+              className="h-11 w-28 accent-amber-500"
+            />
+            <span className="min-w-12 px-1 text-right font-mono text-sm font-bold tabular-nums text-slate-100">
+              {Math.round(pianoVolume * 100)}%
+            </span>
+          </div>
+
+          <div
+            role="group"
+            className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
+            aria-label="Zoom na leitura (segundos)"
+          >
+            <button
+              type="button"
+              onClick={() => zoomWindow(-1)}
+              disabled={windowSeconds <= WINDOW_CHOICES[0]}
+              aria-label="Diminuir a janela de leitura"
+              className="grid h-11 w-11 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Minus className="h-4 w-4" />
+            </button>
+            <span className="px-1 font-mono text-sm font-bold tabular-nums text-slate-100">
+              {windowSeconds} s
+            </span>
+            <button
+              type="button"
+              onClick={() => zoomWindow(1)}
+              disabled={windowSeconds >= WINDOW_CHOICES[WINDOW_CHOICES.length - 1]}
+              aria-label="Aumentar a janela de leitura"
+              className="grid h-11 w-11 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <Plus className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* Slot sempre renderizado: parado, pausado ou tocando, ocupa a
+              mesma caixa e os vizinhos nunca se deslocam. */}
+          <div
+            data-slot="pausa"
+            className="flex h-11 w-32 shrink-0 items-center justify-center"
+          >
+            {tocando && mode === "play" && estado?.status === "running" && (
+              <Button onClick={handlePausarRetomar} variant="ghost" className="w-full px-2">
+                <Pause className="h-4 w-4 shrink-0 mr-2" /> Pausar
+              </Button>
+            )}
+            {estado?.status === "paused" && (
+              <Button onClick={handlePausarRetomar} variant="ghost" className="w-full px-2">
+                <Play className="h-4 w-4 shrink-0 mr-2" /> Continuar
+              </Button>
+            )}
+          </div>
+
+          <Button onClick={handleComecarParar} data-acao="transporte" className="w-32 shrink-0">
+            {tocando ? (
+              <>
+                <Square className="h-4 w-4 shrink-0" /> Parar
+              </>
+            ) : (
+              <>
+                <Play className="h-4 w-4 shrink-0" /> Começar
+              </>
+            )}
           </Button>
+
+          {/* F6-06 — conexão com teclado MIDI USB (Web MIDI). */}
           <Button
+            onClick={handleTecladoMidi}
             variant="ghost"
-            onClick={handleMarcarLoopFim}
-            disabled={loopInicio === null}
-            className="shrink-0 rounded-lg px-2"
+            disabled={!midiSuportado}
+            data-acao="midi"
+            className="h-11 w-64 max-w-full shrink-0 whitespace-nowrap"
           >
-            <Square className="h-4 w-4 shrink-0 mr-1" />
-            Fim do loop
-          </Button>
-          <Button
-            variant="ghost"
-            onClick={handleSemLoop}
-            disabled={!loopInicio && !loopFim}
-            className="shrink-0 rounded-lg px-2"
-          >
-            Sem loop
+            <Keyboard className="h-4 w-4 shrink-0 mr-2" />
+            {midiConectado ? "Desconectar teclado MIDI" : "Conectar teclado MIDI"}
           </Button>
         </div>
 
-        <div
-          role="group"
-          className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
-          aria-label="Andamento"
+        {/* Status em linha própria e com altura reservada: o texto muda de
+            estado sem empurrar a partitura e o teclado para cima/baixo.
+            `data-status` separa este status do loading do ScoreView. */}
+        <p
+          role="status"
+          data-status="modulo-midi"
+          className="min-h-5 text-[11px] text-slate-500"
         >
-          <button
-            type="button"
-            onClick={() => setBpm((atual) => clampBpm(atual - 1))}
-            disabled={bpm <= MIN_BPM}
-            aria-label="Diminuir andamento em 1 BPM"
-            className="grid h-9 w-9 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Minus className="h-4 w-4" />
-          </button>
-          <span className="px-1 font-mono text-sm font-bold tabular-nums text-slate-100">
-            {bpm}
-            <span className="ml-1 text-[10px] font-semibold text-slate-500">BPM</span>
-          </span>
-          <button
-            type="button"
-            onClick={() => setBpm((atual) => clampBpm(atual + 1))}
-            disabled={bpm >= MAX_BPM}
-            aria-label="Aumentar andamento em 1 BPM"
-            className="grid h-9 w-9 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Plus className="h-4 w-4" />
-          </button>
-        </div>
+          {statusLabel}
+        </p>
 
-        <input
-          type="range"
-          min={MIN_BPM}
-          max={MAX_BPM}
-          value={bpm}
-          onChange={(event) => setBpm(clampBpm(Number(event.target.value)))}
-          aria-label="Andamento em BPM"
-          className="h-2 w-28 accent-amber-500"
-        />
-
-        <div
-          role="group"
-          className="flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/50 p-1"
-          aria-label="Zoom na leitura (segundos)"
-        >
-          <button
-            type="button"
-            onClick={() => zoomWindow(-1)}
-            disabled={windowSeconds <= WINDOW_CHOICES[0]}
-            aria-label="Diminuir a janela de leitura"
-            className="grid h-9 w-9 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Minus className="h-4 w-4" />
-          </button>
-          <span className="px-1 font-mono text-sm font-bold tabular-nums text-slate-100">
-            {windowSeconds} s
-          </span>
-          <button
-            type="button"
-            onClick={() => zoomWindow(1)}
-            disabled={windowSeconds >= WINDOW_CHOICES[WINDOW_CHOICES.length - 1]}
-            aria-label="Aumentar a janela de leitura"
-            className="grid h-9 w-9 place-items-center rounded-lg text-slate-200 transition hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-40"
-          >
-            <Plus className="h-4 w-4" />
-          </button>
-        </div>
-
-        {tocando && mode === "play" && estado?.status === "running" && (
-          <Button onClick={handlePausarRetomar} variant="ghost" className="h-11">
-            <Pause className="h-4 w-4 shrink-0 mr-2" /> Pausar
-          </Button>
-        )}
-        {estado?.status === "paused" && (
-          <Button onClick={handlePausarRetomar} variant="ghost" className="h-11">
-            <Play className="h-4 w-4 shrink-0 mr-2" /> Continuar
-          </Button>
-        )}
-        <Button onClick={handleComecarParar} className="shrink-0">
-          {tocando ? (
-            <>
-              <Square className="h-4 w-4 shrink-0" /> Parar
-            </>
-          ) : (
-            <>
-              <Play className="h-4 w-4 shrink-0" /> Começar
-            </>
-          )}
-        </Button>
-
-        {/* F6-06 — conexão com teclado MIDI USB (Web MIDI). */}
-        <Button
-          onClick={handleTecladoMidi}
-          variant="ghost"
-          disabled={!midiSuportado}
-          className="h-11"
-        >
-          <Keyboard className="h-4 w-4 shrink-0 mr-2" />
-          {midiConectado ? "Desconectar teclado MIDI" : "Conectar teclado MIDI"}
-        </Button>
         {!midiSuportado && (
           <p className="text-[11px] text-slate-500">
             Este navegador não suporta Web MIDI — use um navegador com
             suporte a teclado MIDI.
           </p>
         )}
-
-        <p className="text-[11px] text-slate-500">{statusLabel}</p>
       </div>
 
-      <Card className="min-h-[420px] flex flex-col gap-4">
+      <Card className="w-full min-h-[420px] flex flex-col gap-4">
         {tab === "pentagrama" && (
           <ScoreView
             pattern={patternEfetivo}
@@ -887,7 +1029,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
               <button
                 type="button"
                 onClick={() => setFullScoreOpen(true)}
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20"
               >
                 <Maximize2 className="h-3.5 w-3.5" aria-hidden="true" />
                 Tela cheia
@@ -924,7 +1066,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
             height={300}
             elapsedMs={elapsedMs}
             startMidi={startTeclado}
-            octaves={octavesTeclado}
+            whiteCount={whiteCount}
             windowSeconds={windowSeconds}
             style={estiloCaindo ?? undefined}
           />
@@ -942,14 +1084,14 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
         {/* O teclado virtual é o instrumento do aluno. As alturas do
             checkpoint pendente ficam acesas (anel âmbar) para ele saber o
             que tocar a seguir. `pressedExibidos` acende as teclas que ele
-            segura e as que estão soando do padrão. Os botões ‹ › mudam a
-            janela de 4 oitavas em qualquer direção — a escolha do aluno
-            prevalece; em modo automático, a janela segue o checkpoint. */}
+            segura e as que estão soando do padrão. A janela começa na faixa
+            da peça e não se move sozinha durante a execução: os botões ‹ ›
+            — que a deslocam em 12 semitons — são a única forma de movê-la. */}
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => moverTeclado(-1)}
-            disabled={octavesTeclado >= 7 || inicioTecladoTarget <= 21}
+            disabled={inicioTecladoTarget <= 21}
             aria-label="Janela de baixo (12 semitons)"
             className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 transition hover:bg-slate-800 disabled:opacity-30"
           >
@@ -962,7 +1104,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
           >
             <PianoKeyboard
               startMidi={startTeclado}
-              octaves={octavesTeclado}
+              whiteCount={whiteCount}
               highlight={pending}
               pressed={pressedExibidos}
               onPress={handleKeyboardPress}
@@ -972,10 +1114,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
           <button
             type="button"
             onClick={() => moverTeclado(1)}
-            disabled={
-              octavesTeclado >= 7 ||
-              inicioTecladoTarget >= 108 - octavesTeclado * 12 + 1
-            }
+            disabled={inicioTecladoTarget >= inicioMaximoTeclado}
             aria-label="Janela de cima (12 semitons)"
             className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-slate-800 bg-slate-900 text-slate-300 transition hover:bg-slate-800 disabled:opacity-30"
           >

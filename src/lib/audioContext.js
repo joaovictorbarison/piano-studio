@@ -16,6 +16,8 @@
  * (normalmente, apenas não toca som).
  */
 
+import { disposePianoOutput, resetPianoOutputForTests } from "./pianoOutput.js";
+
 /** O contexto compartilhado do app (`null` enquanto não foi criado). */
 let contexto = null;
 
@@ -89,6 +91,14 @@ export function closeAudioContext() {
 
   if (!ctx) return;
 
+  // Desmonta a cadeia de saída do piano deste contexto (sem tocar em
+  // metrônomo/AudioTrack/bateria, que não passam por `pianoOutput`).
+  try {
+    disposePianoOutput(ctx);
+  } catch {
+    // Não pode impedir o encerramento.
+  }
+
   try {
     ctx.close().catch(() => {});
   } catch {
@@ -107,4 +117,5 @@ export function closeAudioContext() {
 export function resetAudioContextForTests() {
   contexto = null;
   audioEncerrado = false;
+  resetPianoOutputForTests();
 }

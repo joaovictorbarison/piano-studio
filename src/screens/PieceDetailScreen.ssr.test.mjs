@@ -9,7 +9,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, rmSync, mkdirSync } from "node:fs";
+import { mkdtempSync, writeFileSync, rmSync, mkdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 
@@ -98,4 +98,13 @@ test("peça sem partitura embutida não mostra o botão nem o crédito", { timeo
   const html = renderPiece({ catalogId: "yesterday" });
   assert.doesNotMatch(html, /Tocar/);
   assert.doesNotMatch(html, /Partitura:/);
+});
+
+test("Tocar esta partitura (MIDI) não recebe o evento de clique como anexo", () => {
+  // `onClick={handlePlayMidi}` passava o MouseEvent como `attachment`, e a
+  // leitura falhava com "arquivo não encontrado". Sem DOM no projeto, a
+  // trava é no nível da fonte — o handler é chamado sem argumento.
+  const src = readFileSync(new URL("./PieceDetailScreen.jsx", import.meta.url), "utf8");
+  assert.match(src, /onClick=\{\(\) => handlePlayMidi\(\)\}/);
+  assert.doesNotMatch(src, /onClick=\{handlePlayMidi\}/);
 });

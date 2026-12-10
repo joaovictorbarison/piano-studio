@@ -24,7 +24,7 @@ import { useState } from "react";
 
 import { classNames } from "../lib/classNames.js";
 import {
-  buildKeys,
+  buildKeysForWhiteCount,
   geometriaDoTeclado,
 } from "../lib/keyboardGeometry.js";
 import { noteName } from "../lib/pianoPlayer.js";
@@ -34,7 +34,7 @@ const BLACK_KEY_HEIGHT_RATIO = 0.6;
 
 export function PianoKeyboard({
   startMidi = 48,
-  octaves = 2,
+  whiteCount = 14,
   highlight = [],
   pressed = [],
   onPress,
@@ -45,7 +45,7 @@ export function PianoKeyboard({
   // o transporte sabe; o estado local é o que o dedo fez.
   const [active, setActive] = useState([]);
 
-  const { whiteKeys, blackKeys } = buildKeys(startMidi, octaves);
+  const { whiteKeys, blackKeys } = buildKeysForWhiteCount(startMidi, whiteCount);
   const { larguraPreta, recuoEsquerdo, recuoDireito, posicaoPreta } =
     geometriaDoTeclado(whiteKeys, blackKeys);
 
@@ -142,7 +142,7 @@ export function PianoKeyboard({
       role="group"
       aria-label="Teclado virtual"
       className={classNames(
-        "relative w-full touch-none select-none overflow-hidden rounded-xl border border-slate-700 bg-slate-950",
+        "relative w-full min-w-0 flex-1 touch-none select-none overflow-hidden rounded-xl border border-slate-700 bg-slate-950",
         className,
       )}
     >

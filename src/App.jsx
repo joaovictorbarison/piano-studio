@@ -25,6 +25,7 @@ import {
   SaveErrorBanner,
   Toast,
 } from "./components/ui.jsx";
+import { mainClassName } from "./lib/appShell.js";
 import { classNames } from "./lib/classNames.js";
 import {
   createAudioTrack,
@@ -2434,7 +2435,7 @@ export default function App() {
           userName={state.settings.userName}
         />
 
-        <main className="mx-auto w-full max-w-5xl px-4 pb-28 pt-5 md:px-8 md:pb-12 md:pt-8">
+        <main className={mainClassName(screen)}>
           {saveError && <SaveErrorBanner message={saveError} />}
           {renderScreen()}
         </main>

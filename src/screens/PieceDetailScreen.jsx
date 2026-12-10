@@ -437,7 +437,19 @@ export function PieceDetailScreen({
                 {pdfPlayback.credit}
               </p>
               <p className="mt-1 text-[10px] text-slate-500">
-                Licença: {pdfPlayback.license}
+                Licença:{" "}
+                {pdfPlayback.licenseUrl ? (
+                  <a
+                    href={pdfPlayback.licenseUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline decoration-slate-600 underline-offset-2 hover:text-slate-300"
+                  >
+                    {pdfPlayback.license}
+                  </a>
+                ) : (
+                  pdfPlayback.license
+                )}
               </p>
               {pdfPlayback.sourceUrl ? (
                 <a
@@ -677,7 +689,10 @@ export function PieceDetailScreen({
             <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {midiAttachment ? (
                 <Button
-                  onClick={handlePlayMidi}
+                  // Sem argumento: passar o handler direto no onClick entregaria
+                  // o evento de clique como se fosse o anexo, e a leitura
+                  // falharia com "arquivo não encontrado".
+                  onClick={() => handlePlayMidi()}
                   disabled={attachmentBusy || openingAttachment}
                 >
                   <Play className="h-4 w-4" />

@@ -27,6 +27,7 @@
  */
 
 import { getAudioContext } from "./audioContext.js";
+import { clampGain, getPianoOutput, parseFiniteNumber } from "./pianoOutput.js";
 import { isMidiInPianoRange, playSynthNote } from "./pianoSynth.js";
 
 /** Pasta (dentro de `public/`) onde ficam as amostras de piano. */
@@ -51,8 +52,11 @@ const NOTE_NAMES = [
 /** Velocidade que separa a camada suave da camada forte. */
 const LAYER_THRESHOLD = 0.55;
 
-/** Velocidade usada quando o chamador não informa nenhuma. */
-const DEFAULT_VELOCITY = 0.8;
+/**
+ * Velocidade usada quando o chamador não informa nenhuma (ou informa um
+ * valor inválido). Conservadora, para não estourar.
+ */
+const DEFAULT_VELOCITY = 0.75;
 
 /**
  * Cache em memória: altura → camada → amostra.
@@ -186,7 +190,7 @@ function decodeAudio(context, arrayBuffer) {
  *
  * @param {number} midi Altura MIDI.
  * @param {number} [layer] Camada (1 = suave, 2 = forte). Padrão: 2, a camada
- *   forte — a velocidade padrão do player (0,8) cai na camada 2.
+ *   forte — a velocidade padrão do player (0,75) cai na camada 2.
  * @returns {Promise<AudioBuffer|null>} A amostra ou `null`.
  */
 export async function loadPianoNote(midi, layer = pickPianoLayer(DEFAULT_VELOCITY)) {
@@ -227,14 +231,18 @@ export async function loadPianoNote(midi, layer = pickPianoLayer(DEFAULT_VELOCIT
 }
 
 /**
- * Agenda uma amostra no contexto de áudio compartilhado.
+ * Agenda uma amostra no contexto de áudio compartilhado, pela saída do
+ * piano sem estouro (`pianoOutput`).
  *
  * @param {AudioBuffer} buffer A amostra pronta.
- * @param {number} velocity Velocidade do toque (0 a 1).
+ * @param {number} velocity Velocidade do toque; normalizada em [0,1]
+ *   (inválida volta ao padrão, nunca `NaN`, nunca estoura).
  * @param {number} when Atraso, em segundos, a partir de agora.
+ * @param {number} [masterVolume=1] Escala master da amostra (ex.: volume
+ *   do piano); o resultado é clampado em [0,1].
  * @returns {void}
  */
-function scheduleSample(buffer, velocity, when) {
+export function scheduleSample(buffer, velocity, when, masterVolume = 1) {
   const context = getAudioContext();
 
   if (!context) return;
@@ -243,15 +251,38 @@ function scheduleSample(buffer, velocity, when) {
 
   fonte.buffer = buffer;
 
-  // A dinâmica vem da camada escolhida (suave ou forte) e o volume final é
-  // a velocidade do toque.
+  // A dinâmica vem da camada escolhida (suave ou forte); o volume da nota
+  // é `clamp(velocity * masterVolume, 0, 1)`, clampado **uma vez no
+  // resultado**: `velocity` normalizada [0,1] × `masterVolume` clampado
+  // [0,1] → clamp(...,0,1). Velocidade/master inválidos → padrão seguro
+  // (nunca `0` acidental, nunca `NaN`). O volume do usuário entra uma vez
+  // no `masterGain` da saída do piano (`pianoOutput`); aqui não se duplica.
   const ganho = context.createGain();
 
-  ganho.gain.value = velocity;
+  ganho.gain.value = clampGain(normalizeVelocity(velocity) * normalizeMaster(masterVolume));
 
   fonte.connect(ganho);
-  ganho.connect(context.destination);
+  // Nunca direto em `context.destination`: input → compressor → master → destination.
+  ganho.connect(getPianoOutput(context) ?? context.destination);
   fonte.start(context.currentTime + when);
+}
+
+/** Velocidade normalizada em [0,1]; inválida volta ao padrão (nunca `NaN`, nunca `0` acidental). */
+function normalizeVelocity(velocity) {
+  const numeric = parseFiniteNumber(velocity);
+
+  if (numeric === null) return DEFAULT_VELOCITY;
+
+  return Math.min(1, Math.max(0, numeric));
+}
+
+/** `masterVolume` clampado em [0,1]; inválido → 1 (sem efeito, nunca `0` acidental). */
+function normalizeMaster(masterVolume) {
+  const numeric = parseFiniteNumber(masterVolume);
+
+  if (numeric === null) return 1;
+
+  return Math.min(1, Math.max(0, numeric));
 }
 
 /**
@@ -299,25 +330,28 @@ function warmCache(midi, layer) {
  * @returns {void}
  */
 export function playPianoNote(midi, { velocity = DEFAULT_VELOCITY, when = 0 } = {}) {
+  // Velocidade normalizada [0,1]; inválida volta ao padrão (nunca silencia total).
+  const velocidade = normalizeVelocity(velocity);
+
   if (!hasPianoSample(midi)) {
     // Fora da faixa do piano: sintetizador, sem tocar a rede.
-    playFallback(midi, velocity, when);
+    playFallback(midi, velocidade, when);
     return;
   }
 
-  const layer = pickPianoLayer(velocity);
+  const layer = pickPianoLayer(velocidade);
   const entrada = cacheEntry(midi, layer);
 
   if (entrada) {
     try {
-      scheduleSample(entrada, velocity, when);
+      scheduleSample(entrada, velocidade, when);
       return;
     } catch {
       // A agendação falhou: o sintetizador assume.
     }
   }
 
-  playFallback(midi, velocity, when);
+  playFallback(midi, velocidade, when);
 
   if (entrada === undefined) {
     // Nunca tentamos esta camada: vale buscar em segundo plano.

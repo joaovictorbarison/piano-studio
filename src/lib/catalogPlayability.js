@@ -4,8 +4,9 @@
  * Três fontes alimentam o botão de partitura:
  * 1. padrões tocáveis (`patternId`) — notas caindo, modo espera, áudio;
  * 2. partituras eruditas embutidas (`ERUDITE_SCORES`) — MIDI do app;
- * 3. partituras em domínio público como PDF (`PD_PDFS`) — leitura da imagem,
- *    sem notas caindo nem áudio do motor.
+ * 3. partituras em PDF (`PD_PDFS`) — scans em domínio público ou edição
+ *    CC BY-SA do Instituto Musica Brasilis; leitura da imagem, sem notas
+ *    caindo nem áudio do motor.
  *
  * Este helper unifica as três, devolvendo `null` quando a peça é protegida
  * ou não tem nada associado.

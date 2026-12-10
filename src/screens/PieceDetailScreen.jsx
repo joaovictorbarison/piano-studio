@@ -437,7 +437,19 @@ export function PieceDetailScreen({
                 {pdfPlayback.credit}
               </p>
               <p className="mt-1 text-[10px] text-slate-500">
-                Licença: {pdfPlayback.license}
+                Licença:{" "}
+                {pdfPlayback.licenseUrl ? (
+                  <a
+                    href={pdfPlayback.licenseUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline decoration-slate-600 underline-offset-2 hover:text-slate-300"
+                  >
+                    {pdfPlayback.license}
+                  </a>
+                ) : (
+                  pdfPlayback.license
+                )}
               </p>
               {pdfPlayback.sourceUrl ? (
                 <a

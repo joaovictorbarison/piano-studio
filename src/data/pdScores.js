@@ -1,13 +1,15 @@
 /**
- * Partituras originais em domínio público (PDFs de scans de edições antigas).
+ * Partituras em PDF disponíveis para leitura no ScoreViewer.
  *
  * Estes arquivos NÃO são patterns tocáveis do motor de partitura — são apenas
- * a imagem da partitura original, renderizada pelo ScoreViewer (pdf.js).
- * O aluno lê a partitura como faria com um PDF impresso; não há notas caindo,
- * modo espera nem áudio sincronizado.
+ * a imagem/edição da partitura, renderizada pelo pdf.js. O aluno lê a
+ * partitura como faria com um PDF impresso; não há notas caindo, modo espera
+ * nem áudio sincronizado.
  *
  * Coloque os arquivos em `public/scores/<id>.pdf`, usando o `id` da peça do
  * catálogo como nome de arquivo (ex.: `public/scores/brejeiro.pdf`).
+ * `src/data/pdScores.test.js` falha se uma entrada registrada aqui não tiver
+ * o arquivo correspondente em `public/scores/`.
  *
  * Cada entrada guarda:
  * - `src`: caminho relativo do PDF em `public/` (ex.: `/scores/brejeiro.pdf`)
@@ -18,9 +20,16 @@
  * - `year`: ano de composição (para referência)
  * - `composer`: compositor
  *
- * As melodias destas peças NÃO foram transcritas nota a nota contra a fonte
- * PD (re-check falhou), então entram como ficha de escuta com PDF para leitura,
- * sem partitura tocável do motor.
+ * Política de fonte (ver `docs/LICENCAS.md`):
+ * - preferir sempre scans de edições antigas em domínio público (IMSLP, BBM/USP);
+ * - quando a obra é PD mas só existe edição moderna, é permitido embutir a
+ *   edição do Instituto Musica Brasilis sob CC BY-SA 4.0, com atribuição
+ *   explícita ao editor e à instituição.
+ *
+ * Peças da trilha que ainda NÃO têm PDF (ficam como ficha de escuta, sem botão
+ * de partitura): se-esta-rua-fosse-minha, a-canoa-virou, fui-no-tororo,
+ * cai-cai-balao, marcha-soldado, a-barata-diz-que-tem. Não há scan PD
+ * localizado para elas e a Musica Brasilis não publica partitura avulsa.
  */
 
 export const PD_PDFS = {
@@ -53,10 +62,13 @@ export const PD_PDFS = {
   },
   "com-que-roupa": {
     src: "/scores/com-que-roupa.pdf",
-    credit: "Noel Rosa — Com que roupa? (samba), c. 1930 (edição PD, IMSLP)",
-    license: "Domínio público — Brasil (vida+70) — Noel Rosa †1937 — edição PD; letra não embutida",
-    licenseUrl: "https://imslp.org/wiki/Com_que_roupa%3F_(Rosa,_Noel)",
-    sourceUrl: "https://imslp.org/wiki/Com_que_roupa%3F_(Rosa,_Noel)",
+    credit:
+      "Noel Rosa — Com que roupa? (samba). Editoração: Marcílio Lopes; Instituto Moreira Salles; publicada pela Musica Brasilis",
+    license:
+      "Edição CC BY-SA 4.0 — Instituto Musica Brasilis; obra musical em domínio público (Noel Rosa †1937)",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+    sourceUrl:
+      "https://musicabrasilis.org.br/pt-br/partituras/noel-rosa-com-que-roupa/",
     year: 1930,
     composer: "Noel Rosa",
   },
@@ -71,82 +83,34 @@ export const PD_PDFS = {
   },
   "o-cravo-e-a-rosa": {
     src: "/scores/o-cravo-e-a-rosa.pdf",
-    credit: "O Cravo e a Rosa — cantiga de roda tradicional (PD, tradição oral)",
-    license: "Domínio público (tradicional) — sem autor conhecido — edição PD",
-    licenseUrl: "https://pt.wikisource.org/wiki/O_cravo_e_a_rosa",
-    sourceUrl: "https://pt.wikisource.org/wiki/O_cravo_e_a_rosa",
-    year: null,
-    composer: "Tradicional",
-  },
-  "se-esta-rua-fosse-minha": {
-    src: "/scores/se-esta-rua-fosse-minha.pdf",
-    credit: "Se Esta Rua Fosse Minha — cantiga de roda tradicional (PD, tradição oral)",
-    license: "Domínio público (tradicional) — sem autor conhecido — edição PD",
-    licenseUrl: "https://pt.wikisource.org/wiki/Se_esta_rua_fosse_minha",
-    sourceUrl: "https://pt.wikisource.org/wiki/Se_esta_rua_fosse_minha",
+    credit:
+      "O Cravo e a Rosa — fac-símile de “Cantigas das creanças e do povo e danças populares”, Alexina de Magalhães Pinto (1911), p. 69/70",
+    license:
+      "Domínio público — obra publicada em 1911; digitalização da Biblioteca Brasiliana Guita e José Mindlin (USP)",
+    licenseUrl: "https://digital.bbm.usp.br/handle/bbm/7999",
+    sourceUrl: "https://digital.bbm.usp.br/handle/bbm/7999",
     year: null,
     composer: "Tradicional",
   },
   "terezinha-de-jesus": {
     src: "/scores/terezinha-de-jesus.pdf",
-    credit: "Terezinha de Jesus — cantiga de roda tradicional (PD, tradição oral)",
-    license: "Domínio público (tradicional) — sem autor conhecido — edição PD",
-    licenseUrl: "https://pt.wikisource.org/wiki/Terezinha_de_jesus",
-    sourceUrl: "https://pt.wikisource.org/wiki/Terezinha_de_jesus",
-    year: null,
-    composer: "Tradicional",
-  },
-  "a-canoa-virou": {
-    src: "/scores/a-canoa-virou.pdf",
-    credit: "A Canoa Virou — cantiga de roda tradicional (PD, tradição oral)",
-    license: "Domínio público (tradicional) — sem autor conhecido — edição PD",
-    licenseUrl: "https://pt.wikisource.org/wiki/A_canoa_virou",
-    sourceUrl: "https://pt.wikisource.org/wiki/A_canoa_virou",
-    year: null,
-    composer: "Tradicional",
-  },
-  "fui-no-tororo": {
-    src: "/scores/fui-no-tororo.pdf",
-    credit: "Fui no Tororó — cantiga de roda tradicional (PD, tradição oral)",
-    license: "Domínio público (tradicional) — sem autor conhecido — edição PD",
-    licenseUrl: "https://pt.wikisource.org/wiki/Fui_no_tororo",
-    sourceUrl: "https://pt.wikisource.org/wiki/Fui_no_tororo",
+    credit:
+      "Terezinha de Jesus — fac-símile de “Cantigas das creanças e do povo e danças populares”, Alexina de Magalhães Pinto (1911), p. 64",
+    license:
+      "Domínio público — obra publicada em 1911; digitalização da Biblioteca Brasiliana Guita e José Mindlin (USP)",
+    licenseUrl: "https://digital.bbm.usp.br/handle/bbm/7999",
+    sourceUrl: "https://digital.bbm.usp.br/handle/bbm/7999",
     year: null,
     composer: "Tradicional",
   },
   "sapo-cururu": {
     src: "/scores/sapo-cururu.pdf",
-    credit: "Sapo Cururu — cantiga de roda tradicional (PD, tradição oral)",
-    license: "Domínio público (tradicional) — sem autor conhecido — edição PD",
-    licenseUrl: "https://pt.wikisource.org/wiki/Sapo_cururu",
-    sourceUrl: "https://pt.wikisource.org/wiki/Sapo_cururu",
-    year: null,
-    composer: "Tradicional",
-  },
-  "cai-cai-balao": {
-    src: "/scores/cai-cai-balao.pdf",
-    credit: "Cai, Cai, Balão — cantiga de roda tradicional (PD, tradição oral)",
-    license: "Domínio público (tradicional) — sem autor conhecido — edição PD",
-    licenseUrl: "https://pt.wikisource.org/wiki/Cai_cai_balao",
-    sourceUrl: "https://pt.wikisource.org/wiki/Cai_cai_balao",
-    year: null,
-    composer: "Tradicional",
-  },
-  "marcha-soldado": {
-    src: "/scores/marcha-soldado.pdf",
-    credit: "Marcha Soldado — marcha infantil tradicional (PD, tradição oral)",
-    license: "Domínio público (tradicional) — sem autor conhecido — edição PD",
-    licenseUrl: "https://pt.wikisource.org/wiki/Marcha_soldado",
-    sourceUrl: "https://pt.wikisource.org/wiki/Marcha_soldado",
-    year: null,
-    composer: "Tradicional",
-  },
-  "a-barata-diz-que-tem": {
-    src: "/scores/a-barata-diz-que-tem.pdf",
-    credit: "A Barata Diz Que Tem — cantiga de roda tradicional (PD, tradição oral)",
-    license: "Domínio público (tradicional) — sem autor conhecido — edição PD",
-    licenseUrl: "https://pt.wikisource.org/wiki/A_barata_diz_que_tem",
-    sourceUrl: "https://pt.wikisource.org/wiki/A_barata_diz_que_tem",
+    credit:
+      "Sapo Cururu — fac-símile de “Cantigas das creanças e do povo e danças populares”, Alexina de Magalhães Pinto (1911), p. 41",
+    license:
+      "Domínio público — obra publicada em 1911; digitalização da Biblioteca Brasiliana Guita e José Mindlin (USP)",
+    licenseUrl: "https://digital.bbm.usp.br/handle/bbm/7999",
+    sourceUrl: "https://digital.bbm.usp.br/handle/bbm/7999",
     year: null,
     composer: "Tradicional",
   },
@@ -170,35 +134,44 @@ export const PD_PDFS = {
   },
   "fita-amarela": {
     src: "/scores/fita-amarela.pdf",
-    credit: "Noel Rosa — Fita amarela (samba), c. 1933 (edição PD)",
-    license: "Domínio público — Brasil (vida+70) — Noel Rosa †1937 — edição PD",
-    licenseUrl: "https://imslp.org/wiki/Com_que_roupa%3F_(Rosa,_Noel)",
-    sourceUrl: "https://musicabrasilis.org.br/pt-br/partituras/noel-rosa-fita-amarela/",
+    credit:
+      "Noel Rosa — Fita amarela (samba). Editoração: Thiago Rocha; Instituto Moreira Salles / Coleção José Ramos Tinhorão; publicada pela Musica Brasilis",
+    license:
+      "Edição CC BY-SA 4.0 — Instituto Musica Brasilis; obra musical em domínio público (Noel Rosa †1937)",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+    sourceUrl:
+      "https://musicabrasilis.org.br/pt-br/partituras/noel-rosa-fita-amarela/",
     year: 1933,
     composer: "Noel Rosa",
   },
   "palpite-infeliz": {
     src: "/scores/palpite-infeliz.pdf",
-    credit: "Noel Rosa — Palpite infeliz (samba), 1935 (edição PD)",
-    license: "Domínio público — Brasil (vida+70) — Noel Rosa †1937 — edição PD",
-    licenseUrl: "https://imslp.org/wiki/Com_que_roupa%3F_(Rosa,_Noel)",
-    sourceUrl: "https://musicabrasilis.org.br/pt-br/partituras/noel-rosa-palpite-infeliz/",
+    credit:
+      "Noel Rosa — Palpite infeliz (samba). Editoração: Thiago Rocha; Instituto Moreira Salles / Coleção José Ramos Tinhorão; publicada pela Musica Brasilis",
+    license:
+      "Edição CC BY-SA 4.0 — Instituto Musica Brasilis; obra musical em domínio público (Noel Rosa †1937)",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+    sourceUrl:
+      "https://musicabrasilis.org.br/pt-br/partituras/noel-rosa-palpite-infeliz/",
     year: 1935,
     composer: "Noel Rosa",
   },
   "ultimo-desejo": {
     src: "/scores/ultimo-desejo.pdf",
-    credit: "Noel Rosa — Último desejo (samba), 1937 (edição PD)",
-    license: "Domínio público — Brasil (vida+70) — Noel Rosa †1937 (autoria sem Vadico, verificada) — edição PD",
-    licenseUrl: "https://musicabrasilis.org.br/pt-br/partituras/noel-rosa-ultimo-desejo/",
-    sourceUrl: "https://musicabrasilis.org.br/pt-br/partituras/noel-rosa-ultimo-desejo/",
+    credit:
+      "Noel Rosa — Último desejo (samba). Editoração: Thiago Rocha; Instituto Moreira Salles / Coleção José Ramos Tinhorão; publicada pela Musica Brasilis",
+    license:
+      "Edição CC BY-SA 4.0 — Instituto Musica Brasilis; obra musical em domínio público (Noel Rosa †1937, autoria sem Vadico)",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+    sourceUrl:
+      "https://musicabrasilis.org.br/pt-br/partituras/noel-rosa-ultimo-desejo/",
     year: 1937,
     composer: "Noel Rosa",
   },
 };
 
 /**
- * Busca os dados do PDF de domínio público de uma peça pelo `id` do catálogo.
+ * Busca os dados do PDF de uma peça pelo `id` do catálogo.
  *
  * @param {string|null|undefined} catalogId
  * @returns {Object|null}

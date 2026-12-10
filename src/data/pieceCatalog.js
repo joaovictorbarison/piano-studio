@@ -403,11 +403,9 @@ export const PIECE_CATALOG = [
     externalUrl:
       "https://musicabrasilis.org.br/pt-br/partituras/noel-rosa-com-que-roupa/",
     externalLabel: "Musica Brasilis — Com que roupa? (voz+piano)",
-    license:
-      "Domínio público — Brasil (vida+70) — Noel Rosa †1937 — melodia embutida; cifra própria; letra não embutida",
+    license: "Domínio público — Brasil (vida+70) — Noel Rosa †1937 — partitura em PDF (edição CC BY-SA 4.0 do Instituto Musica Brasilis, com atribuição)",
     notation: "",
-    description:
-      "Samba (c. 1930), de Noel Rosa. Tom Fá maior da edição IMSLP; cifra própria; letra não embutida.",
+    description: "Samba (c. 1930), de Noel Rosa. Partitura em PDF disponível para leitura (voz e piano).",
     collection: "brasil-de-raiz",
     trailOrder: 9,
   },
@@ -443,11 +441,9 @@ export const PIECE_CATALOG = [
     source: "public-domain",
     externalUrl: "https://pt.wikisource.org/wiki/O_cravo_e_a_rosa",
     externalLabel: "Wikisource — só a letra; melodia de tradição oral",
-    license:
-      "Domínio público (tradicional) — melodia embutida; cifra própria; letra não embutida",
+    license: "Domínio público (tradicional) — partitura em PDF (fac-símile de 1911, Biblioteca Brasiliana Guita e José Mindlin/USP)",
     notation: "",
-    description:
-      "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
+    description: "Cantiga de roda tradicional. Partitura em PDF disponível para leitura (fac-símile de 1911).",
     collection: "brasil-de-raiz",
     trailOrder: 11,
   },
@@ -463,11 +459,9 @@ export const PIECE_CATALOG = [
     source: "public-domain",
     externalUrl: "https://pt.wikisource.org/wiki/Se_esta_rua_fosse_minha",
     externalLabel: "Wikisource — só a letra; melodia de tradição oral",
-    license:
-      "Domínio público (tradicional) — melodia embutida; cifra própria; letra não embutida",
+    license: "Domínio público (tradicional) — ficha de escuta, sem partitura embutida (sem scan em domínio público localizado)",
     notation: "",
-    description:
-      "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
+    description: "Cantiga de roda tradicional. Ficha de escuta: áudio e vídeos de referência; sem partitura embutida nesta rodada.",
     collection: "brasil-de-raiz",
     trailOrder: 12,
   },
@@ -483,11 +477,9 @@ export const PIECE_CATALOG = [
     source: "public-domain",
     externalUrl: "https://pt.wikisource.org/wiki/Terezinha_de_jesus",
     externalLabel: "Wikisource — só a letra; melodia de tradição oral",
-    license:
-      "Domínio público (tradicional) — melodia embutida; cifra própria; letra não embutida",
+    license: "Domínio público (tradicional) — partitura em PDF (fac-símile de 1911, Biblioteca Brasiliana Guita e José Mindlin/USP)",
     notation: "",
-    description:
-      "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
+    description: "Cantiga de roda tradicional. Partitura em PDF disponível para leitura (fac-símile de 1911).",
     collection: "brasil-de-raiz",
     trailOrder: 13,
   },
@@ -503,11 +495,9 @@ export const PIECE_CATALOG = [
     source: "public-domain",
     externalUrl: "https://pt.wikisource.org/wiki/A_canoa_virou",
     externalLabel: "Wikisource — só a letra; melodia de tradição oral",
-    license:
-      "Domínio público (tradicional) — melodia embutida; cifra própria; letra não embutida",
+    license: "Domínio público (tradicional) — ficha de escuta, sem partitura embutida (sem scan em domínio público localizado)",
     notation: "",
-    description:
-      "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
+    description: "Cantiga de roda tradicional. Ficha de escuta: áudio e vídeos de referência; sem partitura embutida nesta rodada.",
     collection: "brasil-de-raiz",
     trailOrder: 14,
   },
@@ -523,11 +513,9 @@ export const PIECE_CATALOG = [
     source: "public-domain",
     externalUrl: "https://pt.wikisource.org/wiki/Fui_no_tororo",
     externalLabel: "Wikisource — só a letra; melodia de tradição oral",
-    license:
-      "Domínio público (tradicional) — melodia embutida; cifra própria; letra não embutida",
+    license: "Domínio público (tradicional) — ficha de escuta, sem partitura embutida (sem scan em domínio público localizado)",
     notation: "",
-    description:
-      "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
+    description: "Cantiga de roda tradicional. Ficha de escuta: áudio e vídeos de referência; sem partitura embutida nesta rodada.",
     collection: "brasil-de-raiz",
     trailOrder: 15,
   },
@@ -543,11 +531,9 @@ export const PIECE_CATALOG = [
     source: "public-domain",
     externalUrl: "https://pt.wikisource.org/wiki/Sapo_cururu",
     externalLabel: "Wikisource — só a letra; melodia de tradição oral",
-    license:
-      "Domínio público (tradicional) — melodia embutida; cifra própria; letra não embutida",
+    license: "Domínio público (tradicional) — partitura em PDF (fac-símile de 1911, Biblioteca Brasiliana Guita e José Mindlin/USP)",
     notation: "",
-    description:
-      "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
+    description: "Cantiga de roda tradicional. Partitura em PDF disponível para leitura (fac-símile de 1911).",
     collection: "brasil-de-raiz",
     trailOrder: 16,
   },
@@ -563,11 +549,9 @@ export const PIECE_CATALOG = [
     source: "public-domain",
     externalUrl: "https://pt.wikisource.org/wiki/Cai_cai_balao",
     externalLabel: "Wikisource — só a letra; melodia de tradição oral",
-    license:
-      "Domínio público (tradicional) — melodia embutida; cifra própria; letra não embutida",
+    license: "Domínio público (tradicional) — ficha de escuta, sem partitura embutida (sem scan em domínio público localizado)",
     notation: "",
-    description:
-      "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
+    description: "Cantiga de roda tradicional. Ficha de escuta: áudio e vídeos de referência; sem partitura embutida nesta rodada.",
     collection: "brasil-de-raiz",
     trailOrder: 17,
   },
@@ -583,11 +567,9 @@ export const PIECE_CATALOG = [
     source: "public-domain",
     externalUrl: "https://pt.wikisource.org/wiki/Marcha_soldado",
     externalLabel: "Wikisource — só a letra; melodia de tradição oral",
-    license:
-      "Domínio público (tradicional) — melodia embutida; cifra própria; letra não embutida",
+    license: "Domínio público (tradicional) — ficha de escuta, sem partitura embutida (sem scan em domínio público localizado)",
     notation: "",
-    description:
-      "Marcha infantil tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
+    description: "Marcha infantil tradicional. Ficha de escuta: áudio e vídeos de referência; sem partitura embutida nesta rodada.",
     collection: "brasil-de-raiz",
     trailOrder: 18,
   },
@@ -603,11 +585,9 @@ export const PIECE_CATALOG = [
     source: "public-domain",
     externalUrl: "https://pt.wikisource.org/wiki/A_barata_diz_que_tem",
     externalLabel: "Wikisource — só a letra; melodia de tradição oral",
-    license:
-      "Domínio público (tradicional) — melodia embutida; cifra própria; letra não embutida",
+    license: "Domínio público (tradicional) — ficha de escuta, sem partitura embutida (sem scan em domínio público localizado)",
     notation: "",
-    description:
-      "Cantiga de roda tradicional (Dó maior, arranjo próprio). Ritmo aproximado (tradição oral); cifra própria; letra não embutida.",
+    description: "Cantiga de roda tradicional. Ficha de escuta: áudio e vídeos de referência; sem partitura embutida nesta rodada.",
     collection: "brasil-de-raiz",
     trailOrder: 19,
   },
@@ -624,10 +604,10 @@ export const PIECE_CATALOG = [
     externalUrl: "https://imslp.org/wiki/Odeon_(Nazareth,_Ernesto)",
     externalLabel: "IMSLP — Odeon (tango brasileiro, 1910, PD)",
     license:
-      "Domínio público — Brasil (vida+70) — Nazareth †1934 — ficha de escuta (sem partitura embutida nesta rodada)",
+      "Domínio público — Brasil (vida+70) — Nazareth †1934 — partitura em PDF (edição PD); melodia ainda não transcrita no motor",
     notation: "",
     description:
-      "Tango brasileiro (1910), de Ernesto Nazareth. Ficha de escuta: ouça a levada e a modulação antes de estudar a partitura completa na fonte.",
+      "Tango brasileiro (1910), de Ernesto Nazareth. Partitura em PDF disponível para leitura; nada transcrito para o motor.",
     collection: "brasil-de-raiz",
     trailOrder: 81,
   },
@@ -646,10 +626,10 @@ export const PIECE_CATALOG = [
     externalLabel:
       "Musica Brasilis / Acervo Chiquinha Gonzaga — Corta-Jaca (PD)",
     license:
-      "Domínio público — Brasil (vida+70) — Gonzaga †1935 — ficha de escuta (sem partitura embutida nesta rodada)",
+      "Domínio público — Brasil (vida+70) — Gonzaga †1935 — partitura em PDF (edição PD); melodia ainda não transcrita no motor",
     notation: "",
     description:
-      "Tango/maxixe (1895, publ. 1896), de Chiquinha Gonzaga. Também conhecido como Gaúcho; ficha de escuta, sem partitura embutida nesta rodada.",
+      "Tango/maxixe (1895, publ. 1896), de Chiquinha Gonzaga. Também conhecido como Gaúcho; partitura em PDF disponível para leitura.",
     collection: "brasil-de-raiz",
     trailOrder: 82,
   },
@@ -666,11 +646,9 @@ export const PIECE_CATALOG = [
     externalUrl:
       "https://musicabrasilis.org.br/pt-br/partituras/noel-rosa-fita-amarela/",
     externalLabel: "Musica Brasilis — Fita amarela (voz, CC BY-SA 4.0)",
-    license:
-      "Domínio público — Brasil (vida+70) — Noel Rosa †1937 — ficha de escuta (sem partitura embutida nesta rodada)",
+    license: "Domínio público — Brasil (vida+70) — Noel Rosa †1937 — partitura em PDF (edição CC BY-SA 4.0 do Instituto Musica Brasilis, com atribuição)",
     notation: "",
-    description:
-      "Samba (c. 1933), de Noel Rosa. Ficha de escuta; letra não embutida.",
+    description: "Samba (c. 1933), de Noel Rosa. Partitura em PDF disponível para leitura.",
     collection: "brasil-de-raiz",
     trailOrder: 83,
   },
@@ -687,11 +665,9 @@ export const PIECE_CATALOG = [
     externalUrl:
       "https://musicabrasilis.org.br/pt-br/partituras/noel-rosa-palpite-infeliz/",
     externalLabel: "Musica Brasilis — Palpite infeliz (voz, CC BY-SA 4.0)",
-    license:
-      "Domínio público — Brasil (vida+70) — Noel Rosa †1937 — ficha de escuta (sem partitura embutida nesta rodada)",
+    license: "Domínio público — Brasil (vida+70) — Noel Rosa †1937 — partitura em PDF (edição CC BY-SA 4.0 do Instituto Musica Brasilis, com atribuição)",
     notation: "",
-    description:
-      "Samba (1935), de Noel Rosa. Ficha de escuta; letra não embutida.",
+    description: "Samba (1935), de Noel Rosa. Partitura em PDF disponível para leitura.",
     collection: "brasil-de-raiz",
     trailOrder: 84,
   },
@@ -708,11 +684,9 @@ export const PIECE_CATALOG = [
     externalUrl:
       "https://musicabrasilis.org.br/pt-br/partituras/noel-rosa-ultimo-desejo/",
     externalLabel: "Musica Brasilis — Último desejo (voz, CC BY-SA 4.0)",
-    license:
-      "Domínio público — Brasil (vida+70) — Noel Rosa †1937 (autoria sem Vadico, verificada) — ficha de escuta (sem partitura embutida nesta rodada)",
+    license: "Domínio público — Brasil (vida+70) — Noel Rosa †1937 (autoria sem Vadico) — partitura em PDF (edição CC BY-SA 4.0 do Instituto Musica Brasilis, com atribuição)",
     notation: "",
-    description:
-      "Samba (1937), de Noel Rosa. Ficha de escuta; letra não embutida.",
+    description: "Samba (1937), de Noel Rosa. Partitura em PDF disponível para leitura.",
     collection: "brasil-de-raiz",
     trailOrder: 85,
   },

@@ -362,7 +362,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
         if (current === target) return current;
 
         const diff = target - current;
-        const passo = Math.sign(diff) * Math.max(1, Math.floor(Math.abs(diff) * 0.18));
+        const passo = Math.max(1, Math.floor(Math.abs(diff) * 0.18));
 
         return diff > 0 ? Math.min(target, current + passo) : Math.max(target, current - passo);
       });

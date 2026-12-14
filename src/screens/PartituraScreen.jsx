@@ -21,7 +21,7 @@
  */
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, FileText, Keyboard, Maximize2, Minimize2, Minus, Pause, Play, Plus, Square } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, FileText, Keyboard, Maximize2, Minimize2, Mic, Minus, Pause, Play, Plus, Square } from "lucide-react";
 
 import { buildKeysForWhiteCount, maxStartMidi, MAX_WHITE_KEYS, MIN_VISIBLE_WHITE_KEYS, teclasVisiveis } from "../lib/keyboardGeometry.js";
 import { MAX_BPM, MIN_BPM, clampBpm } from "../lib/metronome.js";
@@ -1023,6 +1023,18 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
           >
             <Keyboard className="h-4 w-4 shrink-0 mr-2" />
             {midiConectado ? "Desconectar teclado MIDI" : "Conectar teclado MIDI"}
+          </Button>
+
+          {/* F6-07 — conexão com microfone (Web Audio API). */}
+          <Button
+            onClick={handleMicrofone}
+            variant="ghost"
+            disabled={!microfoneSuportado}
+            data-acao="microfone"
+            className="h-11 w-64 max-w-full shrink-0 whitespace-nowrap"
+          >
+            <Mic className="h-4 w-4 shrink-0 mr-2" />
+            {microfoneConectado ? "Desconectar microfone" : "Conectar microfone"}
           </Button>
         </div>
 

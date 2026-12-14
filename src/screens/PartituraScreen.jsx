@@ -26,6 +26,7 @@ import { ArrowLeft, ChevronLeft, ChevronRight, FileText, Keyboard, Maximize2, Mi
 import { buildKeysForWhiteCount, maxStartMidi, MAX_WHITE_KEYS, MIN_VISIBLE_WHITE_KEYS, teclasVisiveis } from "../lib/keyboardGeometry.js";
 import { MAX_BPM, MIN_BPM, clampBpm } from "../lib/metronome.js";
 import { connectMidi, supportsWebMidi } from "../lib/midiInput.js";
+import { connectMicrophone, supportsMicrophoneInput } from "../lib/microphoneInput.js";
 import { createPatternTransport } from "../lib/patternPlayer.js";
 import {
   patternCheckpoints,
@@ -599,6 +600,12 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   const [midiSuportado, setMidiSuportado] = useState(() => supportsWebMidi());
   const midiDesconectadoRef = useRef(null);
 
+  const [microfoneConectado, setMicrofoneConectado] = useState(false);
+  const [microfoneSuportado, setMicrofoneSuportado] = useState(() =>
+    supportsMicrophoneInput()
+  );
+  const microfoneDesconectadoRef = useRef(null);
+
   /**
    * F6-06 — Conecta/Desconecta o teclado MIDI (Web MIDI): as notas do
    * teclado disparam as notas da tela (`transporte.pressMidi`).
@@ -626,6 +633,35 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
 
   /** Desconecta o teclado MIDI ao desmontar a tela. */
   useEffect(() => () => midiDesconectadoRef.current?.(), []);
+
+  /** F6-07 — Conecta/Desconecta o microfone (Web Audio API): o áudio do
+   * microfone é analisado e as notas detectadas disparam
+   * `transportRef.current?.pressMidi(midi)`, permitindo usar um piano
+   * acústico ou qualquer teclado físico sem necessidade de MIDI.
+   */
+  const handleMicrofone = useCallback(async () => {
+    if (microfoneConectado) {
+      microfoneDesconectadoRef.current?.();
+      microfoneDesconectadoRef.current = null;
+      setMicrofoneConectado(false);
+      return;
+    }
+
+    const desconectar = await connectMicrophone({
+      onNote: ({ midi }) => transportRef.current?.pressMidi(midi),
+    });
+
+    if (!desconectar) {
+      setMicrofoneSuportado(false);
+      return;
+    }
+
+    microfoneDesconectadoRef.current = desconectar;
+    setMicrofoneConectado(true);
+  }, [microfoneConectado]);
+
+  /** Desconecta o microfone ao desmontar a tela. */
+  useEffect(() => () => microfoneDesconectadoRef.current?.(), []);
 
   /**
    * Cria o transporte e é dona do seu timer.

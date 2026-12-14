@@ -9,8 +9,8 @@
  */
 
 /** Máscara dos tipos de mensagem MIDI relevantes. */
-const TIPO_NOTA_ON = 0x80; // 1000nnnn — note-on (velocidade 0 = note-off).
-const TIPO_NOTA_OFF = 0x90; // 1001nnnn — note-off.
+export const TIPO_NOTA_ON = 0x90; // 1001nnnn — note-on
+export const TIPO_NOTA_OFF = 0x80; // 1000nnnn — note-off (velocidade 0 também significa note-off)
 
 /**
  * `true` quando o navegador suporta a Web MIDI (gecko e chromium com flag).
@@ -66,7 +66,8 @@ export async function connectMidi({
     return null;
   }
 
-  const input = access.inputs.at(Number(inputIndex) || 0);
+  const inputs = Array.from(access.inputs.values());
+  const input = inputs[Number(inputIndex) || 0];
   if (!input) return null;
 
   const onMidimessage = (event) => {
@@ -78,10 +79,15 @@ export async function connectMidi({
     if (!Number.isInteger(midi)) return;
 
     const tipo = status & 0xf0;
-    if (tipo === TIPO_NOTA_ON) {
-      onNote?.({ midi, velocity: data[2] ?? 0 });
+    const velocity = data[2] ?? 0;
+
+    // Nota On com velocidade 0 é equivalente a Note Off (especificação MIDI).
+    if (tipo === TIPO_NOTA_ON && velocity === 0) {
+      onNoteOff?.({ midi, velocity: 0 });
+    } else if (tipo === TIPO_NOTA_ON) {
+      onNote?.({ midi, velocity });
     } else if (tipo === TIPO_NOTA_OFF) {
-      onNoteOff?.({ midi, velocity: data[2] ?? 0 });
+      onNoteOff?.({ midi, velocity });
     }
   };
 

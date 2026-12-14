@@ -103,6 +103,11 @@ export async function connectMicrophone({ onNote = null } = {}) {
     const AudioContextClass =
       window.AudioContext || window.webkitAudioContext;
     ctx = new AudioContextClass();
+
+    // Resumir o contexto de áudio (necessário após interação do usuário)
+    if (ctx.state === 'suspended') {
+      await ctx.resume();
+    }
   } catch {
     stream.getTracks().forEach((t) => t.stop());
     return null;

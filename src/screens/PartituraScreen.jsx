@@ -26,7 +26,11 @@ import { ArrowLeft, ChevronLeft, ChevronRight, FileText, Keyboard, Maximize2, Mi
 import { buildKeysForWhiteCount, maxStartMidi, MAX_WHITE_KEYS, MIN_VISIBLE_WHITE_KEYS, teclasVisiveis } from "../lib/keyboardGeometry.js";
 import { MAX_BPM, MIN_BPM, clampBpm } from "../lib/metronome.js";
 import { connectMidi, supportsWebMidi } from "../lib/midiInput.js";
-import { connectMicrophone, supportsMicrophoneInput } from "../lib/microphoneInput.js";
+import {
+  connectMicrophone,
+  supportsMicrophoneInput,
+  muteMicrophoneDetection,
+} from "../lib/microphoneInput.js";
 import { createPatternTransport } from "../lib/patternPlayer.js";
 import {
   patternCheckpoints,
@@ -420,6 +424,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
    * O aluno apertou uma tecla do teclado: toca a nota e marca a tecla.
    */
   const handleKeyboardPress = useCallback((midi) => {
+    muteMicrophoneDetection();
     setPressed((atual) => (atual.includes(midi) ? atual : [...atual, midi]));
     transportRef.current?.pressMidi(midi);
   }, []);
@@ -648,7 +653,10 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     }
 
     const desconectar = await connectMicrophone({
-      onNote: ({ midi }) => transportRef.current?.pressMidi(midi),
+      onNote: ({ midi }) => {
+        muteMicrophoneDetection();
+        transportRef.current?.pressMidi(midi);
+      },
     });
 
     if (!desconectar) {

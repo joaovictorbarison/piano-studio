@@ -18,6 +18,9 @@
  *   são aceitas; ruído aleatório não dispara notas falsas.
  * - **Debounce entre notas**: após detectar uma nota, ignora novas detecções
  *   por um curto período, evitando múltiplos disparos de uma mesma nota.
+ *
+ * Diagnóstico: abra o console do navegador (F12) e veja mensagens
+ * com o prefixo "[MICROPHONE]" para debugar problemas de detecção.
  */
 
 const NOTE_A4_FREQ = 440;
@@ -29,17 +32,17 @@ const FREQ_MIN = 50;
 const FREQ_MAX = 5000;
 
 /** Limite de amplitude RMS: abaixo disso é considerado silêncio/ruído. */
-const AMPLITUDE_THRESHOLD = 0.02;
+const AMPLITUDE_THRESHOLD = 0.015;
 
 /** Limite de correlação: abaixo disso o sinal não é considerado uma nota. */
-const CORRELATION_THRESHOLD = 0.15;
+const CORRELATION_THRESHOLD = 0.25;
 
 /** Tempo mínimo entre detecções consecutivas (ms), para evitar disparos duplos. */
 const MIN_NOTE_INTERVAL_MS = 200;
 
 /** Tempo de bloqueio da detecção após o app tocar uma nota (ms), para evitar
  * eco do próprio alto-falante ser capturado pelo microfone. */
-const MUTE_AFTER_PLAY_MS = 300;
+const MUTE_AFTER_PLAY_MS = 250;
 
 const noteTimes = new Map();
 let mutedUntil = 0;
@@ -119,8 +122,10 @@ export async function connectMicrophone({ onNote = null } = {}) {
 
     // --- 1. Verificar amplitude (RMS) ---
     let sumSquares = 0;
+    let maxAbs = 0;
     for (let i = 0; i < buffer.length; i += 1) {
       sumSquares += buffer[i] * buffer[i];
+      if (Math.abs(buffer[i]) > maxAbs) maxAbs = Math.abs(buffer[i]);
     }
     const rms = Math.sqrt(sumSquares / buffer.length);
     if (rms < AMPLITUDE_THRESHOLD) return null; // muito fraco: silêncio ou ruído
@@ -133,10 +138,16 @@ export async function connectMicrophone({ onNote = null } = {}) {
     const minOffset = Math.floor(sampleRate / FREQ_MAX);
     const maxOffset = Math.floor(sampleRate / FREQ_MIN);
 
+    // Normalizar o buffer para evitar overflow na autocorrelação
+    const bufferNorm = new Float32Array(buffer.length);
+    for (let i = 0; i < buffer.length; i += 1) {
+      bufferNorm[i] = buffer[i] / maxAbs;
+    }
+
     for (let offset = minOffset; offset <= maxOffset; offset += 1) {
       let corr = 0;
       for (let i = 0; i < buffer.length - offset; i += 1) {
-        corr += buffer[i] * buffer[i + offset];
+        corr += bufferNorm[i] * bufferNorm[i + offset];
       }
       corr /= buffer.length - offset; // normalizar pelo comprimento
       if (corr > bestCorr) {
@@ -185,12 +196,6 @@ export async function connectMicrophone({ onNote = null } = {}) {
   };
 }
 
-/**
- * Converte frequência (Hz) para número MIDI (A4 = 440 Hz = MIDI 69).
- *
- * @param {number} frequencia
- * @returns {number}
- */
 /**
  * Converte frequência (Hz) para número MIDI (A4 = 440 Hz = MIDI 69).
  *

@@ -9,42 +9,50 @@
  * - Nunca lança: sem microfone, permissão negada ou falha de áudio =>
  *   silenciosamente nada acontece.
  * - Devido ao navegador, o áudio só começa após um gesto do usuário (clique).
+ * - **Algoritmo YIN**: a detecção usa a diferença normalizada acumulada do
+ *   YIN (o padrão para pitch monofônico), menos sujeita a erro de oitava do
+ *   que a autocorrelação crua.
  * - **Evita eco/feedback**: enquanto o app está tocando uma nota, a detecção
  *   fica em pausa, evitando que o próprio som do alto-falante seja captado pelo
  *   microfone e interpretado como uma nova nota.
  * - **Limite de amplitude (RMS)**: sons muito fracos (ruído ambiente) são
- *   ignorados; só notas com volume suficiente disparam detecção.
- * - **Limite de correlação**: apenas notas com boa correlação de autocorrelação
- *   são aceitas; ruído aleatório não dispara notas falsas.
- * - **Debounce entre notas**: após detectar uma nota, ignora novas detecções
- *   por um curto período, evitando múltiplos disparos de uma mesma nota.
+ *   ignorados.
+ * - **Estabilidade**: só dispara uma nota que se repete por alguns quadros,
+ *   com nova repetição da mesma nota controlada por debounce.
  *
- * Diagnóstico: abra o console do navegador (F12) e veja mensagens
- * com o prefixo "[MICROPHONE]" para debugar problemas de detecção.
+ * Diagnóstico: no console do navegador, rode `window.__MIC_DEBUG = true` e
+ * veja as mensagens com o prefixo "[MICROPHONE]" (RMS, frequência e MIDI).
  */
 
 const NOTE_A4_FREQ = 440;
 const NOTE_A4_MIDI = 69;
 
-/** Frequência mínima considerada (aproximadamente A0 = 27.5 Hz). */
-const FREQ_MIN = 50;
+/** Frequência mínima considerada (aproximadamente A1 = 55 Hz). */
+const FREQ_MIN = 55;
 /** Frequência máxima considerada (aproximadamente C8 = 4186 Hz). */
-const FREQ_MAX = 5000;
+const FREQ_MAX = 4200;
 
 /** Limite de amplitude RMS: abaixo disso é considerado silêncio/ruído. */
-const AMPLITUDE_THRESHOLD = 0.015;
+const AMPLITUDE_THRESHOLD = 0.01;
 
-/** Limite de correlação: abaixo disso o sinal não é considerado uma nota. */
-const CORRELATION_THRESHOLD = 0.25;
+/** Limiar do YIN: o primeiro vale abaixo dele é o período da nota. */
+const YIN_THRESHOLD = 0.15;
 
-/** Tempo mínimo entre detecções consecutivas (ms), para evitar disparos duplos. */
-const MIN_NOTE_INTERVAL_MS = 200;
+/** Limiar de aceitação quando nenhum vale passa do limiar principal. */
+const YIN_FALLBACK_THRESHOLD = 0.35;
 
-/** Tempo de bloqueio da detecção após o app tocar uma nota (ms), para evitar
- * eco do próprio alto-falante ser capturado pelo microfone. */
+/** Quadros consecutivos com a mesma nota antes de disparar. */
+const STABLE_FRAMES = 3;
+
+/** Tempo mínimo (ms) para repetir a MESMA nota. */
+const RETRIGGER_MS = 600;
+
+/** Intervalo mínimo (ms) entre análises (poupa CPU em celular). */
+const ANALYSIS_INTERVAL_MS = 40;
+
+/** Tempo de bloqueio da detecção após o app tocar uma nota (ms). */
 const MUTE_AFTER_PLAY_MS = 250;
 
-const noteTimes = new Map();
 let mutedUntil = 0;
 
 /**
@@ -80,6 +88,112 @@ export function supportsMicrophoneInput() {
 }
 
 /**
+ * Converte frequência (Hz) para número MIDI (A4 = 440 Hz = MIDI 69).
+ *
+ * @param {number} frequencia
+ * @returns {number}
+ */
+export function frequenciaParaMidi(frequencia) {
+  return Math.round(12 * Math.log2(frequencia / NOTE_A4_FREQ) + NOTE_A4_MIDI);
+}
+
+/**
+ * Detecta a frequência fundamental de um quadro de áudio pelo método YIN.
+ *
+ * Passos: (1) portão de silêncio pelo RMS; (2) função de diferença;
+ * (3) diferença média normalizada acumulada; (4) primeiro vale abaixo do
+ * limiar; (5) interpolação parabólica do vale.
+ *
+ * @param {Float32Array|null} buffer Amostras no domínio do tempo (-1..1).
+ * @param {number} sampleRate Taxa de amostragem (Hz).
+ * @returns {number|null} Frequência em Hz, ou `null` se não há nota clara.
+ */
+export function detectarFrequencia(buffer, sampleRate) {
+  const taxa = Number(sampleRate);
+  if (!buffer || typeof buffer.length !== "number") return null;
+  if (!Number.isFinite(taxa) || taxa <= 0) return null;
+
+  const n = buffer.length;
+  if (n < 64) return null;
+
+  // (1) Portão de silêncio: quadro vazio ou quase mudo não é nota.
+  let somaQuadrados = 0;
+  for (let i = 0; i < n; i += 1) {
+    const amostra = Number(buffer[i]);
+    if (!Number.isFinite(amostra)) return null;
+    somaQuadrados += amostra * amostra;
+  }
+  const rms = Math.sqrt(somaQuadrados / n);
+  if (rms < AMPLITUDE_THRESHOLD) return null;
+
+  const minTau = Math.max(2, Math.floor(taxa / FREQ_MAX));
+  const maxTau = Math.min(Math.floor(taxa / FREQ_MIN), Math.floor(n / 2));
+  if (maxTau <= minTau) return null;
+
+  // (2) Função de diferença: d(tau) = soma (x[j] - x[j+tau])^2.
+  const diferenca = new Float64Array(maxTau + 1);
+  for (let tau = 1; tau <= maxTau; tau += 1) {
+    let soma = 0;
+    for (let j = 0; j < n - tau; j += 1) {
+      const delta = buffer[j] - buffer[j + tau];
+      soma += delta * delta;
+    }
+    diferenca[tau] = soma;
+  }
+
+  // (3) Diferença média normalizada acumulada: d'(tau).
+  const normalizada = new Float64Array(maxTau + 1);
+  normalizada[0] = 1;
+  let acumulado = 0;
+  for (let tau = 1; tau <= maxTau; tau += 1) {
+    acumulado += diferenca[tau];
+    normalizada[tau] = acumulado === 0 ? 1 : (diferenca[tau] * tau) / acumulado;
+  }
+
+  // (4) Primeiro vale abaixo do limiar.
+  let tauEstimado = -1;
+  for (let tau = minTau; tau <= maxTau; tau += 1) {
+    if (normalizada[tau] < YIN_THRESHOLD) {
+      while (tau + 1 <= maxTau && normalizada[tau + 1] < normalizada[tau]) tau += 1;
+      tauEstimado = tau;
+      break;
+    }
+  }
+
+  if (tauEstimado === -1) {
+    // Nenhum vale claro: aceita o mínimo global só se ele for bom o bastante;
+    // senão, é ruído.
+    let melhor = Infinity;
+    for (let tau = minTau; tau <= maxTau; tau += 1) {
+      if (normalizada[tau] < melhor) {
+        melhor = normalizada[tau];
+        tauEstimado = tau;
+      }
+    }
+    if (tauEstimado === -1 || melhor > YIN_FALLBACK_THRESHOLD) return null;
+  }
+
+  // (5) Interpolação parabólica em torno do vale.
+  const x0 = tauEstimado > 1 ? normalizada[tauEstimado - 1] : normalizada[tauEstimado];
+  const x1 = normalizada[tauEstimado];
+  const x2 =
+    tauEstimado + 1 <= maxTau ? normalizada[tauEstimado + 1] : normalizada[tauEstimado];
+  let tauFinal = tauEstimado;
+  const denominador = 2 * x1 - x0 - x2;
+  if (denominador !== 0) {
+    tauFinal = tauEstimado + (x2 - x0) / (2 * denominador);
+  }
+
+  if (!(tauFinal > 0)) return null;
+
+  const frequencia = taxa / tauFinal;
+
+  if (frequencia < FREQ_MIN / 2 || frequencia > FREQ_MAX * 2) return null;
+
+  return frequencia;
+}
+
+/**
  * Conecta ao microfone e inicia a detecção de pitch.
  *
  * @param {{ onNote?: (payload: { midi: number, velocity: number }) => void }}
@@ -94,18 +208,26 @@ export async function connectMicrophone({ onNote = null } = {}) {
   let ctx;
 
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        // Desligar o processamento do navegador: ele distorce a altura e o
+        // timbre do piano (supressão de ruído corta harmônicos, AGC muda a
+        // dinâmica).
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false,
+      },
+    });
   } catch {
     return null;
   }
 
   try {
-    const AudioContextClass =
-      window.AudioContext || window.webkitAudioContext;
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     ctx = new AudioContextClass();
 
-    // Resumir o contexto de áudio (necessário após interação do usuário)
-    if (ctx.state === 'suspended') {
+    // O contexto nasce suspenso em muitos navegadores; retomá-lo é preciso.
+    if (ctx.state === "suspended") {
       await ctx.resume();
     }
   } catch {
@@ -119,94 +241,92 @@ export async function connectMicrophone({ onNote = null } = {}) {
   const source = ctx.createMediaStreamSource(stream);
   source.connect(analyser);
 
+  // Alguns navegadores só processam nós ligados ao destino. Um ganho mudo
+  // mantém o grafo "puxado" sem devolver o microfone para o alto-falante.
+  const mudo = ctx.createGain();
+  mudo.gain.value = 0;
+  analyser.connect(mudo);
+  mudo.connect(ctx.destination);
+
   let running = true;
+  let ultimaAnalise = 0;
+  let notaEstavel = null;
+  let quadrosEstaveis = 0;
+  let ultimaNotaDisparada = null;
+  let ultimaDisparadaEm = 0;
 
-  function detectPitch() {
-    const buffer = new Float32Array(analyser.fftSize);
-    analyser.getFloatTimeDomainData(buffer);
+  const debug = (...args) => {
+    if (globalThis.__MIC_DEBUG) console.debug("[MICROPHONE]", ...args);
+  };
 
-    // --- 1. Verificar amplitude (RMS) ---
-    let sumSquares = 0;
-    let maxAbs = 0;
-    for (let i = 0; i < buffer.length; i += 1) {
-      sumSquares += buffer[i] * buffer[i];
-      if (Math.abs(buffer[i]) > maxAbs) maxAbs = Math.abs(buffer[i]);
-    }
-    const rms = Math.sqrt(sumSquares / buffer.length);
-    if (rms < AMPLITUDE_THRESHOLD) return null; // muito fraco: silêncio ou ruído
+  const amostras = new Float32Array(analyser.fftSize);
 
-    // --- 2. Autocorrelação para encontrar a frequência dominante ---
-    const sampleRate = ctx.sampleRate;
-    let bestOffset = -1;
-    let bestCorr = 0;
+  function analisar(agora) {
+    analyser.getFloatTimeDomainData(amostras);
 
-    const minOffset = Math.floor(sampleRate / FREQ_MAX);
-    const maxOffset = Math.floor(sampleRate / FREQ_MIN);
+    const frequencia = detectarFrequencia(amostras, ctx.sampleRate);
+    const midi = frequencia === null ? null : frequenciaParaMidi(frequencia);
 
-    // Normalizar o buffer para evitar overflow na autocorrelação
-    const bufferNorm = new Float32Array(buffer.length);
-    for (let i = 0; i < buffer.length; i += 1) {
-      bufferNorm[i] = buffer[i] / maxAbs;
-    }
+    debug(
+      `freq=${frequencia === null ? "-" : frequencia.toFixed(1)}`,
+      `midi=${midi ?? "-"}`,
+    );
 
-    for (let offset = minOffset; offset <= maxOffset; offset += 1) {
-      let corr = 0;
-      for (let i = 0; i < buffer.length - offset; i += 1) {
-        corr += bufferNorm[i] * bufferNorm[i + offset];
-      }
-      corr /= buffer.length - offset; // normalizar pelo comprimento
-      if (corr > bestCorr) {
-        bestCorr = corr;
-        bestOffset = offset;
-      }
+    // Estabilidade: a mesma nota precisa se repetir por alguns quadros.
+    if (midi !== null && midi === notaEstavel) {
+      quadrosEstaveis += 1;
+    } else {
+      notaEstavel = midi;
+      quadrosEstaveis = midi === null ? 0 : 1;
     }
 
-    // Se a correlação máxima é muito baixa, o sinal não é uma nota clara.
-    if (bestOffset <= 0 || bestCorr < CORRELATION_THRESHOLD) return null;
+    if (midi === null || quadrosEstaveis < STABLE_FRAMES) return;
 
-    const freq = sampleRate / bestOffset;
+    const repetindoMesma =
+      midi === ultimaNotaDisparada && agora - ultimaDisparadaEm < RETRIGGER_MS;
+    if (repetindoMesma) return;
 
-    // --- 3. Debounce entre notas ---
-    const now = performance.now();
-    const lastTime = noteTimes.get(freq) || 0;
-    if (now - lastTime < MIN_NOTE_INTERVAL_MS) return null;
-    noteTimes.set(freq, now);
-
-    return freq;
+    ultimaNotaDisparada = midi;
+    ultimaDisparadaEm = agora;
+    onNote?.({ midi, velocity: 0.7 });
   }
 
-  function loop() {
+  function loop(timestamp) {
     if (!running) return;
-    // Se o app está tocando (p.ex. nota do teclado virtual), pausa a detecção
-    // para evitar eco do próprio alto-falante.
+
+    const agora = Number.isFinite(timestamp) ? timestamp : performance.now();
+
+    // Pausa a detecção enquanto o próprio app está tocando (anti-eco).
     if (isMicrophoneMuted()) {
       requestAnimationFrame(loop);
       return;
     }
-    const freq = detectPitch();
-    if (freq) {
-      const midi = frequenciaParaMidi(freq);
-      onNote?.({ midi, velocity: 0.7 });
+
+    // Analisa no máximo a cada ANALYSIS_INTERVAL_MS (poupa CPU).
+    if (agora - ultimaAnalise >= ANALYSIS_INTERVAL_MS) {
+      ultimaAnalise = agora;
+      try {
+        analisar(agora);
+      } catch (erro) {
+        debug("erro na análise:", erro instanceof Error ? erro.message : String(erro));
+      }
     }
+
     requestAnimationFrame(loop);
   }
 
-  loop();
+  requestAnimationFrame(loop);
 
   return () => {
     running = false;
-    source.disconnect();
+    try {
+      source.disconnect();
+      analyser.disconnect();
+      mudo.disconnect();
+    } catch {
+      // Nós já desconectados: nada a fazer.
+    }
     stream.getTracks().forEach((t) => t.stop());
-    ctx.close();
+    ctx.close().catch(() => {});
   };
-}
-
-/**
- * Converte frequência (Hz) para número MIDI (A4 = 440 Hz = MIDI 69).
- *
- * @param {number} frequencia
- * @returns {number}
- */
-export function frequenciaParaMidi(frequencia) {
-  return Math.round(12 * Math.log2(frequencia / NOTE_A4_FREQ) + NOTE_A4_MIDI);
 }

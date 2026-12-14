@@ -3,9 +3,36 @@ import assert from "node:assert/strict";
 
 import {
   connectMicrophone,
+  detectarFrequencia,
   frequenciaParaMidi,
   supportsMicrophoneInput,
 } from "./microphoneInput.js";
+
+/**
+ * Senoide de teste, amostrada como o AnalyserNode entregaria.
+ *
+ * @param {number} frequencia Hz.
+ * @param {{ sampleRate?: number, length?: number, amplitude?: number }} [options]
+ * @returns {Float32Array}
+ */
+function senoide(frequencia, { sampleRate = 48000, length = 2048, amplitude = 0.5 } = {}) {
+  const buffer = new Float32Array(length);
+  for (let i = 0; i < length; i += 1) {
+    buffer[i] = amplitude * Math.sin((2 * Math.PI * frequencia * i) / sampleRate);
+  }
+  return buffer;
+}
+
+/** Ruído determinístico (LCG) para o teste ser repetível. */
+function ruido(length = 2048, amplitude = 0.5) {
+  const buffer = new Float32Array(length);
+  let seed = 12345;
+  for (let i = 0; i < length; i += 1) {
+    seed = (seed * 1103515245 + 12345) % 2147483648;
+    buffer[i] = ((seed / 2147483648) * 2 - 1) * amplitude;
+  }
+  return buffer;
+}
 
 test("supportsMicrophoneInput devolve boolean", () => {
   assert.equal(typeof supportsMicrophoneInput(), "boolean");
@@ -38,4 +65,65 @@ test("frequenciaParaMidi(27.5) === 21 (A0, mínimo do piano)", () => {
 
 test("frequenciaParaMidi(4186.01) === 108 (C8, máximo do piano)", () => {
   assert.equal(frequenciaParaMidi(4186.01), 108);
+});
+
+test("detectarFrequencia reconhece 440 Hz (A4) numa senoide", () => {
+  const frequencia = detectarFrequencia(senoide(440), 48000);
+
+  assert.ok(frequencia !== null);
+  assert.ok(
+    Math.abs(frequencia - 440) / 440 < 0.01,
+    `esperava ~440 Hz, veio ${frequencia}`,
+  );
+});
+
+test("detectarFrequencia reconhece 261.63 Hz e resolve MIDI 60 (C4)", () => {
+  const frequencia = detectarFrequencia(senoide(261.63), 48000);
+
+  assert.ok(frequencia !== null);
+  assert.equal(frequenciaParaMidi(frequencia), 60);
+});
+
+test("detectarFrequencia não cai uma oitava abaixo em 880 Hz (A5)", () => {
+  const frequencia = detectarFrequencia(senoide(880), 48000);
+
+  assert.ok(frequencia !== null);
+  assert.equal(frequenciaParaMidi(frequencia), 81);
+});
+
+test("detectarFrequencia não cai uma oitava abaixo com 2ª harmônica forte", () => {
+  const { sampleRate, length } = { sampleRate: 48000, length: 2048 };
+  const buffer = new Float32Array(length);
+  for (let i = 0; i < length; i += 1) {
+    const t = i / sampleRate;
+    buffer[i] =
+      0.4 * Math.sin(2 * Math.PI * 440 * t) +
+      0.3 * Math.sin(2 * Math.PI * 880 * t);
+  }
+
+  const frequencia = detectarFrequencia(buffer, sampleRate);
+
+  assert.ok(frequencia !== null);
+  assert.equal(frequenciaParaMidi(frequencia), 69);
+});
+
+test("detectarFrequencia reconhece nota grave de 110 Hz (A2)", () => {
+  const frequencia = detectarFrequencia(senoide(110, { length: 2048 }), 48000);
+
+  assert.ok(frequencia !== null);
+  assert.equal(frequenciaParaMidi(frequencia), 45);
+});
+
+test("detectarFrequencia devolve null para silêncio", () => {
+  assert.equal(detectarFrequencia(new Float32Array(2048), 48000), null);
+});
+
+test("detectarFrequencia devolve null para ruído branco", () => {
+  assert.equal(detectarFrequencia(ruido(), 48000), null);
+});
+
+test("detectarFrequencia tolera buffer curto ou inválido sem lançar", () => {
+  assert.equal(detectarFrequencia(new Float32Array(8), 48000), null);
+  assert.equal(detectarFrequencia(null, 48000), null);
+  assert.equal(detectarFrequencia(senoide(440), 0), null);
 });

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  analisarQuadro,
   connectMicrophone,
   detectarFrequencia,
   frequenciaParaMidi,
@@ -126,4 +127,26 @@ test("detectarFrequencia tolera buffer curto ou inválido sem lançar", () => {
   assert.equal(detectarFrequencia(new Float32Array(8), 48000), null);
   assert.equal(detectarFrequencia(null, 48000), null);
   assert.equal(detectarFrequencia(senoide(440), 0), null);
+});
+
+test("analisarQuadro expõe RMS e confiança para diagnóstico", () => {
+  const nota = analisarQuadro(senoide(440, { amplitude: 0.5 }), 48000);
+
+  assert.ok(nota.rms > 0);
+  assert.ok(nota.frequencia !== null);
+  assert.ok(nota.confianca > 0.7, `confiança baixa: ${nota.confianca}`);
+
+  const silencio = analisarQuadro(new Float32Array(2048), 48000);
+  assert.equal(silencio.rms, 0);
+  assert.equal(silencio.frequencia, null);
+
+  const barulho = analisarQuadro(ruido(), 48000);
+  assert.equal(barulho.frequencia, null);
+  assert.ok(barulho.confianca < 0.7, `ruído não devia ter confiança: ${barulho.confianca}`);
+});
+
+test("analisarQuadro mede RMS de sinal fraco (diagnóstico não esconde nível baixo)", () => {
+  const fraco = analisarQuadro(senoide(440, { amplitude: 0.002 }), 48000);
+
+  assert.ok(Math.abs(fraco.rms - 0.002 / Math.SQRT2) < 1e-4, `rms=${fraco.rms}`);
 });

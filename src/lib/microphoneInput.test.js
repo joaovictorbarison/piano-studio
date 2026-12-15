@@ -4,12 +4,35 @@ import assert from "node:assert/strict";
 import {
   analisarQuadro,
   connectMicrophone,
+  detectarAcorde,
   detectarFrequencia,
   frequenciaParaMidi,
   listarMicrofones,
   restricoesDeMicrofone,
   supportsMicrophoneInput,
 } from "./microphoneInput.js";
+
+/**
+ * Espectro sintético (dB) com as harmônicas das notas dadas.
+ *
+ * @param {number[]} midis
+ * @param {{ bins?: number, sampleRate?: number, piso?: number, pico?: number }} [options]
+ * @returns {Float32Array}
+ */
+function espectroComNotas(midis, { bins = 1024, sampleRate = 48000, piso = -100, pico = -20 } = {}) {
+  const espectro = new Float32Array(bins).fill(piso);
+  const binsPorHz = bins / (sampleRate / 2);
+  for (const midi of midis) {
+    const f = 440 * 2 ** ((midi - 69) / 12);
+    for (let h = 1; h <= 6; h += 1) {
+      const bin = Math.round(h * f * binsPorHz);
+      if (bin >= 1 && bin < bins - 1) {
+        espectro[bin] = Math.max(espectro[bin], pico - 10 * Math.log2(h));
+      }
+    }
+  }
+  return espectro;
+}
 
 /**
  * Senoide de teste, amostrada como o AnalyserNode entregaria.
@@ -190,6 +213,30 @@ test("listarMicrofones devolve só entradas de áudio, com id e rótulo", async 
   } finally {
     Object.defineProperty(globalThis, "navigator", { value: original, writable: true });
   }
+});
+
+test("detectarAcorde reconhece as três notas de um acorde pedido", () => {
+  const espectro = espectroComNotas([60, 64, 67]);
+
+  assert.deepEqual(detectarAcorde(espectro, 48000, [60, 64, 67]), [60, 64, 67]);
+});
+
+test("detectarAcorde não acende nota esperada que não foi tocada", () => {
+  const espectro = espectroComNotas([60]);
+
+  assert.deepEqual(detectarAcorde(espectro, 48000, [60, 64]), [60]);
+});
+
+test("detectarAcorde ignora espectro sem notas (piso)", () => {
+  const espectro = new Float32Array(1024).fill(-100);
+
+  assert.deepEqual(detectarAcorde(espectro, 48000, [60, 64, 67]), []);
+});
+
+test("detectarAcorde tolera entrada inválida sem lançar", () => {
+  assert.deepEqual(detectarAcorde(null, 48000, [60]), []);
+  assert.deepEqual(detectarAcorde(new Float32Array(1024), 48000, []), []);
+  assert.deepEqual(detectarAcorde(new Float32Array(8), 48000, [60]), []);
 });
 
 test("listarMicrofones devolve lista vazia sem API ou com erro", async () => {

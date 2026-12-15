@@ -51,6 +51,9 @@ const VOTOS_MINIMOS = 3;
 /** Tempo mínimo (ms) para repetir a MESMA nota. */
 const RETRIGGER_MS = 600;
 
+/** Tempo mínimo (ms) para repetir a mesma altura no caminho de acorde. */
+const ACORDE_RETRIGGER_MS = 400;
+
 /** Intervalo mínimo (ms) entre análises (poupa CPU em celular). */
 const ANALYSIS_INTERVAL_MS = 40;
 
@@ -219,6 +222,67 @@ export function detectarFrequencia(buffer, sampleRate) {
   return analisarQuadro(buffer, sampleRate).frequencia;
 }
 
+/** Margem mínima (dB) acima do piso espectral para considerar a nota presente. */
+const ACORDE_MARGEM_DB = 8;
+
+/**
+ * Quais das notas esperadas estão presentes no espectro (detecção de acorde).
+ *
+ * Em vez de tentar transcrever um acorde arbitrário (difícil e impreciso num
+ * microfone), confere cada altura esperada pelo checkpoint: a fundamental e
+ * as duas primeiras harmônicas precisam ter energia bem acima do piso
+ * espectral. É deliberadamente tolerante: o microfone não tem a precisão do
+ * MIDI, e o objetivo é o aluno seguir tocando.
+ *
+ * @param {Float32Array|null} magnitudes Espectro em dB (`getFloatFrequencyData`).
+ * @param {number} sampleRate Taxa de amostragem (Hz).
+ * @param {number[]} esperadas Alturas MIDI pedidas pelo checkpoint.
+ * @returns {number[]} As alturas esperadas que foram ouvidas.
+ */
+export function detectarAcorde(magnitudes, sampleRate, esperadas) {
+  const dados = magnitudes;
+  const taxa = Number(sampleRate);
+
+  if (!dados || typeof dados.length !== "number" || dados.length < 16) return [];
+  if (!Number.isFinite(taxa) || taxa <= 0) return [];
+
+  const lista = Array.isArray(esperadas)
+    ? esperadas.filter((midi) => Number.isFinite(midi))
+    : [];
+  if (lista.length === 0) return [];
+
+  // Piso espectral: mediana das magnitudes (dB).
+  const finitas = Array.from(dados).filter((v) => Number.isFinite(v));
+  if (finitas.length === 0) return [];
+  finitas.sort((a, b) => a - b);
+  const piso = finitas[Math.floor(finitas.length / 2)];
+
+  const binsPorHz = dados.length / (taxa / 2);
+
+  const picoEm = (hz) => {
+    const bin = Math.round(hz * binsPorHz);
+    if (bin < 1 || bin >= dados.length - 1) return null;
+    return Math.max(dados[bin - 1], dados[bin], dados[bin + 1]);
+  };
+
+  const detectadas = [];
+
+  for (const midi of lista) {
+    const fundamental = 440 * 2 ** ((midi - 69) / 12);
+    const picos = [fundamental, 2 * fundamental, 3 * fundamental]
+      .map(picoEm)
+      .filter((p) => p !== null);
+
+    // Precisa de fundamental + pelo menos uma harmônica dentro da faixa.
+    if (picos.length < 2) continue;
+
+    const media = picos.reduce((soma, valor) => soma + valor, 0) / picos.length;
+    if (media - piso >= ACORDE_MARGEM_DB) detectadas.push(midi);
+  }
+
+  return detectadas;
+}
+
 /**
  * Restrições de áudio para o `getUserMedia`.
  *
@@ -278,11 +342,18 @@ export async function listarMicrofones() {
  * @param {{
  *   onNote?: (payload: { midi: number, velocity: number }) => void,
  *   deviceId?: string,
- * }} [options] `deviceId` escolhe o microfone de entrada.
+ *   alvoNotas?: () => number[],
+ * }} [options] `deviceId` escolhe o microfone de entrada. `alvoNotas`
+ *   devolve as alturas esperadas pelo checkpoint atual; com 2 ou mais, a
+ *   detecção passa a ser de acorde (tolerante) em vez de nota única.
  * @returns {Promise<(() => void) | null>} Função de desligamento, ou `null` se
  *   não foi possível iniciar.
  */
-export async function connectMicrophone({ onNote = null, deviceId = "" } = {}) {
+export async function connectMicrophone({
+  onNote = null,
+  deviceId = "",
+  alvoNotas = null,
+} = {}) {
   if (!supportsMicrophoneInput()) return null;
 
   let stream;
@@ -351,8 +422,49 @@ export async function connectMicrophone({ onNote = null, deviceId = "" } = {}) {
   );
 
   const amostras = new Float32Array(analyser.fftSize);
+  const espectro = new Float32Array(analyser.frequencyBinCount);
+  /** Acorde: quantos quadros seguidos cada altura esperada apareceu. */
+  const estavelAcorde = new Map();
+  /** Acorde: última vez (ms) que cada altura foi disparada. */
+  const disparadaAcorde = new Map();
+
+  /** Caminho de acorde: tolerante, casando contra as notas esperadas. */
+  function analisarAcorde(agora, alvos) {
+    analyser.getFloatFrequencyData(espectro);
+    const detectadas = detectarAcorde(espectro, ctx.sampleRate, alvos);
+
+    debug(`alvos=${alvos.join(",")}`, `acorde=[${detectadas.join(",")}]`);
+
+    for (const midi of alvos) {
+      const presente = detectadas.includes(midi);
+      const contagem = presente ? (estavelAcorde.get(midi) ?? 0) + 1 : 0;
+      estavelAcorde.set(midi, contagem);
+
+      if (contagem < 2) continue;
+
+      const ultima = disparadaAcorde.get(midi) ?? -Infinity;
+      if (agora - ultima < ACORDE_RETRIGGER_MS) continue;
+
+      disparadaAcorde.set(midi, agora);
+      onNote?.({ midi, velocity: 0.7 });
+    }
+  }
 
   function analisar(agora) {
+    const alvos =
+      typeof alvoNotas === "function" ? alvoNotas() ?? [] : [];
+
+    // Com 2+ notas esperadas, o YIN monofônico não resolve: casa contra as
+    // notas esperadas no espectro.
+    if (Array.isArray(alvos) && alvos.length >= 2) {
+      try {
+        analisarAcorde(agora, alvos);
+      } catch (erro) {
+        debug("erro no acorde:", erro instanceof Error ? erro.message : String(erro));
+      }
+      return;
+    }
+
     analyser.getFloatTimeDomainData(amostras);
 
     const diagnostico = analisarQuadro(amostras, ctx.sampleRate);

@@ -665,6 +665,36 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   /** Desconecta o teclado MIDI ao desmontar a tela. */
   useEffect(() => () => midiDesconectadoRef.current?.(), []);
 
+  /**
+   * Tolerância do microfone: se o aluno acertar só parte do checkpoint e
+   * continuar tentando, o restante é completado depois de um tempo.
+   *
+   * O microfone não tem a precisão do MIDI; prender o aluno num acorde que
+   * ele não consegue fechar trava o estudo. Só dispara depois de ele ter
+   * acertado ao menos uma nota do checkpoint e nada mudar nesse intervalo.
+   */
+  const toleranciaRef = useRef(null);
+  const agendarTolerancia = useCallback(() => {
+    const transporte = transportRef.current;
+    if (!transporte) return;
+
+    const atual = transporte.getState();
+    if (atual.status !== "paused" || atual.pending.length === 0) return;
+    if (toleranciaRef.current?.indice === atual.checkpointIndex) return;
+
+    clearTimeout(toleranciaRef.current?.timer);
+    const pendentes = [...atual.pending].sort((a, b) => a - b);
+    const timer = setTimeout(() => {
+      const agora = transportRef.current?.getState();
+      if (!agora || agora.status !== "paused") return;
+      const atuais = [...agora.pending].sort((a, b) => a - b);
+      if (JSON.stringify(atuais) !== JSON.stringify(pendentes)) return;
+      for (const midi of atuais) agora.pressMidi(midi, { silencioso: true });
+    }, 1500);
+
+    toleranciaRef.current = { indice: atual.checkpointIndex, timer };
+  }, []);
+
   /** F6-07 — Conecta/Desconecta o microfone (Web Audio API): o áudio do
    * microfone é analisado e as notas detectadas disparam
    * `transportRef.current?.pressMidi(midi)`, permitindo usar um piano
@@ -673,6 +703,8 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   const abrirMicrofone = useCallback(async (deviceId) => {
     const desconectar = await connectMicrophone({
       deviceId,
+      // Notas esperadas do checkpoint atual: com 2+, a detecção é de acorde.
+      alvoNotas: () => transportRef.current?.getState().pending ?? [],
       onNote: ({ midi }) => {
         const transporte = transportRef.current;
         if (!transporte) return;
@@ -685,6 +717,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
         destacarNotaDoMicrofone(midi);
         // O piano real já soou esta nota: não tocar de volta pelo app.
         transporte.pressMidi(midi, { silencioso: true });
+        agendarTolerancia();
       },
     });
 
@@ -695,7 +728,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     // Agora que há permissão, os nomes dos microfones ficam visíveis.
     setMicrofones(await listarMicrofones());
     return true;
-  }, [destacarNotaDoMicrofone]);
+  }, [destacarNotaDoMicrofone, agendarTolerancia]);
 
   const fecharMicrofone = useCallback(() => {
     microfoneDesconectadoRef.current?.();
@@ -730,11 +763,12 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     [microfoneConectado, abrirMicrofone, fecharMicrofone],
   );
 
-  /** Desconecta o microfone e limpa o destaque ao desmontar a tela. */
+  /** Desconecta o microfone e limpa destaques/tolerância ao desmontar. */
   useEffect(
     () => () => {
       microfoneDesconectadoRef.current?.();
       clearTimeout(micPressedTimerRef.current);
+      clearTimeout(toleranciaRef.current?.timer);
     },
     [],
   );

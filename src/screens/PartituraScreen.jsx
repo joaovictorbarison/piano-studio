@@ -254,7 +254,22 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     pattern.voices.some((voz) => voz.hand === "right");
   /** Alturas que o aluno está segurando no teclado (visual de tecla pressionada). */
   const [pressed, setPressed] = useState([]);
+  /** Alturas detectadas pelo microfone, acesas por instantes (sem som do app). */
+  const [micPressed, setMicPressed] = useState([]);
+  const micPressedTimerRef = useRef(null);
   const [windowSeconds, setWindowSeconds] = useState(4);
+
+  /**
+   * Acende a tecla da nota ouvida pelo microfone por um instante.
+   *
+   * @param {number} midi
+   * @returns {void}
+   */
+  const destacarNotaDoMicrofone = useCallback((midi) => {
+    setMicPressed((atual) => (atual.includes(midi) ? atual : [...atual, midi]));
+    clearTimeout(micPressedTimerRef.current);
+    micPressedTimerRef.current = setTimeout(() => setMicPressed([]), 300);
+  }, []);
 
   const checkpoints = useMemo(() => patternCheckpoints(patternEfetivo), [patternEfetivo]);
   const staff = useMemo(() => patternToStaff(patternEfetivo), [patternEfetivo]);
@@ -279,8 +294,8 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
   );
 
   const pressedExibidos = useMemo(
-    () => [...new Set([...pressed, ...soando])],
-    [pressed, soando],
+    () => [...new Set([...pressed, ...soando, ...micPressed])],
+    [pressed, soando, micPressed],
   );
   const grid = useMemo(() => patternToGrid(patternEfetivo), [patternEfetivo]);
   const tecladoDoPatternMemo = useMemo(() => tecladoDoPattern(pattern), [pattern]);
@@ -659,8 +674,17 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     const desconectar = await connectMicrophone({
       deviceId,
       onNote: ({ midi }) => {
+        const transporte = transportRef.current;
+        if (!transporte) return;
+
+        // Só escuta quando o app está parado ou esperando o aluno: enquanto
+        // ele toca, o próprio som do app voltaria pelo microfone (laço).
+        if (transporte.getState().status === "running") return;
+
         muteMicrophoneDetection();
-        transportRef.current?.pressMidi(midi);
+        destacarNotaDoMicrofone(midi);
+        // O piano real já soou esta nota: não tocar de volta pelo app.
+        transporte.pressMidi(midi, { silencioso: true });
       },
     });
 
@@ -671,7 +695,7 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     // Agora que há permissão, os nomes dos microfones ficam visíveis.
     setMicrofones(await listarMicrofones());
     return true;
-  }, []);
+  }, [destacarNotaDoMicrofone]);
 
   const fecharMicrofone = useCallback(() => {
     microfoneDesconectadoRef.current?.();
@@ -706,8 +730,14 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     [microfoneConectado, abrirMicrofone, fecharMicrofone],
   );
 
-  /** Desconecta o microfone ao desmontar a tela. */
-  useEffect(() => () => microfoneDesconectadoRef.current?.(), []);
+  /** Desconecta o microfone e limpa o destaque ao desmontar a tela. */
+  useEffect(
+    () => () => {
+      microfoneDesconectadoRef.current?.();
+      clearTimeout(micPressedTimerRef.current);
+    },
+    [],
+  );
 
   /**
    * Cria o transporte e é dona do seu timer.

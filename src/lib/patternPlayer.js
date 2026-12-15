@@ -812,17 +812,20 @@ export function createPatternTransport({
    * toca adiantado), o contador ignora a nota.
    *
    * @param {number} midi
+   * @param {{ silencioso?: boolean }} [opcoes] `silencioso` marca a nota sem
+   *   tocar de volta pelo app — usado quando a nota vem do microfone (o
+   *   piano real já soou; tocar de volta criaria um laço de feedback).
    * @returns {{ complete: boolean, missing: number[] }} `complete` é `true`
    *   quando o checkpoint fechou.
    */
-  function pressMidi(midi) {
+  function pressMidi(midi, { silencioso = false } = {}) {
     const altura = Number(midi);
 
     if (!Number.isFinite(altura)) {
       return { complete: false, missing: pendentes() };
     }
 
-    tocar(altura, VELOCIDADE_ALUNO, 0);
+    if (!silencioso) tocar(altura, VELOCIDADE_ALUNO, 0);
 
     if (modo !== "wait" || status !== "paused") {
       return { complete: false, missing: pendentes() };

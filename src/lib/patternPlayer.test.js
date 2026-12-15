@@ -251,6 +251,21 @@ test("o toque do aluno sempre soa, mesmo fora do checkpoint", () => {
   assert.equal(tocadas[0].when, 0);
 });
 
+test("pressMidi silencioso não toca de volta a nota do aluno (entrada por microfone)", () => {
+  const ctx = new FakeContext();
+  const tocadas = [];
+  const transporte = createPatternTransport({
+    pattern: PADRAO,
+    bpm: 120,
+    mode: "play",
+    context: ctx,
+    playNote: (midi, opts) => tocadas.push({ midi, when: opts.when }),
+  });
+  transporte.start();
+  transporte.pressMidi(72, { silencioso: true });
+  assert.equal(tocadas.length, 0, "não deve tocar a nota de volta");
+});
+
 test("no modo espera a nota certa fecha o checkpoint e o padrão continua", () => {
   const ctx = new FakeContext();
   const transporte = createPatternTransport({

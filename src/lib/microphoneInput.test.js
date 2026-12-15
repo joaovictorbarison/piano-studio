@@ -6,6 +6,7 @@ import {
   connectMicrophone,
   detectarAcorde,
   detectarFrequencia,
+  energiaDaNota,
   frequenciaParaMidi,
   listarMicrofones,
   restricoesDeMicrofone,
@@ -231,6 +232,24 @@ test("detectarAcorde ignora espectro sem notas (piso)", () => {
   const espectro = new Float32Array(1024).fill(-100);
 
   assert.deepEqual(detectarAcorde(espectro, 48000, [60, 64, 67]), []);
+});
+
+test("energiaDaNota mede harmônicas presentes e distingue nota ausente", () => {
+  const espectro = espectroComNotas([60]);
+
+  const comNota = energiaDaNota(espectro, 48000, 60);
+  const semNota = energiaDaNota(espectro, 48000, 64);
+
+  assert.ok(Number.isFinite(comNota));
+  assert.ok(comNota > semNota, `esperava ${comNota} > ${semNota}`);
+});
+
+test("energiaDaNota devolve null para entrada inválida ou nota fora da faixa", () => {
+  assert.equal(energiaDaNota(null, 48000, 60), null);
+  assert.equal(energiaDaNota(new Float32Array(8), 48000, 60), null);
+  assert.equal(energiaDaNota(espectroComNotas([60]), 48000, Number.NaN), null);
+  // Harmônicas todas acima de Nyquist (nota absurdamente aguda).
+  assert.equal(energiaDaNota(espectroComNotas([60]), 8000, 120), null);
 });
 
 test("detectarAcorde tolera entrada inválida sem lançar", () => {

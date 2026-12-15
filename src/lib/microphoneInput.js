@@ -225,6 +225,43 @@ export function detectarFrequencia(buffer, sampleRate) {
 /** Margem mínima (dB) acima do piso espectral para considerar a nota presente. */
 const ACORDE_MARGEM_DB = 8;
 
+/** Subida mínima (dB) de energia para contar como ataque (nota nova). */
+const ONSET_DB = 6;
+
+/**
+ * Energia média (dB) das três primeiras harmônicas de uma nota no espectro.
+ *
+ * Serve para distinguir um ataque novo (energia subindo) de ressonância em
+ * decaimento — a nota que continua soando não pode ser contada como nova.
+ *
+ * @param {Float32Array|null} magnitudes Espectro em dB.
+ * @param {number} sampleRate Taxa de amostragem (Hz).
+ * @param {number} midi Altura MIDI.
+ * @returns {number|null} Média em dB, ou `null` sem bins suficientes.
+ */
+export function energiaDaNota(magnitudes, sampleRate, midi) {
+  const dados = magnitudes;
+  const taxa = Number(sampleRate);
+  const altura = Number(midi);
+
+  if (!dados || typeof dados.length !== "number" || dados.length < 16) return null;
+  if (!Number.isFinite(taxa) || taxa <= 0 || !Number.isFinite(altura)) return null;
+
+  const binsPorHz = dados.length / (taxa / 2);
+  const fundamental = 440 * 2 ** ((altura - 69) / 12);
+  const picos = [];
+
+  for (const harmonica of [1, 2, 3]) {
+    const bin = Math.round(harmonica * fundamental * binsPorHz);
+    if (bin < 1 || bin >= dados.length - 1) continue;
+    picos.push(Math.max(dados[bin - 1], dados[bin], dados[bin + 1]));
+  }
+
+  if (picos.length < 2) return null;
+
+  return picos.reduce((soma, valor) => soma + valor, 0) / picos.length;
+}
+
 /**
  * Quais das notas esperadas estão presentes no espectro (detecção de acorde).
  *
@@ -257,27 +294,14 @@ export function detectarAcorde(magnitudes, sampleRate, esperadas) {
   finitas.sort((a, b) => a - b);
   const piso = finitas[Math.floor(finitas.length / 2)];
 
-  const binsPorHz = dados.length / (taxa / 2);
-
-  const picoEm = (hz) => {
-    const bin = Math.round(hz * binsPorHz);
-    if (bin < 1 || bin >= dados.length - 1) return null;
-    return Math.max(dados[bin - 1], dados[bin], dados[bin + 1]);
-  };
-
   const detectadas = [];
 
   for (const midi of lista) {
-    const fundamental = 440 * 2 ** ((midi - 69) / 12);
-    const picos = [fundamental, 2 * fundamental, 3 * fundamental]
-      .map(picoEm)
-      .filter((p) => p !== null);
+    const energia = energiaDaNota(dados, taxa, midi);
 
-    // Precisa de fundamental + pelo menos uma harmônica dentro da faixa.
-    if (picos.length < 2) continue;
-
-    const media = picos.reduce((soma, valor) => soma + valor, 0) / picos.length;
-    if (media - piso >= ACORDE_MARGEM_DB) detectadas.push(midi);
+    if (energia !== null && energia - piso >= ACORDE_MARGEM_DB) {
+      detectadas.push(midi);
+    }
   }
 
   return detectadas;
@@ -423,24 +447,34 @@ export async function connectMicrophone({
 
   const amostras = new Float32Array(analyser.fftSize);
   const espectro = new Float32Array(analyser.frequencyBinCount);
-  /** Acorde: quantos quadros seguidos cada altura esperada apareceu. */
-  const estavelAcorde = new Map();
+  /** Acorde: energia (dB) da janela anterior, por altura. */
+  const energiaAcorde = new Map();
   /** Acorde: última vez (ms) que cada altura foi disparada. */
   const disparadaAcorde = new Map();
 
-  /** Caminho de acorde: tolerante, casando contra as notas esperadas. */
+  /**
+   * Caminho de acorde: tolerante, casando contra as notas esperadas.
+   *
+   * Só conta **ataque** (energia subindo em relação à janela anterior):
+   * a ressonância de uma nota já tocada está em decaimento e não pode ser
+   * confundida com um toque novo nem destravar a tolerância do checkpoint.
+   */
   function analisarAcorde(agora, alvos) {
     analyser.getFloatFrequencyData(espectro);
-    const detectadas = detectarAcorde(espectro, ctx.sampleRate, alvos);
 
+    const detectadas = detectarAcorde(espectro, ctx.sampleRate, alvos);
     debug(`alvos=${alvos.join(",")}`, `acorde=[${detectadas.join(",")}]`);
 
     for (const midi of alvos) {
-      const presente = detectadas.includes(midi);
-      const contagem = presente ? (estavelAcorde.get(midi) ?? 0) + 1 : 0;
-      estavelAcorde.set(midi, contagem);
+      const energia =
+        energiaDaNota(espectro, ctx.sampleRate, midi) ?? -Infinity;
+      const anterior = energiaAcorde.get(midi) ?? -Infinity;
+      energiaAcorde.set(midi, energia);
 
-      if (contagem < 2) continue;
+      if (!detectadas.includes(midi)) continue;
+
+      // Ressonância (energia estável ou caindo) não é toque novo.
+      if (energia - anterior < ONSET_DB) continue;
 
       const ultima = disparadaAcorde.get(midi) ?? -Infinity;
       if (agora - ultima < ACORDE_RETRIGGER_MS) continue;

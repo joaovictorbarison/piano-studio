@@ -220,32 +220,87 @@ export function detectarFrequencia(buffer, sampleRate) {
 }
 
 /**
+ * Restrições de áudio para o `getUserMedia`.
+ *
+ * Desliga o processamento do navegador (ele distorce a altura e o timbre do
+ * piano: a supressão de ruído corta harmônicos, o AGC muda a dinâmica). Com
+ * `deviceId`, pede exatamente aquele microfone; sem ele, o padrão do sistema.
+ *
+ * @param {string|null|undefined} [deviceId]
+ * @returns {{ audio: MediaTrackConstraints }}
+ */
+export function restricoesDeMicrofone(deviceId) {
+  const id = typeof deviceId === "string" ? deviceId.trim() : "";
+
+  return {
+    audio: {
+      echoCancellation: false,
+      noiseSuppression: false,
+      autoGainControl: false,
+      ...(id ? { deviceId: { exact: id } } : {}),
+    },
+  };
+}
+
+/**
+ * Lista os microfones de entrada disponíveis.
+ *
+ * Rótulos só vêm preenchidos depois de o usuário autorizar o microfone;
+ * antes disso, o item aparece como "Microfone N".
+ *
+ * @returns {Promise<Array<{ id: string, label: string }>>}
+ */
+export async function listarMicrofones() {
+  if (
+    typeof navigator !== "object" ||
+    typeof navigator.mediaDevices?.enumerateDevices !== "function"
+  ) {
+    return [];
+  }
+
+  try {
+    const dispositivos = await navigator.mediaDevices.enumerateDevices();
+
+    return (Array.isArray(dispositivos) ? dispositivos : [])
+      .filter((d) => d?.kind === "audioinput" && d.deviceId)
+      .map((d, indice) => ({
+        id: d.deviceId,
+        label: d.label || `Microfone ${indice + 1}`,
+      }));
+  } catch {
+    return [];
+  }
+}
+
+/**
  * Conecta ao microfone e inicia a detecção de pitch.
  *
- * @param {{ onNote?: (payload: { midi: number, velocity: number }) => void }}
- *   [options]
+ * @param {{
+ *   onNote?: (payload: { midi: number, velocity: number }) => void,
+ *   deviceId?: string,
+ * }} [options] `deviceId` escolhe o microfone de entrada.
  * @returns {Promise<(() => void) | null>} Função de desligamento, ou `null` se
  *   não foi possível iniciar.
  */
-export async function connectMicrophone({ onNote = null } = {}) {
+export async function connectMicrophone({ onNote = null, deviceId = "" } = {}) {
   if (!supportsMicrophoneInput()) return null;
 
   let stream;
   let ctx;
 
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: {
-        // Desligar o processamento do navegador: ele distorce a altura e o
-        // timbre do piano (supressão de ruído corta harmônicos, AGC muda a
-        // dinâmica).
-        echoCancellation: false,
-        noiseSuppression: false,
-        autoGainControl: false,
-      },
-    });
+    stream = await navigator.mediaDevices.getUserMedia(
+      restricoesDeMicrofone(deviceId),
+    );
   } catch {
-    return null;
+    // Dispositivo escolhido indisponível: tenta o microfone padrão.
+    try {
+      stream = await navigator.mediaDevices.getUserMedia(
+        restricoesDeMicrofone(),
+      );
+    } catch {
+      return null;
+    }
   }
 
   try {

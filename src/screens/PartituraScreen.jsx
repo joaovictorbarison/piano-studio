@@ -30,6 +30,7 @@ import {
   connectMicrophone,
   supportsMicrophoneInput,
   muteMicrophoneDetection,
+  listarMicrofones,
 } from "../lib/microphoneInput.js";
 import { createPatternTransport } from "../lib/patternPlayer.js";
 import {
@@ -610,6 +611,16 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
     supportsMicrophoneInput()
   );
   const microfoneDesconectadoRef = useRef(null);
+  /** Microfones disponíveis (preenchidos após a permissão). */
+  const [microfones, setMicrofones] = useState([]);
+  /** Microfone escolhido; persistido para a próxima visita. */
+  const [microfoneEscolhido, setMicrofoneEscolhido] = useState(() => {
+    try {
+      return globalThis.localStorage?.getItem("12notas:microfone") ?? "";
+    } catch {
+      return "";
+    }
+  });
 
   /**
    * F6-06 — Conecta/Desconecta o teclado MIDI (Web MIDI): as notas do
@@ -644,29 +655,56 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
    * `transportRef.current?.pressMidi(midi)`, permitindo usar um piano
    * acústico ou qualquer teclado físico sem necessidade de MIDI.
    */
-  const handleMicrofone = useCallback(async () => {
-    if (microfoneConectado) {
-      microfoneDesconectadoRef.current?.();
-      microfoneDesconectadoRef.current = null;
-      setMicrofoneConectado(false);
-      return;
-    }
-
+  const abrirMicrofone = useCallback(async (deviceId) => {
     const desconectar = await connectMicrophone({
+      deviceId,
       onNote: ({ midi }) => {
         muteMicrophoneDetection();
         transportRef.current?.pressMidi(midi);
       },
     });
 
-    if (!desconectar) {
-      setMicrofoneSuportado(false);
-      return;
-    }
+    if (!desconectar) return false;
 
     microfoneDesconectadoRef.current = desconectar;
     setMicrofoneConectado(true);
-  }, [microfoneConectado]);
+    // Agora que há permissão, os nomes dos microfones ficam visíveis.
+    setMicrofones(await listarMicrofones());
+    return true;
+  }, []);
+
+  const fecharMicrofone = useCallback(() => {
+    microfoneDesconectadoRef.current?.();
+    microfoneDesconectadoRef.current = null;
+    setMicrofoneConectado(false);
+  }, []);
+
+  const handleMicrofone = useCallback(async () => {
+    if (microfoneConectado) {
+      fecharMicrofone();
+      return;
+    }
+
+    const abriu = await abrirMicrofone(microfoneEscolhido);
+    if (!abriu) setMicrofoneSuportado(false);
+  }, [microfoneConectado, microfoneEscolhido, abrirMicrofone, fecharMicrofone]);
+
+  /** Troca o microfone de entrada; se já estiver conectado, reconecta. */
+  const handleTrocarMicrofone = useCallback(
+    async (deviceId) => {
+      setMicrofoneEscolhido(deviceId);
+      try {
+        globalThis.localStorage?.setItem("12notas:microfone", deviceId);
+      } catch {
+        // Sem storage: a escolha vale só nesta visita.
+      }
+      if (microfoneConectado) {
+        fecharMicrofone();
+        await abrirMicrofone(deviceId);
+      }
+    },
+    [microfoneConectado, abrirMicrofone, fecharMicrofone],
+  );
 
   /** Desconecta o microfone ao desmontar a tela. */
   useEffect(() => () => microfoneDesconectadoRef.current?.(), []);
@@ -1044,6 +1082,25 @@ export function PartituraScreen({ pattern, onBack, onFinish }) {
             <Mic className="h-4 w-4 shrink-0 mr-2" />
             {microfoneConectado ? "Desconectar microfone" : "Conectar microfone"}
           </Button>
+
+          {/* Escolha do microfone de entrada: o padrão do sistema pode ser um
+              dispositivo virtual (ex.: BlackHole) que não capta som. */}
+          {microfoneSuportado && microfones.length > 0 ? (
+            <select
+              value={microfoneEscolhido}
+              onChange={(event) => handleTrocarMicrofone(event.target.value)}
+              aria-label="Microfone de entrada"
+              data-acao="microfone-escolha"
+              className="h-11 max-w-full shrink rounded-xl border border-slate-800 bg-slate-900 px-2 text-xs text-slate-200"
+            >
+              <option value="">Microfone padrão do sistema</option>
+              {microfones.map((microfone) => (
+                <option key={microfone.id} value={microfone.id}>
+                  {microfone.label}
+                </option>
+              ))}
+            </select>
+          ) : null}
         </div>
 
         {/* Status em linha própria e com altura reservada: o texto muda de

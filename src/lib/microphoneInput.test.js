@@ -6,6 +6,8 @@ import {
   connectMicrophone,
   detectarFrequencia,
   frequenciaParaMidi,
+  listarMicrofones,
+  restricoesDeMicrofone,
   supportsMicrophoneInput,
 } from "./microphoneInput.js";
 
@@ -149,4 +151,58 @@ test("analisarQuadro mede RMS de sinal fraco (diagnóstico não esconde nível b
   const fraco = analisarQuadro(senoide(440, { amplitude: 0.002 }), 48000);
 
   assert.ok(Math.abs(fraco.rms - 0.002 / Math.SQRT2) < 1e-4, `rms=${fraco.rms}`);
+});
+
+test("restricoesDeMicrofone pede o dispositivo exato quando informado", () => {
+  const comDispositivo = restricoesDeMicrofone("mic-123");
+
+  assert.deepEqual(comDispositivo.audio.deviceId, { exact: "mic-123" });
+  assert.equal(comDispositivo.audio.echoCancellation, false);
+  assert.equal(comDispositivo.audio.noiseSuppression, false);
+  assert.equal(comDispositivo.audio.autoGainControl, false);
+
+  const padrao = restricoesDeMicrofone();
+  assert.equal(padrao.audio.deviceId, undefined);
+  assert.equal(padrao.audio.echoCancellation, false);
+});
+
+test("listarMicrofones devolve só entradas de áudio, com id e rótulo", async () => {
+  const original = globalThis.navigator;
+  Object.defineProperty(globalThis, "navigator", {
+    value: {
+      mediaDevices: {
+        enumerateDevices: async () => [
+          { kind: "audioinput", deviceId: "mic-1", label: "Microfone real" },
+          { kind: "videoinput", deviceId: "cam-1", label: "Câmera" },
+          { kind: "audioinput", deviceId: "mic-2", label: "" },
+          { kind: "audioinput", deviceId: "", label: "Sem id" },
+          { kind: "audiooutput", deviceId: "spk-1", label: "Alto-falante" },
+        ],
+      },
+    },
+    writable: true,
+  });
+  try {
+    assert.deepEqual(await listarMicrofones(), [
+      { id: "mic-1", label: "Microfone real" },
+      { id: "mic-2", label: "Microfone 2" },
+    ]);
+  } finally {
+    Object.defineProperty(globalThis, "navigator", { value: original, writable: true });
+  }
+});
+
+test("listarMicrofones devolve lista vazia sem API ou com erro", async () => {
+  const original = globalThis.navigator;
+  Object.defineProperty(globalThis, "navigator", { value: {}, writable: true });
+  try {
+    assert.deepEqual(await listarMicrofones(), []);
+    Object.defineProperty(globalThis, "navigator", {
+      value: { mediaDevices: { enumerateDevices: async () => { throw new Error("negado"); } } },
+      writable: true,
+    });
+    assert.deepEqual(await listarMicrofones(), []);
+  } finally {
+    Object.defineProperty(globalThis, "navigator", { value: original, writable: true });
+  }
 });

@@ -2443,7 +2443,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-dvh bg-slate-950 text-slate-100">
       <Sidebar
         activeTab={activeTab}
         onNavigate={navigate}
@@ -2584,7 +2584,7 @@ function MobileHeader({ onSettings, onNavigate, userName }) {
   const initial = (userName || "P").trim().charAt(0).toUpperCase();
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/90 px-4 py-3 backdrop-blur md:hidden">
+    <header className="sticky top-0 z-30 border-b border-slate-800 bg-slate-950/90 pb-3 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur md:hidden">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5">
           <div className="grid h-8 w-8 place-items-center rounded-lg border border-amber-500/25 bg-amber-500/10 text-amber-300">
@@ -2627,7 +2627,11 @@ function MobileNav({ activeTab, onNavigate, notificationCount = 0 }) {
   return (
     <nav
       className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-800 bg-slate-950/95 backdrop-blur md:hidden"
-      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      style={{
+        paddingBottom: "env(safe-area-inset-bottom)",
+        paddingLeft: "env(safe-area-inset-left)",
+        paddingRight: "env(safe-area-inset-right)",
+      }}
       aria-label="Navegação principal"
     >
       <div className="grid grid-cols-5">

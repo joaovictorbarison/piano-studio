@@ -27,6 +27,7 @@ import {
   Card,
   PageHeader,
 } from "../components/ui.jsx";
+import { InstallHint } from "../components/InstallHint.jsx";
 
 export function SettingsScreen({
   settings,
@@ -137,6 +138,8 @@ export function SettingsScreen({
           </Button>
         }
       />
+
+      <InstallHint />
 
       <Card>
         <div className="flex items-start gap-3">

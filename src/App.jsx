@@ -25,8 +25,10 @@ import {
   SaveErrorBanner,
   Toast,
 } from "./components/ui.jsx";
+import { UpdatePrompt } from "./components/UpdatePrompt.jsx";
 import { mainClassName } from "./lib/appShell.js";
 import { classNames } from "./lib/classNames.js";
+import { registerPwaUpdates } from "./lib/pwaUpdate.js";
 import {
   createAudioTrack,
   createEmptyState,
@@ -431,6 +433,7 @@ export default function App() {
   const [viewingCurationId, setViewingCurationId] = useState(null);
   const [viewingPattern, setViewingPattern] = useState(null);
   const [toast, setToast] = useState(null);
+  const [pwaUpdate, setPwaUpdate] = useState(null);
   const [saveError, setSaveError] = useState("");
   const [confirmRequest, setConfirmRequest] = useState(null);
   /**
@@ -484,6 +487,16 @@ export default function App() {
     );
     return () => clearTimeout(timeout);
   }, [toast]);
+
+  /**
+   * O service worker só roda no build de produção. Quando há versão nova,
+   * guardamos a função que aplica a atualização e o aviso decide com o aluno.
+   */
+  useEffect(() => {
+    registerPwaUpdates({
+      onNeedRefresh: (updateSW) => setPwaUpdate(() => updateSW),
+    });
+  }, []);
 
   /**
    * Empilha a tela atual e vai para a próxima.
@@ -2060,6 +2073,11 @@ export default function App() {
         />
         {/* Mantém o aviso visível depois de "Apagar tudo", que volta ao onboarding. */}
         <Toast toast={toast} onDismiss={() => setToast(null)} />
+        <UpdatePrompt
+          open={Boolean(pwaUpdate)}
+          onUpdate={() => pwaUpdate?.(true)}
+          onLater={() => setPwaUpdate(null)}
+        />
       </>
     );
   }
@@ -2079,6 +2097,11 @@ export default function App() {
           onCancel={cancelSession}
         />
         <Toast toast={toast} onDismiss={() => setToast(null)} />
+        <UpdatePrompt
+          open={Boolean(pwaUpdate)}
+          onUpdate={() => pwaUpdate?.(true)}
+          onLater={() => setPwaUpdate(null)}
+        />
         <ConfirmDialog
           open={Boolean(confirmRequest)}
           title={confirmRequest?.title}
@@ -2447,6 +2470,11 @@ export default function App() {
         notificationCount={notificationCount}
       />
       <Toast toast={toast} onDismiss={() => setToast(null)} />
+      <UpdatePrompt
+        open={Boolean(pwaUpdate)}
+        onUpdate={() => pwaUpdate?.(true)}
+        onLater={() => setPwaUpdate(null)}
+      />
       <ConfirmDialog
         open={Boolean(confirmRequest)}
         title={confirmRequest?.title}

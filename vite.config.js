@@ -13,7 +13,7 @@ export default defineConfig({
       injectRegister: false,
       manifest: false,
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,wav,webmanifest}'],
+        globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2,wav,webmanifest}'],
         globIgnores: ['**/scores/**', '**/pdfjs-wasm/**'],
         navigateFallback: 'index.html',
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
